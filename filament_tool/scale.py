@@ -43,14 +43,16 @@ def _short(text: str) -> str:
 def compact(sp: dict) -> dict:
     """What the display needs of a spool, nothing more."""
     net = brands.net_g(sp)
-    pct = sp.get("remain_pct")
+    held = sp.get("remain_pct")     # tenths of a percent since 1.5
     tare = brands.tare_g(sp)
-    rest = None if pct is None else round(net * pct / 100)
+    rest = None if held is None else round(net * held / 100)
     measured = sp.get("measured_g")
-    if pct is not None and measured is not None:
+    if held is not None and measured is not None:
         exact = max(0, int(measured) - tare)
-        if max(0, min(100, round(exact * 100 / net))) == pct:      # nothing changed since the last weighing: whole grams
+        if max(0.0, min(100.0, round(exact * 100 / net, 1))) == round(held, 1):      # nothing changed since the last weighing: whole grams
             rest = exact
+    # a whole number, the display reads nothing else; as shownPct in static/js/list.js: 100 is for unopened ones
+    pct = None if held is None else max(0, min(99 if sp.get("opened_at") or sp.get("ams_slot") or measured is not None else 100, int(held + 0.5)))
     line = sp.get("line") or ""
     brand = sp.get("brand") or ""
     name = line if not brand or line.lower().startswith(brand.lower()) else f"{brand} {line}"
@@ -119,9 +121,10 @@ def find_by_tag(conn: sqlite3.Connection, tag: dict) -> Optional[dict]:
     return compact(dict(r)) if r is not None else None
 
 
-def weigh(conn: sqlite3.Connection, spool_id, gross_g) -> dict:
+def weigh(conn: sqlite3.Connection, spool_id, gross_g, src: str = "hand") -> dict:
     """The scale weighed a spool with its empty spool (gross). PixxelSpool takes off the tare it shows for the spool
-    (tare_g in compact()), so the display and PixxelSpool always agree."""
+    (tare_g in compact()), so the display and PixxelSpool always agree.
+    src: this scale, only its own weights are compared with each other (learning.py)."""
     try:
         sid = int(spool_id)
     except (TypeError, ValueError):
@@ -130,5 +133,5 @@ def weigh(conn: sqlite3.Connection, spool_id, gross_g) -> dict:
         g = round(float(gross_g))
     except (TypeError, ValueError):
         raise InventoryError("Please enter the weight in grams")
-    res = brands.weigh(conn, sid, g)
+    res = brands.weigh(conn, sid, g, src=src)
     return {"spool": compact(res["spool"]), "rest_g": res["rest_g"], "pct": res["pct"], "gross_g": g}

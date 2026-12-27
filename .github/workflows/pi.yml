@@ -37,3 +37,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/ci/release.sh "$TAG" "$VERSION" out/*
+
+      # Tiny files that installations download once per version, so their number is known (filament_tool/installs.py).
+      # Without --clobber: a new upload would set the number back to 0.
+      - name: Files for counting installations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for kind in docker home-assistant pi windows mac; do
+            f="installed-$kind.txt"
+            grep -qx "$f" <<< "$have" && continue
+            echo "PixxelSpool $VERSION: downloaded once per installation to count them. There is nothing else in here." > "$f"
+            gh release upload "$TAG" "$f"
+          done

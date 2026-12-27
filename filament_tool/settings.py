@@ -5,6 +5,7 @@ import copy
 import functools
 import json
 import logging
+import marshal
 import math
 import os
 import re
@@ -13,7 +14,7 @@ import threading
 import time
 from typing import Optional
 
-from . import __version__, db
+from . import __version__, db, jsonfile
 
 PATH = db.DATA_DIR / "settings.json"
 # the settings as they were when somebody went back to an earlier version; with the backups, so a reset removes them too
@@ -21,12 +22,16 @@ NEWER = db.DATA_DIR / "backups" / "settings-newer.json"
 
 
 # what the Home Assistant integration (pixxelspool-hacs) can offer; Options › Home Assistant switches each on or off
-HA_ENTITIES = ("queue", "spools", "spool_entities", "storage", "free_slots", "shopping", "used_today", "cost_today",
+HA_ENTITIES = ("queue", "spools", "storage", "free_slots", "shopping", "used_today", "cost_today",
                "status", "progress", "time_left", "next_print", "current_spool", "ams_slots", "external_spools", "ready",
-               "not_enough_filament", "start_next", "light",
+               "not_enough_filament", "start_next", "light", "camera", "print_picture",
                "pause_resume", "stop", "home", "bed", "speed",
-               "event_print_finished", "event_print_failed", "event_queue_ready", "event_not_enough_filament",
+               "event_print_started", "event_print_paused", "event_print_resumed", "event_print_finished", "event_print_failed",
+               "event_queue_ready", "event_not_enough_filament",
                "event_spool_low", "event_spool_empty", "event_below_min")
+# off until someone switches them on ("ha_extra"), also on installations from before they existed: a full storage
+# easily makes a hundred sensors
+HA_EXTRA = ("each_spool",)
 
 
 DEFAULTS = {
@@ -48,6 +53,9 @@ DEFAULTS = {
     "ams_hum_on": True,       # notice when an AMS is above that limit
     "reader_low_pct": 20,     # wireless reader: notice (and "Today") at or below this battery level (0 = no notice)
     "min_notice": True,       # notice when a color falls below its minimum stock
+    "weigh_learn": True,      # prints are counted off with what was learned from weighing (learning.py, stats.yield_of)
+    "plan_ask": True,         # planning a print asks whether the build plate is empty ("Don't show again": only when something was printed since)
+    "plate_ok": {},           # printer -> what it had printed last when the user said its build plate is empty (planned.mark)
     "ask_empty": True,        # "Mark as empty" for one spool asks first ("Don't ask again" switches it off)
     "room_notice": True,      # #175: notice when CO₂ or fine dust in the room stay above their limit
     "return_min": 0,          # remind after this many minutes that a spool taken out of the AMS is not back yet (0 = off)
@@ -59,6 +67,7 @@ DEFAULTS = {
     "dry_on": True,           # False: no drying hints at all (notices, spool details, storage view)
     "empty_spools": 0,        # empty Bambu spools available for refills
     "reader": "auto",         # auto | usb | pn532
+    "find_new": True,         # new readers, scales and pixel clocks show up by themselves (newdevices.py)
     "pn532_bus": 1,
     "pn532_addr": 0x24,
     "scan_pause_ms": 500,     # the reader rests this long after a scan (no double read, no error beep)
@@ -70,12 +79,16 @@ DEFAULTS = {
     "ha_on": True,            # Home Assistant on/off, credentials are kept
     "climate": {},            # per cabinet: {"temp": entity_id, "hum": entity_id, "max_hum": 50}
     "ha_off": ["external_spools"],   # entities the Home Assistant integration leaves out (keys of HA_ENTITIES)
+    "ha_extra": [],           # entities that are off unless switched on here (keys of HA_EXTRA)
     "plugs": {},              # a plug of Home Assistant per printer: {printer id: "switch.…"}
     "meters": {},             # its energy sensor per printer, for the electricity of the prints: {printer id: "sensor.…"}
+    "ams_meters": {},         # the one of an AMS with a power supply of its own, for drying (amsdry.py): {"printer id:unit": "sensor.…"}
     "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
     "update_check": True,
+    "count_installs": None,   # count this installation (installs.py). None: nobody has been told yet, so it is not counted
+    "counted": "",            # the versions it was counted with (installs.py)
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
     "fit_warn": True,
@@ -115,9 +128,9 @@ DEFAULTS = {
     "theme": "",              # look on every device: system | light | dark ("" = not chosen yet: each device keeps its own)
     "accent": "",             # accent color "#rrggbb" ("" = not chosen yet)
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
-    "parts": [],              # spare parts and accessories in stock (insights.save_part): qty, minimum, mounted on a printer
-    "claims": [],             # complaints about orders (insights.save_claim): reason, ticket, status
-    "suppliers": None,        # shops bought from (insights.save_supplier); None = not set up yet: made from the shops typed so far
+    "parts": [],              # spare parts and accessories in stock (spareparts.save_part): qty, minimum, mounted on a printer
+    "claims": [],             # complaints about orders (claims.save_claim): reason, ticket, status
+    "suppliers": None,        # shops bought from (suppliers.save_supplier); None = not set up yet: made from the shops typed so far
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
     "credits_used_before": 0, # credits redeemed in orders that are not recorded here
@@ -157,30 +170,14 @@ def _store(cur: dict, keep: bool = True) -> None:
     newer version wrote them."""
     if keep:
         cur = {**cur, **{k: v for k, v in _as_dict(PATH).items() if k not in DEFAULTS and k not in cur and k not in GONE}}
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_name("settings.json.tmp")
-    # readable for this user only, like the other files in there (orders and prices are nobody else's business)
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        f.write(json.dumps(cur, ensure_ascii=False, indent=2))
-        f.flush()
-        os.fsync(f.fileno())
-    for n in range(20):
-        try:
-            os.replace(tmp, PATH)
-            return
-        except PermissionError:         # Windows: another thread is reading the file right now
-            if n == 19:
-                raise
-            time.sleep(0.02)
+    global _ready
+    jsonfile.save(PATH, cur, indent=2, sync=True)
+    _ready, _LET_CACHE[0] = (None, b"", {}), None       # not left to the date of the file: two changes can share one
 
 
 def _as_dict(path) -> dict:
     """A settings file as it is, {} when it can't be read."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return jsonfile.load(path)
 
 
 def keep_for_newer() -> None:
@@ -277,7 +274,7 @@ def _clean_shop_list(raw: list) -> list:
             seen.add(key)
             # #64: price per spool from a recorded order (shipping and credits included) and the order's id
             try:
-                price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10000 else None
+                price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10 ** 7 else None
             except (TypeError, ValueError):
                 price = None
             order = str(e.get("order") or "")[:20]
@@ -300,8 +297,8 @@ def _clean_shop_list(raw: list) -> list:
     return clean[:300]
 
 
-def _number(v, whole: bool = False, lo: float = -1e7, hi: float = 1e7):
-    """v when it is a usable number, else None."""
+def _number(v, whole: bool = False, lo: float = -1e10, hi: float = 1e10):
+    """v when it is a usable number, else None. An order in rupiah or dong comes to tens of millions (most)."""
     if not isinstance(v, (int, float)) or isinstance(v, bool) or not lo <= v <= hi:
         return None
     return int(v) if whole else v
@@ -318,7 +315,7 @@ def _clean_order(o: dict) -> dict:
             continue
         rows = []
         for it in o[k] if isinstance(o[k], list) else []:
-            if not isinstance(it, dict) or not isinstance(it.get("id", ""), (str, int)):
+            if not isinstance(it, dict) or not re.fullmatch(r"[\w-]{0,40}", str(it.get("id", ""))):
                 continue
             it = {**it, "qty": _number(it.get("qty"), True, 1, 9999) or 1}
             for n in ("total", "price", "paid", "unit"):
@@ -326,7 +323,7 @@ def _clean_order(o: dict) -> dict:
                     it[n] = None
             rows.append(it)
         o[k] = rows
-    for k in ("invoice", "parcel"):
+    for k in ("invoice", "parcel", "exchange"):
         if k in o and not isinstance(o[k], dict):
             o.pop(k)
     if "parcels" in o:
@@ -377,6 +374,13 @@ def _clean_backup_lists(data: dict) -> None:
         data["suppliers"] = [x for x in data["suppliers"] if text(x.get("id")) and text(x.get("name"))]
     if "climate" in data:
         data["climate"] = {k: v for k, v in data["climate"].items() if isinstance(v, dict)}
+    for limits in (data.get("room") or {}, *(data.get("climate") or {}).values()):
+        for k in ("max_hum", "ok_hum", "co2_max", "pm25_max"):
+            if k in limits and _number(limits[k]) is None:
+                limits.pop(k)
+    if data.get("bulk"):
+        tiers = data["bulk"].get("tiers")
+        data["bulk"]["tiers"] = [t for t in (tiers if isinstance(tiers, list) else []) if isinstance(t, dict) and None not in (_number(t.get("n")), _number(t.get("pct")))]
 
 
 def _finite(v) -> bool:
@@ -408,6 +412,8 @@ def check(blob: bytes) -> dict:
     for c in list(data.get("cabinets") or []) + list(data.get("reserves") or []):
         if not re.fullmatch(r"[^\W\d_]{1,6}", str(c.get("code") or "")) or not re.fullmatch(r"[\w-]{1,24}", str(c.get("key") or "")):
             raise _bad("storage code")
+        if "unit" in c and c["unit"] not in UNITS:       # as store_cabinets; the pages take it as it is
+            c["unit"] = "rod"
         for k, hi in (("rows", 100), ("per_row", 100), ("areas", 100), ("shelves", 100)):
             if k in c and not (isinstance(c[k], int) and 0 <= c[k] <= hi):
                 raise _bad(k)
@@ -417,6 +423,11 @@ def check(blob: bytes) -> dict:
         raise _bad("cabinets")
     if any(not str(e.get("id", "")).isdigit() for e in data.get("shop_list") or []):
         raise _bad("shop_list")
+    good = simple(data)
+    for k in ("currency", "accent", "country", *CHOICES):       # not one of them: its default counts
+        if k in data and k not in good:
+            data.pop(k)
+    data.update(good)
     _clean_backup_lists(data)
     if "containers" in data:
         data["containers"] = clean_containers(data["containers"])
@@ -432,6 +443,9 @@ def restore(blob: bytes) -> None:
     """Take over the settings file of a backup."""
     data = check(blob)
     with _lock:
+        data["counted"] = " ".join(dict.fromkeys(f"{data.get('counted') or ''} {load()['counted']}".split()))      # not counted again after it
+        told = (data.get("count_installs"), load()["count_installs"])      # a no stays a no, whichever of the two it is in; None is no answer
+        data["count_installs"] = None if told == (None, None) else False not in told
         _store(data, keep=False)
 
 
@@ -458,7 +472,61 @@ def mark_news(nid: str, known) -> None:
             _store(cur)
 
 
+def answer(key: str, yes: bool) -> None:
+    """The answer to a message that can be refused (news.py, ask): a no always counts. A yes only while nobody has answered yet,
+    because the message may still be open on a second device after somebody said no on the first."""
+    with _lock:
+        cur = load()
+        if cur[key] is None or not yes:
+            cur[key] = yes
+            _store(cur)
+
+
+def note_counted(version: str) -> None:
+    """This installation was counted with this version (installs.py). The ones before stay noted, for somebody who goes back."""
+    with _lock:
+        cur = load()
+        cur["counted"] = " ".join([*cur["counted"].split(), version][-50:])
+        _store(cur)
+
+
+_ready: tuple = (None, b"", {})       # (what the file looks like, all settings, single ones): load() and one()
+
+
+def _state():
+    try:
+        s = PATH.stat()
+        return s.st_ino, s.st_mtime_ns, s.st_size
+    except OSError:
+        return None
+
+
 def load() -> dict:
+    """The settings, the caller's own copy. Worked out once for every state of the file (every change makes a new one)."""
+    global _ready
+    now = _state()
+    if now and _ready[0] == now:
+        return marshal.loads(_ready[1])
+    out = _load()
+    if now and now == _state():
+        _ready = (now, marshal.dumps(out), {})
+    return out
+
+
+def one(key: str):
+    """One setting, the caller's own copy: for what is asked for a thousand times (storages, letters, language)."""
+    r = _ready
+    if not r[0] or r[0] != _state():
+        load()
+        r = _ready
+    if r[0] is None:
+        return load().get(key)
+    if key not in r[2]:
+        r[2][key] = marshal.dumps(marshal.loads(r[1]).get(key))
+    return marshal.loads(r[2][key])
+
+
+def _load() -> dict:
     """Settings merged over DEFAULTS (missing keys get their default)."""
     data = _read()
     out = copy.deepcopy(DEFAULTS)
@@ -466,8 +534,10 @@ def load() -> dict:
         data = {**data, "update_channel": "alpha"}      # before beta.1 the switch offered alpha and beta together
     if "news_seen" not in data and isinstance(data.get("new_models_seen"), list):
         data = {**data, "news_seen": [f"model-{m}" for m in data["new_models_seen"]]}     # its own list before 1.4.0-beta.1
+    if "ha_extra" not in data:      # fork: a sensor for each spool was on by default until 1.4 ("spool_entities" in ha_off switched it off)
+        out["ha_extra"] = [] if "spool_entities" in (data.get("ha_off") or []) else ["each_spool"]
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters", "ams_meters", "plate_ok") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -557,11 +627,27 @@ LANGS = ("de", "en", "es", "fr", "nl")
 STORES = ("us", "ca", "eu", "uk", "au", "jp", "kr", "asia", "mx")
 
 
+def store_plate(printer: str, mark: str) -> None:
+    """The user said that this printer's build plate is empty. mark "": that is over (planned._plates)."""
+    with _lock:
+        cur = load()
+        ok = cur.get("plate_ok") or {}
+        if ok.get(printer, "") != mark:
+            cur["plate_ok"] = {**{k: v for k, v in ok.items() if k != printer}, **({printer: mark} if mark else {})}
+            _store(cur)
+
+
 def store_url(q: str) -> str:
     """Search page of the chosen Bambu Lab store."""
     from urllib.parse import quote
     st = load().get("store") or "eu"
     return f"https://{st if st in STORES else 'eu'}.store.bambulab.com/search?q=" + quote(q)
+
+
+def most(limit: float, cfg: Optional[dict] = None) -> float:
+    """The largest amount that can be entered: in won, yen or forint a spool costs thousands."""
+    cur = str((load() if cfg is None else cfg).get("currency") or "€").strip().upper()
+    return limit if cur in ("€", "EUR", "$", "£", "CHF") else limit * 1000
 
 
 def decimal_sep() -> str:
@@ -595,7 +681,7 @@ def unit_text(text: str) -> str:
 
 def lang(accept: str = "") -> str:
     """UI language: the saved choice, else the best match from the browser's Accept-Language header, else English."""
-    saved = load().get("lang")
+    saved = one("lang")
     if saved in LANGS:
         return saved
     for part in (accept or "").split(","):
@@ -603,6 +689,12 @@ def lang(accept: str = "") -> str:
         if code in LANGS:
             return code
     return "en"
+
+
+def color_name(p) -> str:
+    """The name of a color as the page shows it (cname in static/js/core.js): German in German, else Bambu Lab's English one."""
+    p = dict(p)
+    return (p.get("name_de") if lang() == "de" else p.get("name_en")) or p.get("color_name") or ""
 
 
 def clean_cabinets(raw, taken=()) -> list:
@@ -807,6 +899,17 @@ def store_cabinets(cabs: list, reserves: Optional[list] = None) -> dict:
         return cur
 
 
+def restore_cabinets(old: dict) -> None:
+    """The storages as they were in old (settings read before store_cabinets): the slots could not be changed."""
+    with _lock:
+        cur = load()
+        for k in ("cabinets", "reserves", "climate"):
+            cur.pop(k, None)
+            if k in old:
+                cur[k] = old[k]
+        _store(cur)
+
+
 def _clean_text(v, fallback: str, n: int = 24) -> str:
     v = str(v or "").strip()[:n]
     return v or fallback
@@ -819,62 +922,66 @@ def _clamp(v, lo: int, hi: int, fallback: int) -> int:
         return fallback
 
 
+# values that stand on their own, see simple(): key -> lowest, highest, instead of what is no number
+RANGES = {
+    "low_remain_pct": (0, 50, 5), "tight_pct": (0, 100, 15), "ams_hum_max": (0, 90, 0), "return_min": (0, 1440, 0),
+    "min_stock_all": (0, 9, 0), "reader_low_pct": (0, 50, 20), "backup_keep_days": (3, 365, 30), "ha_poll_seconds": (10, 600, 30),
+    "dry_weeks_dry": (1, 104, 4), "dry_weeks_other": (1, 104, 12), "empty_spools": (0, 999, 0), "pn532_bus": (0, 20, 1),
+    "pn532_addr": (0x08, 0x77, 0x24), "scan_pause_ms": (0, 5000, 500), "log_rows": (1, 50, 5),
+}
+CHOICES = {
+    "reader": ("auto", "usb", "pn532"), "date_fmt": ("auto", "dmy.", "dmy/", "dmy-", "mdy/", "ymd-"), "time_fmt": ("auto", "24", "12"),
+    "store": STORES, "weight_unit": ("g", "oz"), "temp_unit": ("c", "f"), "decimal": ("auto", ",", "."), "paper": ("a4", "letter"),
+    "theme": ("system", "light", "dark"), "color_order": ("hue", "number"), "ams_view": ("printer", "card"),
+    "update_channel": ("off", "beta", "alpha"),
+}
+SWITCHES = (
+    "show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice",
+    "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto",
+    "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "plan_ask", "weigh_learn", "archive",
+    "archive_backup", "find_new")
+
+
+def simple(patch: dict) -> dict:
+    """The values of a change that stand on their own, those that are usable: a number is moved into its range, something
+    unknown is left out."""
+    out = {k: _clamp(patch[k], *r) for k, r in RANGES.items() if k in patch}
+    out.update({k: str(patch[k]) for k, ok in CHOICES.items() if str(patch.get(k)) in ok})
+    out.update({k: bool(patch[k]) for k in SWITCHES if k in patch})
+    if isinstance(patch.get("count_installs"), bool):      # None in a backup: still not told
+        out["count_installs"] = patch["count_installs"]
+    if "pn532_port" in patch:
+        port = str(patch["pn532_port"] or "").strip()[:64]
+        out["pn532_port"] = port if re.fullmatch(r"[\w./\\:-]*", port) else ""
+    if "country" in patch and re.fullmatch(r"[A-Z]{2}|", str(patch["country"] or "")):
+        out["country"] = str(patch["country"] or "")
+    if re.fullmatch(r"#[0-9a-f]{6}", str(patch.get("accent") or "")):
+        out["accent"] = patch["accent"]
+    # € $ £ CHF or any short symbol (kr, zł …)
+    c = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`\\]", "", str(patch.get("currency") or ""))).strip()[:4].strip()
+    if c:
+        out["currency"] = "€" if c.upper() in ("EUR", "EURO") else c
+    return out
+
+
+def _into(cur: dict, change) -> dict:
+    """{"plugs": {"p1": "switch.a1"}}: only these entries of a group, None takes one out. The others stay as they are now (another
+    device may have chosen one at the same moment)."""
+    out = {}
+    for key, new in change.items() if isinstance(change, dict) else ():
+        if key in ("today", "climate", "plugs", "meters", "ams_meters", "room") and isinstance(new, dict):
+            out[key] = {k: v for k, v in {**(cur.get(key) or {}), **new}.items() if v is not None}
+    return out
+
+
 def save(patch: dict) -> dict:
     with _lock:
         cur = load()
-        if "low_remain_pct" in patch:
-            cur["low_remain_pct"] = _clamp(patch["low_remain_pct"], 0, 50, 5)
-        for k, lo, hi, d in (("tight_pct", 0, 100, 15), ("ams_hum_max", 0, 90, 0), ("return_min", 0, 1440, 0), ("min_stock_all", 0, 9, 0),
-                             ("reader_low_pct", 0, 50, 20)):
-            if k in patch:
-                cur[k] = _clamp(patch[k], lo, hi, d)
-        if "backup_keep_days" in patch:
-            cur["backup_keep_days"] = _clamp(patch["backup_keep_days"], 3, 365, 30)
-        if "ha_poll_seconds" in patch:
-            cur["ha_poll_seconds"] = _clamp(patch["ha_poll_seconds"], 10, 600, 30)
-        if "dry_weeks_dry" in patch:
-            cur["dry_weeks_dry"] = _clamp(patch["dry_weeks_dry"], 1, 104, 4)
-        if "dry_weeks_other" in patch:
-            cur["dry_weeks_other"] = _clamp(patch["dry_weeks_other"], 1, 104, 12)
-        if "empty_spools" in patch:
-            cur["empty_spools"] = _clamp(patch["empty_spools"], 0, 999, 0)
+        if "into" in patch:
+            patch = {**patch, **_into(cur, patch["into"])}
+        cur.update(simple(patch))
         if "empty_spools_delta" in patch:
             cur["empty_spools"] = _clamp(cur["empty_spools"] + int(patch["empty_spools_delta"]), 0, 999, 0)
-        if patch.get("reader") in ("auto", "usb", "pn532"):
-            cur["reader"] = patch["reader"]
-        if "pn532_bus" in patch:
-            cur["pn532_bus"] = _clamp(patch["pn532_bus"], 0, 20, 1)
-        if "pn532_addr" in patch:
-            cur["pn532_addr"] = _clamp(patch["pn532_addr"], 0x08, 0x77, 0x24)
-        if "scan_pause_ms" in patch:
-            cur["scan_pause_ms"] = _clamp(patch["scan_pause_ms"], 0, 5000, 500)
-        if "log_rows" in patch:
-            cur["log_rows"] = _clamp(patch["log_rows"], 1, 50, 5)
-        if "pn532_port" in patch:
-            port = str(patch["pn532_port"] or "").strip()[:64]
-            cur["pn532_port"] = port if re.fullmatch(r"[\w./\\:-]*", port) else ""
-        if patch.get("date_fmt") in ("auto", "dmy.", "dmy/", "dmy-", "mdy/", "ymd-"):
-            cur["date_fmt"] = patch["date_fmt"]
-        if str(patch.get("time_fmt")) in ("auto", "24", "12"):
-            cur["time_fmt"] = str(patch["time_fmt"])
-        if "country" in patch and re.fullmatch(r"[A-Z]{2}|", str(patch["country"] or "")):
-            cur["country"] = str(patch["country"] or "")
-        for k, ok in (("store", STORES), ("weight_unit", ("g", "oz")), ("temp_unit", ("c", "f")), ("decimal", ("auto", ",", ".")), ("paper", ("a4", "letter"))):
-            if patch.get(k) in ok:
-                cur[k] = patch[k]
-        if patch.get("theme") in ("system", "light", "dark"):
-            cur["theme"] = patch["theme"]
-        if re.fullmatch(r"#[0-9a-f]{6}", str(patch.get("accent") or "")):
-            cur["accent"] = patch["accent"]
-        if patch.get("color_order") in ("hue", "number"):
-            cur["color_order"] = patch["color_order"]
-        if patch.get("ams_view") in ("printer", "card"):
-            cur["ams_view"] = patch["ams_view"]
-        if patch.get("update_channel") in ("off", "beta", "alpha"):
-            cur["update_channel"] = patch["update_channel"]
-        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto", "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "archive", "archive_backup"):
-            if k in patch:
-                cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):
             b = patch["bulk"]
             tiers = []
@@ -891,15 +998,9 @@ def save(patch: dict) -> dict:
                            "add": [str(x)[:60] for x in b.get("add") or [] if isinstance(x, str)][:200]}
         if "budget" in patch:
             try:
-                cur["budget"] = round(min(100000.0, max(0.0, float(str(patch["budget"] or 0).replace(",", ".")))), 2)
+                cur["budget"] = round(min(most(100000.0, cur), max(0.0, float(str(patch["budget"] or 0).replace(",", ".")))), 2)
             except ValueError:
                 pass
-        if "currency" in patch:     # € $ £ CHF or any short symbol (kr, zł …)
-            c = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`\\]", "", str(patch["currency"] or ""))).strip()[:4]
-            if c.upper() in ("EUR", "EURO"):
-                c = "€"
-            if c:
-                cur["currency"] = c
         if "containers" in patch:
             cur["containers"] = clean_containers(patch["containers"])
         if isinstance(patch.get("nopw_hint"), dict):
@@ -920,16 +1021,21 @@ def save(patch: dict) -> dict:
             cur["climate"] = clean
         if isinstance(patch.get("ha_off"), list):
             cur["ha_off"] = sorted({x for x in patch["ha_off"] if x in HA_ENTITIES})
+        if isinstance(patch.get("ha_extra"), list):
+            cur["ha_extra"] = sorted({x for x in patch["ha_extra"] if x in HA_EXTRA})
         if isinstance(patch.get("plugs"), dict):
             cur["plugs"] = {str(k)[:20]: v for k, v in patch["plugs"].items()
                             if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"switch\.[\w.]{1,120}", v)}
         if isinstance(patch.get("meters"), dict):
             cur["meters"] = {str(k)[:20]: v for k, v in patch["meters"].items()
                              if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"sensor\.[\w.]{1,120}", v)}
+        if isinstance(patch.get("ams_meters"), dict):
+            cur["ams_meters"] = {str(k)[:20]: v for k, v in patch["ams_meters"].items()
+                                 if re.fullmatch(r"p\d{1,3}:\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"sensor\.[\w.]{1,120}", v)}
         if "kwh_price" in patch:
-            from .brands import InventoryError, plain_number
+            from .brands import InventoryError
             try:
-                cur["kwh_price"] = round(min(1000.0, max(0.0, float(plain_number(patch["kwh_price"] or 0)))), 4)
+                cur["kwh_price"] = round(min(most(1000.0, cur), max(0.0, float(str(patch["kwh_price"] or 0).strip().replace(",", ".")))), 4)
             except ValueError:
                 raise InventoryError("Please enter a number")
         if isinstance(patch.get("room"), dict):
@@ -951,12 +1057,12 @@ def save(patch: dict) -> dict:
             cur["shop_prices"] = patch["shop_prices"][:16]
         if isinstance(patch.get("shop_list"), list):
             cur["shop_list"] = _clean_shop_list(patch["shop_list"])
-        # #64: recorded shop orders (written by insights.record_order) and the Bambu Lab credits balance
-        if isinstance(patch.get("suppliers"), list):  # written by insights.save_supplier / record_shop
+        # #64: recorded shop orders (written by orderbook.record_order) and the Bambu Lab credits balance
+        if isinstance(patch.get("suppliers"), list):  # written by suppliers.save_supplier / record_shop
             cur["suppliers"] = [dict(c) for c in patch["suppliers"] if isinstance(c, dict)][:500]
-        if isinstance(patch.get("parts"), list):      # written by insights.save_part / mount_part
+        if isinstance(patch.get("parts"), list):      # written by spareparts.save_part / mount_part
             cur["parts"] = [dict(c) for c in patch["parts"] if isinstance(c, dict)][:1000]
-        if isinstance(patch.get("claims"), list):     # written by insights.save_claim
+        if isinstance(patch.get("claims"), list):     # written by claims.save_claim
             cur["claims"] = [dict(c) for c in patch["claims"] if isinstance(c, dict)][:1000]
         if isinstance(patch.get("orders"), list):
             cur["orders"] = [_clean_order(o) for o in patch["orders"] if isinstance(o, dict)][-10000:]     # never drop a recorded purchase

@@ -1,0 +1,313 @@
+// Printer cards
+// Several printers: one tile per printer, printing ones first; the opened one shows the full card.
+let pOpen = pref("pOpen", "");
+// a single printer: collapsible too; open by default on large screens (iPad, Mac), closed on phones
+const SMALL_SCREEN = matchMedia("(max-width: 700px), (max-height: 500px)").matches;
+let pSingleOpen = pref("pSingleOpen", SMALL_SCREEN ? "0" : "1") === "1";
+const PACTIVE = ["running", "prepare", "pause", "slicing"];
+function printersShown() {
+  const all = printerData?.printers || [];
+  const list = all.length > 1 ? all : all.filter((p) => p.connected || p.plug);     // with a plug: to switch it on
+  const rank = (p) => (p.connected ? 0 : 2) + (PACTIVE.includes(p.state) ? 0 : 1);
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+function shownPrinter() {
+  const list = printersShown().filter((p) => p.connected);
+  if (document.body.classList.contains("cardfull")) return list.find((p) => p.id === pOpen) || null;      // all details in the card of the phone
+  return list.length === 1 ? (pSingleOpen ? list[0] : null) : list.find((p) => p.id === pOpen) || null;
+}
+// #110: the worst printer message decides the colour; quiet codes (no text, only a note) don't count
+const loudMsgs = (p) => (p.messages || []).filter((m) => !m.quiet);
+const msgCls = (p) => { const ls = loudMsgs(p).map((m) => m.level); return ls.includes("bad") ? "bad" : ls.includes("warn") ? "warn" : ls.length ? "info" : ""; };
+// a finished or failed print that is hidden (its × or after "Show finished prints") no longer colours the card
+function pcls(p) { return (p.state === "failed" && !p.job_done_old) || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" ? "ok" : ""; }
+const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
+// the icon of a printer message: its color says how serious it is, the card itself stays as calm as the tiles
+// the hotend rack of the H2C: one of its rows up, to get at its hotends, or back to the middle
+const RACK_TO = { a: "Raise row A", b: "Raise row B", home: "To the middle" };
+function rackMove(p) {
+  const r = lanCtl(p.id) && p.ctl?.rack; if (!r) return "";
+  return `<div class="rackmove"><span class="sub">${esc(!r.ok ? L("The rack is moving") : L({ a: "Row A is raised", b: "Row B is raised", home: "The rack is in the middle" }[r.at]))}</span><div>${Object.keys(RACK_TO).filter((k) => k !== r.at).map((k) =>
+    `<button type="button" data-rackto="${k}" data-printer="${esc(p.id)}"${r.ok ? "" : " disabled"}>${esc(L(RACK_TO[k]))}</button>`).join("")}</div></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-rackto]"); if (!b || b.disabled) return;
+  const all = [...b.parentElement.children], pid = b.dataset.printer, to = b.dataset.rackto;
+  all.forEach((x) => { x.disabled = true; });
+  if (await ask(L("The toolhead and the hotend rack move. Keep your hands out of the printer."), { title: `${L(RACK_TO[to])}?`, ok: L("Move the rack"), warn: true })) {
+    try { await ctl(pid, "rack", { to }); toast(L("The hotend rack moves.")); } catch (err) { toast(tr(err.message)); }
+    await new Promise((r) => setTimeout(r, 3000));       // until the printer says that it moves
+  }
+  all.forEach((x) => { x.disabled = false; });
+  loadPrinter();
+});
+// what a message of the printer can be answered with (hms.answers): the numbers are those of Bambu Lab's list
+const ANSWERS = {
+  2: "Continue", 3: "Continue, the print is fine", 4: "Solved, continue", 5: "Cancel print", 7: "Filament comes out, continue", 8: "Try again", 9: "Continue", 11: "OK",
+  12: "Filament is in, continue", 23: "Don't remind me again", 24: "Check again", 25: "Ignore from now on", 27: "Ignore and continue", 28: "Solved, continue",
+  34: "Solved, try again", 35: "Stop drying", 51: "Stop this step", 54: "Turn off air purification",
+  done: "Filament comes out, continue", retry: "Try again", resume: "Continue", stop: "Cancel print", close: "Close", hide: "Close",
+};
+const pmAnswers = (p, m) => lanCtl(p.id) && m.answers?.length ? `<span class="pmask">${m.answers.filter((a) => ANSWERS[a]).map((a, i) =>
+  `<button type="button" class="small${[5, 51, "stop"].includes(a) ? " danger" : i ? "" : " primary"}" data-pmans="${a}" data-err="${m.error}" data-printer="${esc(p.id)}">${esc(L(ANSWERS[a]))}</button>`).join("")}</span>` : "";
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-pmans]"); if (!b || b.disabled) return;
+  e.stopPropagation(); e.preventDefault();
+  const a = /^\d+$/.test(b.dataset.pmans) ? +b.dataset.pmans : b.dataset.pmans, all = [...b.parentElement.children];
+  if ([5, "stop"].includes(a) && !await ask(L("The print stops and cannot be continued."), { title: L("Cancel print?"), ok: L("Cancel print"), danger: true, cancel: L("Keep printing") })) return;
+  if (a === 51 && !await ask(L("The printer stops what it is doing with the filament now."), { title: L("Stop this step?"), ok: L("Stop this step"), danger: true })) return;
+  all.forEach((x) => { x.disabled = true; });
+  try { await ctl(b.dataset.printer, "answer", { error: +b.dataset.err, answer: a }); toast(L("Sent to the printer.")); } catch (err) { toast(tr(err.message)); }
+  await loadPrinter();
+  all.forEach((x) => { x.disabled = false; });
+}, true);
+function pfull(p) {
+  const active = PACTIVE.includes(p.state);
+  const areas = { "Motion system": L("Motion system"), "Mainboard / network": L("Mainboard / network"), AMS: "AMS", Toolhead: L("Toolhead"),
+    Camera: L("Camera"), "AMS lite": "AMS lite", "AMS HT": "AMS HT", "Hotend rack": L("Hotend rack"), "Air filter": L("Air filter") };
+  const area = (m) => m.area ? ` (${esc(areas[m.area] || m.area)})` : "";
+  const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
+    ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
+    : `<li class="${esc(m.level)}"><span class="pmico">${icoSvg(m.level === "info" ? "info" : "alert")}</span>
+      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ${inIcon("out")}</a></span>${pmAnswers(p, m)}</span>
+      <button type="button" class="pmhide" data-pmhide="${esc(m.ecode)}" aria-label="${esc(L("Hide"))}" title="${esc(L("Hide"))}">${icoSvg("x")}</button></li>`).join("")}</ul>` : "";
+  // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
+  const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
+  // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"
+  const noz = (n) => n.empty ? `<li class="empty"><span class="rpos">${esc(tr(n.where))}</span><span class="sub">${L("empty")}${n.on ? " · " + esc(L("on {0}", tr(n.on))) : ""}</span></li>`
+    : `<li class="${n.filament && nozKind(n) ? "rswap" + (n.filament.length > (n.flow === "High Flow" ? 7 : 10) ? " rlong" : "") : ""}"${n.filament && nozKind(n) ? ' tabindex="0"' : ""}><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", tr(n.from)))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm${n.flow === "High Flow" ? ' <span class="sub">HF</span>' : ""}</b>
+      <span class="rfil">${!n.color ? "" : n.product ? `<button type="button" class="rcol" data-rcol="${n.product}" aria-label="${esc([n.filament, L("Show")].filter(Boolean).join(": "))}">${sw(n.color)}</button>` : sw(n.color)}<span class="rtxt"><span class="sub">${esc(nozKind(n) || n.filament || "–")}</span>${n.filament && nozKind(n) ? `<span class="sub rname">${esc(n.filament)}</span>` : ""}</span></span>
+      <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
+  const hr = lanCtl(p.id) && p.ctl?.hotends, reading = hr?.of ? L("reading {0}/{1}", hr.n, hr.of) : "";
+  const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${icoSvg("rack")}<span class="pgl">${L("Hotend rack")}</span>${reading ? `<span class="sub">${esc(reading)}</span>` : ""}</summary>
+      <ul>${p.rack.map(noz).join("")}</ul>${hr && !active ? `<button type="button" class="rackread" data-hotends="${esc(p.id)}"${hr.ok ? "" : " disabled"}>${esc(L("Read hotends again"))}</button>` : ""}${!active ? rackMove(p) : ""}</details>` : "";
+  const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
+  // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
+  const can = lanCtl(p.id) && p.ctl, btns = active ? pprint(p) : "";      // with advanced control the speed has a row of its own below
+  const meta = active ? [p.layers ? L("Layer {0}/{1}", Math.round(p.layer || 0), Math.round(p.layers)) : "", can ? "" : tr(p.speed)].filter(Boolean).join(" · ")
+    : p.calibration ? "" : L(p.state === "finish" ? "Print finished" : "Print cancelled");
+  // a calibration is no print: its own words instead of the name of its file, nothing to rename
+  const jname = p.calibration ? `<b class="grow">${esc(L(active ? "Calibrating" : p.state === "finish" ? "Calibration finished" : "Calibration cancelled"))}</b>`
+    : `<b class="grow jobname" role="button" tabindex="0" data-file="${esc(p.file || "")}" data-project="${esc(p.project || "")}" title="${esc(L("Tap to rename"))}">${esc(p.name || L("Print job"))}${p.project ? ` <span class="pprojtag">${esc(p.project)}</span>` : ""}</b>`;
+  const tv = (t) => `${Math.round(tconv(t.cur))}°${t.tar ? `<small>/${Math.round(tconv(t.tar))}°</small>` : ""}`;
+  // a nozzle's tile: its diameter and kind below the temperature, the filament and running time on hover or tap
+  const nozOf = (t) => (p.mounted || []).find((n) => n.where === t.label);
+  // short, and broken only between the parts: "0.4 mm · hardened"
+  const nozFoot = (n) => n ? [n.diameter != null ? `${n.diameter.toFixed(1).replace(".", DEC())} mm` : "", { "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""),
+    n.flow === "High Flow" ? n.flow : ""].filter(Boolean).map((x, i) => `<span class="nw${i ? " nwmore" : ""}">${i ? " · " : ""}${esc(x)}</span>`).join("") : "";      // a narrow card shows the diameter, the rest is in the note
+  const nozTip = (n) => n ? [{ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""), n.flow === "High Flow" ? n.flow : "", n.filament || "", n.hours != null ? L("{0} h running time", hrs1(n.hours)) : ""].filter(Boolean).join(" · ") : "";
+  const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), ...(can && p.ctl.nozzle && !active && nozOf(t) ? { attr: `data-nozset="${esc(p.id)}" title="${esc(L("Which nozzle is in the printer?"))}"`, mark: "pen" } : { tip: nozTip(nozOf(t)) }) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
+  // what the user operates hangs together: the name with pause and cancel, right below it speed and control; the hotend
+  // rack comes after the nozzles' tiles
+  const d3 = active && p.live3d ? `<button type="button" class="pctlmore" data-live3d="${esc(p.id)}">${icon("layers")}<span class="pgl">${esc(L("Live in 3D"))}</span><span class="chev">›</span></button>` : "";
+  const skip = can && active && p.ctl?.skip && !p.calibration && ["running", "pause"].includes(p.state) ? `<button type="button" class="pctlmore" data-pskip="${esc(p.id)}">${SKIP_ICO}<span class="pgl">${esc(L("Skip objects"))}</span><span class="chev">›</span></button>` : "";     // belongs to this print, so it stands above speed and control
+  const ln = layerNoteRow(p), ctl = can || d3 || ln ? `<div class="pgroup pctlgroup">${d3}${ln}${skip}${can ? `${active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${icon("sliders")}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button>` : ""}</div>` : "";
+  // filament on its way without a print: what happens now, in place of the last job
+  const feed = p.feeding && !active ? `<div class="pjob pfeed" role="status"><i class="feedspin" aria-hidden="true"></i><div class="grow"><b>${esc(tr(p.state_text))}</b><span class="sub">${esc([traySlot(p.feeding.slot, p.id), tr(p.feeding.step)].filter(Boolean).join(" · "))}</span></div></div>` : "";
+  return `${feed ? feed + ctl : showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}">${icoSvg("x")}</button>`}</div>
+    ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
+    ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
+}
+// printers that do not read their nozzle are told which one is in them (bambu.nozzle_choice)
+async function nozzleDialog(pid) {
+  const n = (printerData?.printers || []).find((x) => x.id === pid)?.ctl?.nozzle; if (!n) return;
+  const kind = { stainless_steel: L("stainless steel"), hardened_steel: L("hardened steel") };
+  const v = await ask(L("Choose the nozzle that is really in it. The printer goes by it when it prints."), { title: L("Which nozzle is in the printer?"), cls: "stack mid",
+    choices: n.all.map(([t, d]) => ({ label: `${d.toFixed(1).replace(".", DEC())} mm`, sub: kind[t], value: [t, d], on: t === n.now[0] && d === n.now[1] })) });
+  if (!v || v[0] === n.now[0] && v[1] === n.now[1]) return;
+  try { await ctl(pid, "nozzle", { type: v[0], diameter: v[1] }); toast(L("The printer knows its new nozzle.")); } catch (err) { toast(tr(err.message)); }
+  loadPrinter();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-nozset]"); if (b) nozzleDialog(b.dataset.nozset); });
+// add-ons as small icons in a tile: an AMS on its own power supply, the Filament Track Switch; a short note on hover or tap
+const ADDON_ICO = {
+  power: icoSvg("bolt"),
+  switch: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h2c1.5 0 2.7-.7 3.5-1.9l6-8.2C14.3 6.7 15.5 6 17 6h5M2 6h2c1.5 0 2.7.7 3.5 1.9M22 18h-5c-1.5 0-2.7-.7-3.5-1.9l-.5-.7"/></svg>',
+};
+function addonTile(p) {
+  const pw = [...new Set((overview?.ams || []).filter((t) => t.printer === p.id && t.own_power).map(unitOf))].map((u) => tr(u)).join(", ");
+  const side = { right: L("right"), left: L("left") };
+  const ico = (k, tip) => `<span class="addon ${k}" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${ADDON_ICO[k]}</span>`;
+  const icons = [pw ? ico("power", L("{0}: own power supply", pw)) : "",
+    p.switch ? ico("switch", ["Track Switch", ...p.switch.lanes.map((l, i) => `${i + 1}: ${l.slot ? traySlot(l.slot, p.id) + (l.nozzle ? " → " + side[l.nozzle] : "") : L("empty")}`)].join(" · ")) : ""].filter(Boolean);
+  return icons.length ? detTile(L("Add-ons"), `<span class="addons">${icons.join("")}</span>`, { cls: "addontile" }) : "";
+}
+// advanced control window (LAN-only mode with developer mode): moves by 10 and 1 mm and Home, as in Bambu Studio;
+// "Z" is the bed, an A1 moves its gantry instead. Moving needs homed axes first.
+const MOVE_ICO = { up: "M6 15l6-6 6 6", up2: "M6 13l6-6 6 6M6 19l6-6 6 6", dn: "M6 9l6 6 6-6", dn2: "M6 5l6 6 6-6M6 11l6 6 6-6" };
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-pmove], [data-phome]"); if (!b || b.disabled) return;
+  e.stopPropagation();
+  b.disabled = true;
+  try {
+    if (b.dataset.phome) { await api("api/printer/home", { method: "POST", body: { printer: b.dataset.phome } }); toast(L("The printer homes its axes.")); }
+    else await api("api/printer/move", { method: "POST", body: { printer: b.dataset.printer, axis: b.dataset.axis || "Z", step: Number(b.dataset.pmove) } });
+  } catch (err) { toast(tr(err.message)); await loadPrinter(); }
+  b.disabled = false;
+}, true);
+function pext(p) {
+  const ext = (overview?.ams || []).filter((t) => isExt(t) && t.printer === p.id && extShown(t));
+  // #119: folds like the hotend rack; most with an AMS never use the external holder (open by default only when a spool is assigned)
+  const used = ext.filter((t) => t.spool).length, open = extOpen === "" ? used > 0 : extOpen === "1";
+  return ext.length ? `<div class="ams open pext pextnew"><details class="pextd dfold" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map((t) => amsItem(t)).join("")}</ul></details></div>` : "";
+}
+// the new design: progress and finishing time as two tiles (folded card and open card alike)
+function jobTiles(p) {
+  const pct = p.progress != null ? Math.max(0, Math.min(100, Math.round(p.progress))) : null, m = p.remaining_min;
+  let end = "–", foot = "";
+  if (m != null) {
+    const d = new Date(Date.now() + m * 60000), tom = new Date(); tom.setDate(tom.getDate() + 1);
+    end = fmtTime(d);
+    const day = d.toDateString() === new Date().toDateString() ? "" : d.toDateString() === tom.toDateString() ? L("tomorrow") : fmtDay(d);
+    foot = [day, L("{0} left", fmtMin(m))].filter(Boolean).map(esc).join(" · ");
+  }
+  return detTiles(detTile(L("Progress"), pct != null ? `${pct} %` : "–", { foot: pct != null ? `<span class="dbar"><i style="width:${pct}%"></i></span>` : "" }),
+    p.calibration ? detTile(L("Time left"), m ? fmtMin(m) : "–", { foot: m ? esc(L("at most")) : "" }) : detTile(L("Ends"), end, { foot }));
+}
+// a printer that is switched off: when it was last there
+const seenAt = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear() === new Date().getFullYear() ? fmtDayShort(d) : fmtDay(d)} ${fmtTime(d)}`; };
+function pmini(p, dense = false) {
+  if (!p.connected) { const b = bbState({ on: p.status !== "off", state: p }); return b.k === "bad" && b.help?.[0] ? `<div class="sub">${esc(b.help[0])}</div>` : ""; }      // switched off: its state says it all
+  if (!PACTIVE.includes(p.state)) return "";
+  const j = (overview?.jobs || []).find((x) => x.printer === p.id && x.active);
+  if (dense) {
+    const pct = p.progress != null ? Math.max(0, Math.min(100, Math.round(p.progress))) : null, m = p.remaining_min;
+    if (pct == null) return "";
+    return `<div class="pmini pminislim"><span class="dbar"><i style="width:${pct}%"></i></span><div><b>${pct} %</b>${m != null ? `<span>${esc(fmtLeft(p))}${p.calibration ? "" : ` · ${esc(fmtTime(new Date(Date.now() + m * 60000)))}`}</span>` : ""}</div></div>`;
+  }
+  const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
+  return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">${inIcon("alert")} ${L("Filament running low")}</p>` : ""}</div>`;
+}
+// #169: the printer's own picture (Options › Printer) or the drawn standard printer
+const printerPic = (p) => p?.image ? `<img class="printerpic own" src="api/printer/${encodeURIComponent(p.id)}/image?v=${p.image}" alt="" aria-hidden="true">` : PRINTER_SVG;
+// scale a chosen picture down to card size in the browser: at most PIMG_MAX px on the long side, WebP where the browser can write it
+const PIMG_MAX = 160;
+async function shrinkPicture(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const f = Math.min(1, PIMG_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * f)); c.height = Math.max(1, Math.round(img.naturalHeight * f));
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.86));
+    return blob && blob.type === "image/webp" ? blob : await new Promise((ok) => c.toBlob(ok, "image/png"));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function pickPrinterPic(p) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const f = inp.files?.[0]; if (!f) return;
+    let blob;
+    try { blob = await shrinkPicture(f); } catch (e) { return toast(L("Please choose a picture (PNG, JPEG or WebP)")); }
+    const r = await fetch(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } }).catch(() => null);
+    if (!r) return toast(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?"));
+    if (!r.ok) { const d = await r.json().catch(() => ({})); return toast(d.error || d.detail ? failText(r, d) : L("Could not save")); }
+    await loadBambuCfg(); loadPrinter(); toast(L("Picture saved"));
+  };
+  inp.click();
+}
+// what it is doing, in words
+const printerState = (p) => !p.connected ? p.status === "off" ? tr(p.detail || "off") : bbState({ on: true, state: p }).t
+  : p.job_done_old && !p.feeding && (p.state === "finish" || p.state === "failed") ? L("Ready") : tr(p.state_text);      // hidden: the printer is just ready
+// its plug in Home Assistant and its light (not while it prints: no switching off by accident)
+function printerSwitches(p, lamp = true) {
+  const light = p.connected && p.light && lamp && !PACTIVE.includes(p.state)
+    ? `<button type="button" class="plight ${p.light === "on" ? "on" : ""}" data-light="${esc(p.id)}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}<span class="vh">${L("Lamp")}</span></button>` : "";
+  const pg = p.plug, on = pg?.state === "on", off = !pg || pg.state === "unavailable";
+  return (pg ? `<button type="button" class="plight pplug ${on ? "on" : ""}" data-plug="${esc(p.id)}"${off ? " disabled" : ""} title="${esc(off ? L("Plug not reachable") : L(on ? "Switch plug off" : "Switch plug on"))} · ${esc(pg.name)}" aria-pressed="${on}">${PLUG_SVG}<span class="vh">${L("Plug")}</span></button>` : "") + light;
+}
+document.addEventListener("click", async (e) => {
+  const lb = e.target.closest("[data-light]"), pb = e.target.closest("[data-plug]"), b = lb || pb; if (!b || b.disabled) return;
+  const p = (printerData?.printers || []).find((x) => x.id === (lb ? b.dataset.light : b.dataset.plug)); if (!p) return;
+  b.disabled = true;
+  if (lb) {
+    const on = p.light !== "on";
+    try { await api("api/printer/light", { method: "POST", body: { on, printer: p.id } }); p.light = on ? "on" : "off"; drawPrinter(); setTimeout(loadPrinter, 2500); }
+    catch (err) { toast(err.message); } finally { b.disabled = false; }
+    return;
+  }
+  // the printer's plug in Home Assistant (Options › Home Assistant); off while it prints only after asking
+  const on = p.plug?.state !== "on", send = (force) => api("api/printer/plug", { method: "POST", body: { printer: p.id, on, force } });
+  try {
+    // the server knows whether it prints: only then it asks back, and off goes through after a yes
+    await send(false).catch(async (err) => {
+      const printing = err.message === tr("The printer is printing");
+      if (!printing && err.message !== tr("The printer's state is unknown: switch it off anyway?")) throw err;
+      const q = printing ? L("{0} is printing. Switch its plug off anyway? The print will be lost.", p.printer_name)
+        : L("The state of {0} is unknown: it could be printing. Switch its plug off anyway?", p.printer_name);
+      if (!await ask(q, { warn: true, title: L("Switch plug off"), ok: L("Switch off") })) throw null;
+      return send(true);
+    });
+    p.plug.state = on ? "on" : "off"; drawPrinter(); setTimeout(loadPrinter, 3000);
+  } catch (err) { if (err) toast(err.message); } finally { b.disabled = false; }
+});
+function drawPrinter() {
+  const el = $("#printer"), list = printersShown(), multi = (printerData?.printers || []).length > 1, dense = list.length > 3;
+  el.hidden = !list.length;
+  // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
+  if (!cam.back && overview && printerData && PIP_ROOM.matches) { cam.back = true; const id = pipKept(); if (id && printerData.printers?.some((p) => p.id === id) && (SET().camera || "off") !== "off") camPip(id); }   // still there after a reload
+  const tg = $("#pcamtoggle") || camToggle(), big = $("#camdlg:not([data-small])");
+  const box = big ? cam.hold || document.createElement("div") : camCard();   // the large camera dialog keeps the real one
+  tg.remove(); box.remove();
+  if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); strip.draw(); return syncCam(); }
+  const open = shownPrinter();
+  el.classList.toggle("multi", multi); el.classList.toggle("dense", dense);
+  // only what changed is replaced: a new card with every message of the printer made an open note flash (hover starts anew)
+  el.querySelectorAll(".phead, .pminitiles, .pminislim, .pdots, button, li, details").forEach((n) => { n.onclick = n.ontoggle = null; });
+  patchHtml(el, list.map((p) => {
+    const isOpen = open && p.id === open.id;
+    const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
+    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(printerState(p))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(printerState(p))}</span>${p.offline && p.seen ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
+    return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}"${el._glide?.style(p.id) ? ` style="${el._glide.style(p.id)}"` : ""}>
+      <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b${p.connected ? " " + KEYS : ""}>${title}</b><div>${pill}</div></div>${printerSwitches(p, isOpen || !multi)}${p.connected ? `<span class="chev" aria-hidden="true">›</span>` : ""}</div>
+      ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : dense ? pmini(p, true) + pdots(p) : pmini(p) + pams(p, false)}</div>`;
+  }).join(""));
+  el.querySelectorAll("select").forEach((s) => { const o = s.querySelector("option[selected]"); if (o && !o.selected) s.value = o.value; });   // a kept list shows the printer's value, not the last pick
+  const slot = el.querySelector(".pcard.open .pcamslot");
+  (slot || el).append(tg, box);
+  el.querySelectorAll(".phead.fold").forEach((h) => (h.onclick = (e) => {
+    if (e.target.closest("[data-light], [data-plug]")) return;
+    const id = h.parentElement.dataset.pid, opening = !h.parentElement.classList.contains("open");
+    // as shownPrinter asks: with only one of several switched on, that one folds like a single printer
+    if (multi) { pOpen = opening ? id : ""; setPref("pOpen", pOpen); }
+    if (list.filter((p) => p.connected).length === 1) { pSingleOpen = opening; setPref("pSingleOpen", opening ? "1" : "0"); }
+    if (opening) cam.open = !camOff();   // an unfolded card shows the camera, unless it was closed with its ×
+    glideCards(el, drawPrinter);
+  }));
+  // the tiles of a folded card open it, like its head
+  el.querySelectorAll(".pminitiles, .pminislim, .pdots").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
+  el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = () => openSpool(li.dataset.spool)));
+  // the × on a finished or failed print: hidden until the next print starts (the server remembers it)
+  el.querySelectorAll("[data-jobhide]").forEach((b) => (b.onclick = async (e) => {
+    e.stopPropagation(); b.disabled = true;
+    try { await api(`api/printer/${encodeURIComponent(b.dataset.jobhide)}/job_done/hide`, { method: "POST" }); await loadPrinter(); }
+    catch (err) { toast(tr(err.message)); b.disabled = false; }
+  }));
+  // the swatch of a hotend: the spool of that color (with several the one in this printer or taken out), else the color's card
+  el.querySelectorAll("[data-pmhide]").forEach((b) => (b.onclick = async (e) => {      // until the printer takes it back
+    e.stopPropagation();
+    const body = { printer: b.closest(".pcard")?.dataset.pid, ecode: b.dataset.pmhide }, put = async (on) => {
+      try { await api("api/printer/messages/hide", { method: "POST", body: { ...body, on } }); } catch (err) { toast(tr(err.message)); return false; }
+      await loadPrinter(); return true;
+    };
+    b.disabled = true;
+    if (await put(true)) toast(L("Hidden. If the printer reports it again, it shows up again."), { label: L("Undo"), run: () => put(false) }); else b.disabled = false;
+  }));
+  el.querySelectorAll("[data-rcol]").forEach((b) => (b.onclick = async (e) => {
+    e.stopPropagation();
+    const id = +b.dataset.rcol, pid = b.closest(".pcard")?.dataset.pid, all = spoolsOf(id).filter((s) => s.status !== "empty");
+    const one = (f) => { const l = all.filter(f); return l.length === 1 ? l[0] : null; };
+    const sp = one(() => true) || one((s) => s.ams_slot && s.printer_id === pid) || one((s) => s.ams_slot || s.status === "in_use");
+    if (!sp) return openColor(id);
+    try { const full = await api(`api/spools/${sp.id}`); if (view !== "storage") showView("storage"); showSpool(full); } catch (err) { toast(tr(err.message)); }
+  }));
+  const d = el.querySelector("details.rack");
+  if (d) d.ontoggle = () => { rackOpen = d.open; setPref("rackOpen", rackOpen ? "1" : "0"); };
+  el.querySelectorAll("details.pextd").forEach((x) => (x.ontoggle = () => { if (x.open !== (x.dataset.o === "1")) { x.dataset.o = x.open ? 1 : 0; extOpen = x.open ? "1" : "0"; setPref("extOpen", extOpen); } }));
+  fitJobNames();
+  syncCam(); strip.draw();
+}
+setInterval(() => { if (!document.hidden) loadPrinter(); }, 10000);      // the strip shows the printers on every page
+loadPrinter();
+

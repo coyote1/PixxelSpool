@@ -1,0 +1,11 @@
+/* the examples in "What's new" (js/demostage.js): what they say above every window, and the queue in a window of its own */
+.demobar { position: fixed; z-index: 990; top: calc(var(--sa-top, 0px) + 10px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.demobar > span { max-width: calc(100% - 32px); padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: center; color: var(--ink); background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 6px 20px rgba(0,0,0,.18); }
+body.demoing { --lowgap: 56px; }
+/* what an example cannot show: the print in 3D, downloading and removing the file, its tags, "Don't show again" */
+body.demoing :is(.v3dbtn, .rpdots, .markrow, .noask) { display: none !important; }
+.dlg.dlg.demoqueue { position: relative; width: min(640px, 100%); } .dlg.dlg.demoqueue > .sheetx { position: absolute; top: 14px; right: 14px; z-index: 2; margin: 0; }
+.demoqueue > .qcard { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; } .demoqueue > .qcard > .qhead { min-height: 36px; padding-right: 46px; } .demoqueue.noadd .filebtn { display: none; }
+.demoqueue > .demohint { min-height: 2.8em; margin: 14px 2px 0; line-height: 1.4; }
+.dlg.orderdlg.ordnew.clockdlg.democlock { width: min(560px, 100%); } .democlock .clockcard { margin-top: 12px; } .democlock .clockpick { width: 100%; }
+@media (max-width: 700px) { :root body.demoing #toast { bottom: auto; top: calc(var(--sa-top, 0px) + 50px); } }      /* not over what it speaks of */

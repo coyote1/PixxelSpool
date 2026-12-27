@@ -1,0 +1,258 @@
+"""The reader: a scanned tag, storing several spools at once, the reader test."""
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+from typing import Optional
+
+from starlette.responses import JSONResponse
+
+from .. import clocks, db, jsonfile, live, logic, scales, scanning, settings, stickers, tidying, wireless_reader
+from ..live import MOCK, broadcast
+from ..web import Body, Router
+from . import audit, machines
+
+router = Router()
+
+last_scan: Optional[dict] = None
+
+batch: dict = {"active": False, "tags": [], "items": []}
+_BATCH_FILE = db.DATA_DIR / "batch.json"     # the spools scanned so far, so a restart does not lose them
+batch_lock = threading.Lock()      # a scan and storing the list never at the same time
+BATCH_UNDO = db.DATA_DIR / "batch-undo.json"     # the list stored last, to discard it from the preview (also after a restart)
+
+
+def _batch_save() -> None:
+    try:
+        if batch["active"]:
+            jsonfile.save(_BATCH_FILE, {"active": True, "tags": batch["tags"]})
+        elif _BATCH_FILE.exists():
+            _BATCH_FILE.unlink()
+    except OSError as e:
+        logging.getLogger("batch").warning("Scanned spools not saved: %s", e)
+
+
+def batch_set(**kw) -> None:
+    """Change the bulk inventory, keep it on disk and tell every open page."""
+    batch.update(**kw)
+    _batch_save()
+    broadcast({"type": "batch", **_batch_state()})
+
+
+def batch_load() -> None:
+    data = jsonfile.load(_BATCH_FILE)
+    if not data.get("active"):
+        return
+    tags = [t for t in (data.get("tags") or []) if isinstance(t, dict) and t.get("tray_uid")]
+    with db.session() as conn:      # read again: the storage may have changed since
+        items = [scanning.batch_preview(conn, t, tags[:i]) for i, t in enumerate(tags)]
+    batch.update(active=True, tags=tags, items=items)
+
+
+testing = {"until": 0.0}
+
+
+def _on_scale(source: str) -> dict:
+    """Scanned on a scale that weighs it next: the card of the spool says so (static/js/stripscale.js)."""
+    r = wireless_reader.entry(source)
+    return {"scale": source} if r and r.get("kind") == "scale" and r.get("popup") is not False and scales.ready(r) else {}
+
+
+def _plain_scan(tag: dict, source: str) -> None:
+    """Retrofitted tag (NTAG sticker): show the linked spool or the color it is the sample of, or offer to link it."""
+    global last_scan
+    uid = tag["uid"]
+    if batch["active"]:
+        broadcast({"type": "toast", "text": "Sticker tags don't work while storing several spools"})
+        return
+    with db.session() as conn:
+        o = stickers.take()
+        try:
+            if o and stickers.elsewhere(conn, uid, o["what"], o["id"]):
+                raise logic.InventoryError("This tag already belongs to another spool")
+            if o and o["what"] == "color":
+                stickers.bind_color(conn, uid, o["id"])
+                result = {**stickers.sample(conn, uid), "fresh": True}
+            elif o and str(logic.get_spool(conn, o["id"])["tray_uid"] or "NFC-").startswith("NFC-"):
+                result = {"kind": "linked", "tag": None, "spool": scanning.link_plain(conn, o["id"], {**tag, "tray_uid": "NFC-" + uid})}
+            elif o:
+                result = {"kind": "known", "tag": None, "spool": stickers.bind_spool(conn, uid, o["id"])}      # beside its Bambu tag
+            else:
+                result = stickers.sample(conn, uid) or scanning.plain_scan(conn, tag)
+                if result["kind"] == "known":
+                    result["sticker"] = uid         # of an empty spool: the pages ask whether it is on a new one now (stickers.js)
+        except logic.InventoryError as e:
+            o, result = None, {**(stickers.sample(conn, uid) or scanning.plain_scan(conn, tag)), "msg": str(e)}
+    if o:
+        stickers.queue(uid, o["what"], o["id"], o["url"])
+    result["uid"] = uid         # the window that waits for a sticker asks about one that is on something else (stickers.js)
+    last_scan = result
+    if result["kind"] in ("known", "linked") and result.get("spool") and str(result["spool"]["tray_uid"]).startswith("NFC-"):     # the AMS can't read it
+        machines.may_go_in(result["spool"]["id"])
+    broadcast({"type": "scan", "result": result, **_on_scale(source)})
+    clocks.scanned(source, result)
+    if result["kind"] == "linked":
+        broadcast({"type": "changed"})
+
+
+def _own_way(uid: str) -> bool:
+    """During a stock check: a sticker being linked, or one on a color sample. Neither is a spool on the slot."""
+    if stickers.waiting(uid):
+        return True
+    with db.session() as conn:
+        return stickers.sample(conn, uid) is not None
+
+
+def on_tag(tag: dict, source: str = "usb") -> None:
+    """source: the id of a wireless reader (for the clocks that show what it reads)."""
+    global last_scan
+    if tag.get("plain"):
+        stickers.placed(source, tag["uid"])
+        tag = stickers.own_tag(tag)
+    if time.time() < testing["until"] or not settings.load().get("setup_done"):
+        # read test (options / setup): only show the result, do not touch the stock
+        broadcast({"type": "testscan", "tag": tag})
+        clocks.scanned(source, {"kind": "test"})
+        return
+    if tag.get("plain") and source == "usb":        # wireless ones: api/readers.py
+        stickers.renew(tag["uid"])
+    if audit.walk["active"] and not (tag.get("plain") and _own_way(tag["uid"])):
+        audit.scan(tag)
+        clocks.scanned(source, audit.walk["last"])
+        return
+    if tag.get("plain"):
+        _plain_scan(tag, source)
+        return
+    if batch["active"]:
+        with batch_lock:       # while the list is being stored, a scan waits and then counts as a scan of its own
+            if batch["active"]:
+                if any(t["tray_uid"] == tag["tray_uid"] for t in batch["tags"]):
+                    broadcast({"type": "batch", "dup": True, **_batch_state()})
+                    clocks.scanned(source, {"kind": "test"})
+                    return
+                with db.session() as conn:
+                    preview = scanning.batch_preview(conn, tag, batch["tags"])
+                batch_set(tags=batch["tags"] + [tag], items=batch["items"] + [preview])
+                clocks.scanned(source, preview)
+                return
+    with db.session(write=True) as conn:
+        result = scanning.handle_scan(conn, tag, ask_order=True)
+    last_scan = result
+    broadcast({"type": "scan", "result": result, **_on_scale(source)})
+    clocks.scanned(source, result)
+
+
+def on_status(status: str, detail: str) -> None:
+    if status == "read_error":  # short glitch while placing a spool, the reader stays ready
+        broadcast({"type": "readerror", "detail": detail})
+        clocks.scanned("usb", None)
+        return
+    live.reader_state.update(status=status, detail=detail, kind=live.reader.kind if live.reader else None)
+    broadcast({"type": "reader", **live.reader_state})
+
+
+def _batch_state() -> dict:
+    return {"active": batch["active"], "items": batch["items"], "uids": [t.get("tray_uid") for t in batch["tags"]]}
+
+
+@router.get("/api/batch")
+def batch_get():
+    return _batch_state()
+
+
+@router.post("/api/batch/start")
+def batch_start():
+    if audit.walk["active"]:
+        raise logic.InventoryError("A stock check is running. Finish or cancel it first.")
+    if not batch["active"]:        # already running (another page, before a restart): the list stays
+        batch_set(active=True, tags=[], items=[])
+        BATCH_UNDO.unlink(missing_ok=True)       # the list before can no longer be discarded
+    return _batch_state()
+
+
+@router.post("/api/batch/cancel")
+def batch_cancel():
+    batch_set(active=False, tags=[], items=[])
+    return _batch_state()
+
+
+@router.post("/api/batch/remove")
+def batch_remove(payload: dict = Body()):
+    """Take one scanned spool off the list again (tray_uid)."""
+    uid = str((payload or {}).get("uid") or "")
+    with batch_lock:
+        tags = [t for t in batch["tags"] if t.get("tray_uid") != uid]
+        with db.session() as conn:      # the ones after it may read differently now (a further spool of its color)
+            items = [scanning.batch_preview(conn, t, tags[:i]) for i, t in enumerate(tags)]
+        batch_set(tags=tags, items=items)
+    return _batch_state()
+
+
+@router.post("/api/batch/finish")
+def batch_finish(payload: dict = Body({})):
+    """Store the scanned spools. reserve: the new ones go to the reserve first, to be put in their slots from there
+    (falls back to free slots when there is no reserve; "reserve" in the answer says which). restore: tray uids of
+    spools marked as empty that are stored again."""
+    reserve = bool((payload or {}).get("reserve"))
+    restore = tuple(u for u in (payload or {}).get("restore") or [] if isinstance(u, str))
+    db.backup("before-batch")
+    with batch_lock:       # a scan meanwhile waits, then counts as a scan of its own (not dropped with the list)
+        with db.session() as conn:
+            reserve = reserve and tidying.has_reserve(conn)
+            result = scanning.batch_commit(conn, batch["tags"], reserve, bool((payload or {}).get("from_order")), restore)
+        batch_set(active=False, tags=[], items=[])
+        try:
+            if result:      # nothing on it (finished on another device a moment ago): the list stored then can still be discarded
+                jsonfile.save(BATCH_UNDO, [x for x in result if x["action"] in ("new", "linked", "restored")])
+        except OSError as e:
+            logging.getLogger("batch").warning("Stored list not kept for discarding: %s", e)
+    broadcast({"type": "changed"})
+    return {"items": result, "reserve": reserve}
+
+
+@router.post("/api/batch/discard")
+def batch_discard(payload: dict = Body({})):
+    """Discard the list stored last ("Discard the scans" in the preview): as if it was never scanned (see
+    logic.batch_discard). tags: the tray uids of the list the page shows. {"ok": false} when there is none (stored before
+    this existed) or it is another one: a second device has stored its own list since."""
+    with batch_lock:
+        try:
+            items = json.loads(BATCH_UNDO.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"ok": False}
+        tags = (payload or {}).get("tags")
+        if isinstance(tags, list) and isinstance(items, list) and {str((x.get("spool") or {}).get("tray_uid")) for x in items} != {str(t) for t in tags}:
+            return {"ok": False}
+        db.backup("before-batch-discard", series=False)
+        with db.session() as conn:
+            out = scanning.batch_discard(conn, items if isinstance(items, list) else [])
+        BATCH_UNDO.unlink(missing_ok=True)
+    scales.forget()
+    if live.watch and out["deleted"]:
+        live.watch.gone([x["spool"]["id"] for x in items if x.get("action") == "new" and (x.get("spool") or {}).get("id")])
+    broadcast({"type": "changed"})
+    return {"ok": True, **out}
+
+
+@router.post("/api/simulate")
+def simulate(tag: dict = Body()):
+    """Trigger a scan without a reader (test server only)."""
+    if not MOCK:
+        return JSONResponse({"error": "Not found"}, status_code=404)
+    on_tag(tag)
+    return last_scan
+
+
+@router.get("/api/reader/ports")
+def reader_ports():
+    """USB serial ports for a PN532 board (radio sticks left out) and the one set in the options."""
+    from .. import reader
+    return {**reader.port_choices(), "current": settings.load().get("pn532_port") or ""}
+
+
+@router.post("/api/reader/test")
+def reader_test(payload: dict = Body()):
+    testing["until"] = time.time() + 120 if payload.get("on") else 0.0
+    return {"on": bool(payload.get("on"))}

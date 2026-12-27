@@ -1,0 +1,214 @@
+/* Print queue, virtual printer */
+/* 1.4 print queue on top of the print view */
+.qhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.qhead h3 { margin: 0; }
+.qhead .filebtn { margin-left: auto; }
+/* "Find models": the last tile of the print page (printview.css), its menu with the bookmarks */
+.qfind > .menu { min-width: min(280px, 86vw); }
+.qfind > .menu > :is(a.site, .sitehelp) { flex-direction: row !important; align-items: center !important; gap: 12px; text-decoration: none; }
+.qfind > .menu > a.site .grow { display: flex; flex-direction: column; min-width: 0; }
+.qfind > .menu > a.site small { opacity: .65; font-size: 12px; font-weight: 400; }
+.qfind > .menu > a.site .icon { width: 18px; height: 18px; opacity: .7; flex: none; }
+.qfind > .menu .extico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .6; flex: none; margin-left: auto; }
+.qfind > .menu > .sitehelp { text-align: left; }
+.qfind > .menu > .sitehelp .icon { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.qfind > .menu > a.site + .sitehelp { border-top: 1px solid var(--line) !important; }
+.mwsteps { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 8px; text-align: left; }
+.qcard > p.sub { margin: 8px 0 0; }
+.qcard > .jobempty { padding: 12px 16px 16px; background: none; }
+.qprinters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 2px; font-size: 14px; }
+.qpr { display: inline-flex; align-items: center; gap: 6px; }
+.qpr i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
+.qpr.free i { background: var(--good); } .qpr.busy i { background: var(--accent); } .qpr.off i { background: var(--line); }
+.qlist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.qrow { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 12px; border: 1px solid transparent; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.qrow.qwait :is(.qthumb, .qname) { opacity: .65; }
+.qrow.qdragging { opacity: .4; }
+.qrow.qdragging { border-style: dashed; border-color: var(--accent); }
+.qrow.fliplift { position: relative; z-index: 2; box-shadow: 0 12px 30px 4px rgba(0,0,0,.22); }
+.qgrip { color: var(--quiet); cursor: grab; flex: none; display: flex; }
+.qgrip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.qthumb { width: 56px; height: 56px; flex: none; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
+.qthumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.qmain { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; flex: 1 1 auto; }
+.qname { display: flex; gap: 6px; min-width: 0; white-space: nowrap; } .qname > b { overflow: hidden; text-overflow: ellipsis; } .qname > .qcount { flex: none; }
+.qcount { font-weight: 700; color: var(--accent-ink); }
+.qwhen { font-size: 14px; }
+/* how it stands: calm text, the dot or the clock in front says the rest */
+.qst { display: flex; gap: 7px; line-height: 1.35; } .qst b { font-weight: 600; } .qst > span { min-width: 0; }
+.qst > i { flex: none; width: 8px; height: 8px; margin-top: 5.5px; border-radius: 50%; background: var(--quiet); } .qst.good > i { background: var(--good); } .qst.warn > i { background: var(--warn); } .qst.busy > i { background: var(--accent); }
+.qst > .icon { flex: none; width: 15px; height: 15px; margin: 2px -1px 0 -2px; color: var(--accent-ink); }
+.qdots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.qdot { position: relative; display: inline-flex; }
+.qdot.none::after, .qdot.low::after { content: "!"; position: absolute; right: -4px; top: -5px; font-size: 10px; font-weight: 800; line-height: 13px; width: 13px; text-align: center; border-radius: 50%; color: var(--on-state); background: var(--warn); }
+.qdot.none::after { background: var(--bad); }
+/* what an entry still needs: a row of its own with its button at the right */
+.qnote { flex: 1 1 100%; box-sizing: border-box; padding: 8px 8px 8px 12px; border-radius: 12px; font-size: 14px; line-height: 1.35; min-height: 44px; } .qnote > span:not(.qnbtns) { flex: 1 1 0; min-width: 0; }
+.qnbtns { flex: none; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } .qnbtns button.small { margin: 0; min-height: 34px; border-color: transparent; background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: none; }
+.qside { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.qside > [data-qa="start"] { margin: 0; min-height: 36px; padding-inline: 18px; }
+.qbtns { display: inline-flex; gap: 6px; }
+.qbtns button.small { width: 36px; height: 36px; min-width: 0; min-height: 0; margin: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
+.qbtns button.small.on { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-ink); } .qbtns button svg { width: 18px; height: 18px; } .qbtns [data-qa="more"] svg { fill: currentColor; stroke: none; }
+.rowmenu { min-width: 220px; max-width: min(300px, 90vw); animation: rowmenu .2s cubic-bezier(.2, .9, .3, 1.1); } .pickmenu.rowmenu > button { padding: 12px 16px; } .pickmenu.rowmenu > button.danger { background: none; color: var(--bad-ink, var(--bad)); }
+@keyframes rowmenu { from { opacity: 0; transform: scale(.8); } } :root.calm .rowmenu { animation: none; } @media (prefers-reduced-motion: reduce) { .rowmenu { animation: none; } }
+@media (pointer: coarse) { .qbtns button.small { width: 42px; height: 42px; } .qnbtns button.small { min-height: 38px; } }
+@media (max-width: 700px) {
+  .qgrip { display: none; }
+  .qrow:not(.qup) { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; }
+  .qrow:not(.qup) :is(.qmain, .qside) { display: contents; } .qrow:not(.qup) > .qthumb { grid-row: 1 / span 4; }
+  .qrow:not(.qup) .qname { grid-column: 2; white-space: normal; overflow-wrap: anywhere; } .qrow:not(.qup) .qname > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .qrow:not(.qup) .qmeta { grid-column: 2; }
+  .qrow:not(.qup) .qbtns { grid-column: 3; grid-row: 1 / span 2; } .qrow:not(.qup) :is(.qwhen, .qdots) { grid-column: 2 / -1; margin-top: 3px; }
+  .qside > [data-qa="start"] { grid-column: 1 / -1; margin-top: 10px; min-height: 46px; font-size: 16px; } .qnote { grid-column: 1 / -1; margin-top: 8px !important; }
+  .qnote:has(.qnbtns > :nth-child(2)) { flex-wrap: wrap; } .qnbtns:has(> :nth-child(2)) { flex: 1 1 100%; }
+}
+@media (max-width: 360px) { .qnote { flex-wrap: wrap; } .qrow:not(.qup) { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 10px; } .qrow:not(.qup) > .qthumb { width: 40px; height: 40px; } .qnote > .qnbtns { flex: 1 1 100%; } }      /* small phones: the text over the full width, its button below */
+.tmflist .tmfname .sub { font-weight: 400; }
+
+/* virtual printer (options) */
+.vpinfo { padding: 4px 14px 12px; }
+.vpdl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0; }
+.vpdl dt { color: var(--muted); }
+.vpdl dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.vpcp { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; margin: -2px 0 -2px -8px; border: 0; border-radius: 8px;
+  background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; user-select: all; }
+.vpcp + .vpcp { margin-left: 0; }
+.vpcp svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
+.vpcp:hover { background: var(--line); }
+.vpcp:hover svg { color: var(--accent-ink); }
+.vplog { font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow: auto; margin: 6px 0 0; }
+#vpopt .badge, #vptool .badge, #haouttool .badge { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 99px; background: var(--line); vertical-align: 2px; }
+.qcard.qdropfile { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.vpcer { display: block; margin: 8px 0 4px; padding: 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; color: var(--muted); }
+.vpcer:hover, .vpcer.over { border-color: var(--accent); color: var(--accent-ink); }
+.qhead .qrefresh { margin-left: auto; width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; border-radius: 50%;
+  display: inline-grid; place-items: center; flex: none; }
+.qhead .qrefresh svg { width: 16px; height: 16px; display: block; }
+.qhead .qrefresh.spin svg { animation: verspin .7s linear infinite; }
+.qhead .qrefresh + .filebtn { margin-left: 0; }
+
+
+
+.haint { padding: 10px 16px; }
+.haintsteps { margin: 0; padding-left: 20px; }
+.haintsteps li { margin: 4px 0; }
+.haint code { font-size: 12px; background: var(--empty); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.haideas { margin-top: 10px; }
+.haideas summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.haideas ul { padding-left: 20px; margin: 6px 0; }
+.haideas li { margin: 5px 0; }
+
+.printer .pplug.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); }
+.habline[hidden] { display: none; }
+.habline { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.habline > :first-child { color: var(--ink); }
+.habline .habtitle { white-space: nowrap; }
+.habline .habwarn, .habline .habadv { color: var(--warn-ink); }
+.habline .habwarn .ihelp { color: inherit; vertical-align: -5px; }
+.habline .habwarn .nowrap { white-space: nowrap; }
+.habline .habadv a { color: var(--accent-ink); white-space: nowrap; }
+.habline .ohint { display: block; margin-top: 2px; }
+.habline { flex-direction: column; align-items: stretch; gap: 8px; }
+.habline .habact { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-start; }
+.hablearn { color: var(--accent-ink); animation: hablearn 1.2s ease-in-out infinite; }
+@keyframes hablearn { 50% { opacity: .45; } }
+
+/* Options › PixxelSpool → Home Assistant: the entities to create, in a dialog */
+.dlg.askdlg.haentwide { width: min(480px, 100%); }
+.haentdlg { text-align: left; display: grid; gap: 22px; margin: 4px 0 6px; }
+.haentdlg h4 { margin: 0 14px 6px; font-size: 13px; font-weight: 600; color: var(--muted); } .haentdlg section > .sub { margin: 6px 14px 0; font-size: 12.5px; }
+
+/* Options › Home Assistant → PixxelSpool: a limit belongs to the sensor above it (indented, quieter, no line in between) */
+.optcard .optrow.sublim { border-top: 0; min-height: 0; padding: 0 14px 10px 30px; color: var(--quiet); font-size: 13px; }
+.optcard .optrow:has(+ .sublim:not([hidden])) { padding-bottom: 6px; }
+.optcard .optrow.sublim input { min-height: 32px; padding: 5px 8px; }
+#haPollRow { flex-wrap: wrap; row-gap: 8px; }
+#haPollRow > span:first-child { flex: 1 0 auto; }
+#haPollRow .inline { align-items: center; margin-left: auto; } @media (max-width: 360px) { #haPollRow .inline { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; justify-content: space-between; } }
+#haPollRow input { width: 64px; }
+.halcode { flex: 1; margin: 0; }
+.halcode p.sub { margin: 6px 0 0; }
+.halcode .actions { margin-top: 6px; }
+/* setup wizard, password step: its own intro says it, the tool's text and the passkey note would repeat it */
+#wizbody #authtool > p.sub, #wizbody #authbox > p.sub { display: none; }
+
+/* print queue without the advanced control: a quiet note with the guide and "Hide" */
+.qcard .qadv { margin: 2px 0 10px; }
+.qcard .qadv a { color: var(--accent-ink); white-space: nowrap; }
+#pqueue[hidden] { display: none; }
+/* "Add to queue" (the print file card with the copies) and "Number of copies": the stepper centred */
+.qadddlg:not(.reprintdlg) h3 { text-align: center; }
+.qadddlg .qanote { text-align: center; }
+.qstep { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 6px 8px 6px 14px;
+  border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); font-size: 14px; }
+.qstep .qslabel { color: var(--quiet); }
+.qstep .qsctl { display: flex; align-items: center; gap: 6px; }
+.qstep input { width: 44px; height: 34px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;
+  border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); padding: 0; }
+.qstep input:focus { border-color: var(--accent); background: var(--card); outline: none; }
+.qstep .qsbtn { width: 34px; height: 34px; min-width: 0; min-height: 0; border-radius: 99px; font-size: 18px; line-height: 1; padding: 0; display: grid; place-items: center; }
+.qstep .qsbtn[hidden] { display: grid; visibility: hidden; }
+/* the guide on a wide screen: what changes on the left, the steps on the right (no scrolling) */
+@media (min-width: 900px) {
+  .dlg.advguidedlg { width: min(1040px, calc(100vw - 48px)); max-width: none; }
+  .advguide .advcols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }
+  .advguide .advcolsteps > .advmodel:first-child { margin-top: 18px; }
+}
+.reprint .rphint .rpalt { flex-basis: 100%; font-weight: 400; }
+.haentmail { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.haentmail a { color: var(--accent-ink); }
+
+/* virtual printer: a compact row under the printers, the rest in a window */
+.vpcard { margin-top: 10px; }
+.vpcard .optrow { align-items: center; }
+.vptitle { font-weight: 600; }
+.vpact { display: flex; align-items: center; gap: 10px; flex: none; }
+#vpstate.warn { color: var(--warn-ink); }
+.badge.alpha { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-ink); }
+.dlg.listdlg:has(> #vptool) { width: min(640px, calc(100vw - 48px)); }
+#vptool .vpinfo { padding: 0; }
+#vptool h4 { margin: 18px 0 8px; }
+/* the one-time setup of the virtual printer: a calm note, no warning */
+.vpwarn { border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-radius: 14px; padding: 10px 14px; margin: 6px 0 14px; }
+.vpwarn b { color: var(--ink); }
+.vpwarn p { margin: 6px 0 0; font-size: 14px; }
+.vpstat { padding: 4px 14px 10px; }
+.vpos { margin-bottom: 8px; }
+.vpsteps { padding-left: 22px; margin: 6px 0; }
+.vpsteps li { margin: 6px 0; }
+.vporig { margin: 2px 0 6px; }
+/* print archive: the file a printer prints right now; the reprint dialog's title renames the file */
+.arcwhen.arcnow { color: var(--good); }
+/* not enough room for one row: the small buttons share their rows evenly, "Start print" gets its own over the whole width */
+@media (max-width: 1000px) {
+  .reprintdlg > .actions .grow { display: none; }
+  .reprintdlg > .actions > button { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .reprintdlg > .actions > :is([data-dok], .primary) { flex-basis: 100%; min-height: 46px; order: 3; }      /* the main one at the bottom, near the thumb */
+  .qadddlg > .actions > .danger { flex-basis: 100%; }
+}
+.reprintdlg h3 { overflow-wrap: anywhere; }
+.reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
+
+/* planning on phones: the two answers share the width */
+@media (max-width: 700px) { .plandlg .actions > .grow { display: none; } .plandlg .actions > button { flex: 1 1 auto; min-height: 46px; justify-content: center; } }
+/* a file on its way into the queue (queueup.js): a ring fills up while it uploads and turns while it is processed */
+.qups { margin-top: 8px; } .qrow.qup { opacity: 1; } .qupring { position: relative; width: 48px; height: 48px; margin: 4px; flex: none; color: var(--accent-ink); }
+.qupring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .qupring svg + svg { inset: 12px; width: 24px; height: 24px; stroke-width: 2.2; }
+.qupring circle { stroke: color-mix(in srgb, var(--ink) 10%, transparent); } .qupring circle + circle { stroke: var(--accent); stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--part, 0)); transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .25s linear; }
+.qup:is(.wait, .up) .qupring circle + circle { stroke-opacity: min(1, calc(var(--part, 0) * 1)); }
+.qup.work .qupring > svg:first-child { animation: qupturn 1s linear infinite; } @keyframes qupturn { to { transform: rotate(360deg); } }
+.qup.wait { opacity: .7; } .qup.ask .qupring { color: var(--good); } .qup.ask .qupring circle + circle { stroke: var(--good); } .qup.fail .qupring { color: var(--warn); } .qup.fail .qupring circle + circle { stroke: var(--warn); }
+.qup .qwhen { font-variant-numeric: tabular-nums; } .qup .qbtns svg { display: block; width: 18px; height: 18px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root.calm .qup.work .qupring > svg:first-child { animation: none; }
+@media (max-width: 700px) { .qrow.qup { flex-wrap: nowrap; } .qup .qmain { flex: 1 1 0; } .qrow.qup .qside { width: auto; } .qrow.qup .qbtns { width: auto; border: 0; background: none; } .qrow.qup .qbtns button.small { flex: none; border: 0; } }
+/* the window for the time of a planned print */
+.planhead { display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; } .planhead .qthumb { width: 48px; height: 48px; } .planhead b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plandlg .optcard, .pickcard { margin: 12px 0 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: none; } .plandlg .optrow[hidden] { display: none; }
+.dlg.orderdlg.ordnew.ordsmall.plandlg { width: min(440px, 100%); }
+.planinfo { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
+.plandlg .plannote { margin: 12px 4px 0; font-size: 13px; line-height: 1.4; } .plandlg.lowwin .plannote { margin-bottom: 12px; }      /* above the fade of the button bar */
+.plannotes:not(:empty) { display: grid; gap: 8px; margin-top: 12px; }
+.notecard, .dlg .notecard { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 14px; line-height: 1.4; }
+.notecard svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pickcard > p { margin: 0; padding: 10px 14px 0; } .pickcard .optrow > span { display: flex; align-items: center; gap: 10px; } .pickcard input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }

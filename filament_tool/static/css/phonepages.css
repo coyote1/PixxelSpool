@@ -1,0 +1,62 @@
+/* Pages and windows on the phone: one list instead of single tiles, tools beside their heading, nothing said twice */
+.phoneplus { display: none; }
+@media (max-width: 700px) {
+  /* storage: the tools stand in the heading; "Select" is in the "View" menu */
+  .cabhead.cabhead { flex-wrap: nowrap; gap: 8px; margin-top: 18px; } .cabhead.cabhead h2 { flex: 1 1 0; min-width: 0; margin-block: 0; white-space: normal; overflow-wrap: anywhere; }
+  /* the climate stands below the name */
+  #storage .cabhead h2.cabfold:has(> .climchip) { display: grid; grid-template-columns: fit-content(100%) auto auto; justify-content: start; gap: 0 6px; }
+  #storage .cabhead h2 > .climchip { grid-area: 2 / 1 / 3 / -1; margin: 2px 0 0; white-space: nowrap; }
+  .cabhead.cabhead .cabtools { width: auto; flex: none; justify-content: flex-end; flex-wrap: nowrap; }
+  .cabtools:has(> .viewmenu) > .selbtn { display: none; }
+  .viewmenu > .menu > .selbtn + .cabmode { border-top: 6px solid color-mix(in srgb, var(--ink) 6%, transparent); }
+
+  /* devices and system: one list, the state in plain words at the right */
+  .devgrid { gap: 0; border-radius: 20px; overflow: hidden; background: var(--lg-fill, var(--card)); box-shadow: inset 0 0 0 1px var(--lg-edge, var(--line)); }
+  button.devcard.devcard { position: relative; min-height: 64px; padding: 9px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  button.devcard.devcard:active { background: color-mix(in srgb, var(--ink) 5%, transparent); } button.devcard:focus-visible { outline-offset: -3px; }
+  .devcard + .devcard::after { content: ""; position: absolute; top: 0; left: 72px; right: 0; border-top: 1px solid var(--line); }
+  .devcard .devpic { width: 44px; height: 44px; }
+  .devcard > .rtag.rtag { padding: 0; background: none; border: 0; font-size: 14px; font-weight: 400; color: var(--quiet); text-align: right; } .devcard > .rtag.rtag.bad { color: var(--bad); } .devcard > .rtag.rtag.warn { color: var(--warn-ink); } .devcard > .rtag.rtag.new { color: var(--accent-ink); }
+
+  /* an order nothing has been sent of: said once, no empty bar. What is in it as rows */
+  .ordbox.open > .ordstat:not(:has(.ok, .way)), .ordstat:not(:has(.ok, .way)) > .ordprog { display: none; }
+  .ordbox .otiles { gap: 0; } .ordbox .otiles li { position: relative; padding: 9px 0; border-radius: 0; background: none; }
+  .ordbox .otiles li + li::after { content: ""; position: absolute; top: 0; left: 36px; right: 0; border-top: 1px solid var(--line); }
+
+  /* queue: a round plus beside the heading, the prints lie flat in the card */
+  .qhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 8px; }
+  .qhead > h3 { grid-column: 1; } .qhead > .sub { grid-column: 1; grid-row: 2; } .qhead > :is(.filebtn, .qrefresh) { grid-row: 1 / span 2; margin: 0; }
+  .qhead > .qrefresh { grid-column: 2; } .qhead > :is(.filebtn, .qrefresh:last-child) { grid-column: 3; }      /* an empty queue has no button up here */
+  .qhead > .filebtn { display: grid; place-items: center; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; } .qhead > .qrefresh { width: 38px; height: 38px; }
+  .qhead .phoneplus { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; } .qhead > .filebtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .qlist { gap: 0; margin: 8px -16px -8px; } .qrow:not(.fliplift, .qdragging) { border: 0; border-radius: 0; background: none; padding: 12px 16px; } .qrow.fliplift { background: var(--card); padding: 12px 16px; }
+  .qrow + .qrow { border-top: 1px solid var(--line); }
+
+  /* running prints: the print, below it its printer */
+  #jobprint .jobrun { gap: 8px; } #jobprint .jobrun li { display: flex; flex-direction: column-reverse; align-items: flex-start; } #jobprint .jobrun b { margin: 0; font-weight: 400; font-size: 13px; color: var(--quiet); }
+  /* history: the reason may wrap */
+  #log .logsub { white-space: normal; flex-wrap: wrap; } #log .logdet { overflow: visible; white-space: normal; }
+  /* messages: the dot says "new", how urgent it is says the symbol */
+  .bellbody li.new.new::before { left: 4px; top: calc(50% - 3px); bottom: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* prints: the four sums in one line */
+  .arckpis.prnkpis { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .prnkpis .kpi { padding: 0; background: none; border: 0; min-height: 0; } .prnkpis .kpi > .sub { font-size: 12px; } .prnkpis .kpi > b { font-size: 15px; white-space: nowrap; }
+  @media (max-width: 389px) { .arckpis.prnkpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; } }      /* no room for four beside each other */
+  /* a color on the shopping list: its state and refill below its number */
+  .catsheet .csnoted { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 10px 14px; }
+  .catsheet .csnoted > .grow { font-weight: 600; } .catsheet .csnoted > .qty { grid-column: 2; grid-row: 1; } .catsheet .csnoted > select { justify-self: end; } .catsheet .csnoted > .rfl { justify-self: start; }
+  /* control: how sensitive, at the right below its switch */
+  :is(#tools, .dlg) .ctlopts .optrow:has(select) select:not([multiple], [size]) { grid-column: 1 / -1; justify-self: end; text-align: right; text-align-last: right; padding: 0 22px 0 0; }
+  /* arrange: the switches are a card like everywhere */
+  .tidyset > .tgl { padding: 12px 14px; margin: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); flex-direction: row-reverse; justify-content: space-between; }
+  .tidyset > :not(.tgl) + .tgl { border-radius: 14px 14px 0 0; } .tidyset > .tgl:has(+ :not(.tgl)), .tidyset > .tgl:last-child { border-radius: 0 0 14px 14px; } .tidyset > .tgl + .tgl { border-top: 1px solid var(--line); }
+  .slotdlg .celist { border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  /* adding by hand: the main button over the whole width */
+  #manualtool > .actions > .primary { flex: 1 1 100%; min-height: 46px; justify-content: center; }
+}
+@media (max-width: 700px) and (hover: none) { .tmfdrop, .vpcer { border: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); } .tmfdrop > button { width: 100%; } }      /* nothing to drop on a phone */
+/* the row for the help keeps its height: the more room for the finger was cut off in its card */
+@media (max-width: 700px) and (pointer: coarse) { details.readerhelp:is(.optfaq, .dlg *) > summary { padding-block: 13px; margin-block: 0; } }
+/* the ring around a field on a phone as quiet as in the rows */
+@media (max-width: 700px) and (hover: none) { .dlg :is(.dlgin, .datein, .pricefield) input:not([type=checkbox], [type=radio], [type=range], .cestep input):focus-visible { outline: 0 !important; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); } }

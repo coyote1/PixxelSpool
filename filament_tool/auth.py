@@ -17,21 +17,25 @@ Usage: python -m filament_tool.auth status | reset
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
+import importlib.util
 import json
-import os
 import secrets
 import sys
 import threading
 import time
 
-from . import db
+from . import db, jsonfile
 
 PATH = db.DATA_DIR / "auth.json"
+SPARE = db.DATA_DIR / "auth.bak"         # the same password, for a file that broke (power cut while it was written)
 COOKIE = "pixxelspool_auth"
+COOKIE_HTTP = "pixxelspool_auth_http"    # signed in over plain http: a browser does not let http replace the cookie https has set
 DAYS = 30                     # "stay signed in": this long per device
 _lock = threading.Lock()
+# times of the lock count from the start of the device (time.monotonic): a clock that is set right does not make it longer
 _fails: dict = {}             # client -> times of its recent failed attempts (slows down guessing)
 _locked_until: dict = {}      # client -> no attempt of this client is checked before this time
 _all_fails: list = []         # times of recent failed attempts of all clients together
@@ -47,19 +51,43 @@ class Locked(ValueError):
     pass
 
 
+UNREADABLE = "The file with the password cannot be read. Restart PixxelSpool or reset the password on the device."
+
+
+class Unreadable(Exception):
+    """There is a password, but its file cannot be read: everything stays closed (api/access.py answers 503)."""
+
+
 def _load() -> dict:
+    """{} without a password. A file that is there but broken or not readable is never "no password": its spare copy
+    counts, else nothing is answered."""
     try:
-        return json.loads(PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        data = json.loads(PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError):
+        pass
+    try:
+        data = json.loads(SPARE.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("password"):
+            return data
+    except (OSError, ValueError):
+        pass
+    raise Unreadable()
+
+
+def _write(path, data: dict) -> None:
+    jsonfile.save(path, data, sync=True)
 
 
 def _save(data: dict) -> None:
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(tmp, PATH)
+    _write(PATH, data)
+    try:
+        _write(SPARE, data)
+    except OSError:         # a full disk: the spare copy is only a help
+        pass
 
 
 def _hash(text: str, salt: str) -> str:
@@ -95,7 +123,7 @@ def _throttle(client: str = "") -> None:
     further wrong one twice as long (at most 15 minutes). Wrong attempts of another device never lock out the owner
     (SIC-4). Many wrong attempts from many addresses (50 in 15 minutes) slow down every client that failed, too.
     A device that is signed in stays signed in; the reset on the device itself always works."""
-    now = time.time()
+    now = time.monotonic()
     with _lock:
         wait = _locked_until.get(client, 0.0) - now
         own = _fails.get(client) or []
@@ -111,7 +139,7 @@ def _wait_text(seconds: float) -> str:
 
 
 def _fail(client: str = "") -> None:
-    now = time.time()
+    now = time.monotonic()
     with _lock:
         if len(_fails) > 1000:            # many addresses: forget those without a recent wrong attempt
             for k in [k for k, v in _fails.items() if not v or now - v[-1] >= WINDOW]:
@@ -161,10 +189,9 @@ def token(days: int = DAYS, exp: int = 0) -> str:
     with _lock:
         data = _load()
         ses = {k: v for k, v in (data.get("sessions") or {}).items() if v > now}
-        ses[sid] = exp
-        if len(ses) > MAX_SESSIONS:
-            ses = dict(sorted(ses.items(), key=lambda kv: kv[1])[-MAX_SESSIONS:])
-        data["sessions"] = ses
+        if len(ses) >= MAX_SESSIONS:         # those that end first go, never the new one (one day without "stay signed in")
+            ses = dict(sorted(ses.items(), key=lambda kv: kv[1])[1 - MAX_SESSIONS:])
+        data["sessions"] = {**ses, sid: exp}
         _save(data)
     return f"{exp}.{sid}.{_sig(data['secret'], f'{exp}.{sid}')}"
 
@@ -198,6 +225,11 @@ def valid(tok: str) -> bool:
     if got[1] is None:                    # cookie from before sessions: no longer valid, every browser signs in once more
         return False
     return got[1] in (data.get("sessions") or {})
+
+
+def signed_in(cookies: dict) -> bool:
+    """A request with these cookies comes from a signed-in browser (or there is no password)."""
+    return any(valid(cookies.get(name, "")) for name in (COOKIE, COOKIE_HTTP))
 
 
 def end_session(tok: str) -> None:
@@ -268,10 +300,11 @@ def recover(code: str, password: str, client: str = "") -> str:
 def disable() -> None:
     """Password off (also the reset on the device): the passkeys go too, so nothing is left that opens the app."""
     with _lock:
-        try:
-            PATH.unlink()
-        except FileNotFoundError:
-            pass
+        for p in (PATH, SPARE):
+            try:
+                p.unlink()
+            except FileNotFoundError:
+                pass
     try:
         passkeys_clear()
     except Exception:   # database not there yet / locked: the password is off anyway
@@ -298,11 +331,10 @@ _PK_TABLE = """CREATE TABLE IF NOT EXISTS passkeys (
 
 
 def passkeys_available() -> bool:
-    """The WebAuthn library is installed (missing e.g. when an update could not install the new packages)."""
+    """The FIDO2 library is installed (missing e.g. when an update could not install the new packages)."""
     try:
-        import webauthn  # noqa: F401
-        return True
-    except Exception:
+        return importlib.util.find_spec("fido2.server") is not None
+    except ImportError:
         return False
 
 
@@ -415,31 +447,49 @@ def _take(tid: str, kind: str, rp_id: str) -> bytes:
     return item[1]
 
 
+_ALGORITHMS = (-8, -7, -257)       # EdDSA, ES256, RS256 (Windows Hello): what browsers and devices use for passkeys
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _fido(rp_id: str, host: str):
+    """Checks the answers of the browser: challenge, address, signature, and that the person was verified."""
+    from fido2.server import Fido2Server, reject_cross_origin
+    allowed = _origins(rp_id, host)
+    return Fido2Server({"id": rp_id, "name": RP_NAME}, verify_origin=lambda o: o in allowed, allowed_algorithms=_ALGORITHMS,
+                       verify_top_origin=reject_cross_origin)
+
+
+def _state(challenge: bytes) -> dict:
+    return {"challenge": _b64(challenge), "user_verification": "required"}
+
+
 def passkey_register_options(rp_id: str) -> dict:
-    from webauthn import generate_registration_options, options_to_json
-    from webauthn.helpers.structs import (AuthenticatorSelectionCriteria, PublicKeyCredentialDescriptor,
-                                          ResidentKeyRequirement, UserVerificationRequirement)
-    from webauthn.helpers import base64url_to_bytes
     conn = _pk_db()
     try:
         have = [r[0] for r in conn.execute("SELECT cred_id FROM passkeys WHERE rp_id = ?", (rp_id,))]
     finally:
         conn.close()
-    opts = generate_registration_options(
-        rp_id=rp_id, rp_name=RP_NAME, user_id=USER_ID, user_name="PixxelSpool", user_display_name="PixxelSpool",
-        authenticator_selection=AuthenticatorSelectionCriteria(resident_key=ResidentKeyRequirement.REQUIRED,
-                                                               user_verification=UserVerificationRequirement.REQUIRED),
-        exclude_credentials=[PublicKeyCredentialDescriptor(id=base64url_to_bytes(c)) for c in have])
-    return {"ticket": _ticket("reg", opts.challenge, rp_id), "options": json.loads(options_to_json(opts))}
+    challenge = secrets.token_bytes(64)
+    return {"ticket": _ticket("reg", challenge, rp_id), "options": {
+        "rp": {"name": RP_NAME, "id": rp_id},
+        "user": {"id": _b64(USER_ID), "name": "PixxelSpool", "displayName": "PixxelSpool"},
+        "challenge": _b64(challenge),
+        "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in _ALGORITHMS],
+        "timeout": 60000,
+        "excludeCredentials": [{"id": c, "type": "public-key"} for c in have],
+        "authenticatorSelection": {"residentKey": "required", "requireResidentKey": True, "userVerification": "required"},
+        "attestation": "none"}}
 
 
 def passkey_register(rp_id: str, host: str, ticket: str, credential: dict, name: str) -> dict:
-    from webauthn import verify_registration_response
-    from webauthn.helpers import bytes_to_base64url
     challenge = _take(ticket, "reg", rp_id)
     try:
-        v = verify_registration_response(credential=credential, expected_challenge=challenge, expected_rp_id=rp_id,
-                                         expected_origin=_origins(rp_id, host), require_user_verification=True)
+        from fido2 import cbor
+        got = _fido(rp_id, host).register_complete(_state(challenge), credential)
+        cred_id, key = _b64(got.credential_data.credential_id), cbor.encode(got.credential_data.public_key)
     except Exception as e:
         raise ValueError(f"The passkey could not be checked: {e}")
     transports = (credential.get("response") or {}).get("transports") or []
@@ -447,7 +497,7 @@ def passkey_register(rp_id: str, host: str, ticket: str, credential: dict, name:
     conn = _pk_db()
     try:
         cur = conn.execute("INSERT INTO passkeys (cred_id, public_key, sign_count, rp_id, name, transports) VALUES (?,?,?,?,?,?)",
-                           (bytes_to_base64url(v.credential_id), v.credential_public_key, v.sign_count, rp_id, name,
+                           (cred_id, key, got.counter, rp_id, name,
                             json.dumps([str(t) for t in transports][:8])))
         conn.commit()
         return {"id": cur.lastrowid, "name": name}
@@ -458,15 +508,27 @@ def passkey_register(rp_id: str, host: str, ticket: str, credential: dict, name:
 
 
 def passkey_login_options(rp_id: str) -> dict:
-    from webauthn import generate_authentication_options, options_to_json
-    from webauthn.helpers.structs import UserVerificationRequirement
     # no list of allowed keys: the browser offers the passkeys it has for this address (discoverable credentials)
-    opts = generate_authentication_options(rp_id=rp_id, user_verification=UserVerificationRequirement.REQUIRED)
-    return {"ticket": _ticket("auth", opts.challenge, rp_id), "options": json.loads(options_to_json(opts))}
+    challenge = secrets.token_bytes(64)
+    return {"ticket": _ticket("auth", challenge, rp_id), "options": {
+        "challenge": _b64(challenge), "timeout": 60000, "rpId": rp_id, "allowCredentials": [], "userVerification": "required"}}
+
+
+def _check_signature(rp_id: str, host: str, challenge: bytes, credential: dict, row) -> int:
+    """Raises when the answer was not signed with the saved key; returns the new signature counter."""
+    from fido2 import cbor
+    from fido2.cose import CoseKey
+    from fido2.webauthn import Aaguid, AttestedCredentialData, AuthenticationResponse
+    answer = AuthenticationResponse.from_dict(credential)
+    saved = AttestedCredentialData.create(Aaguid.NONE, answer.raw_id, CoseKey.parse(cbor.decode(bytes(row["public_key"]))))
+    _fido(rp_id, host).authenticate_complete(_state(challenge), [saved], answer)
+    count = answer.response.authenticator_data.counter
+    if (count or row["sign_count"]) and count <= row["sign_count"]:      # a counter that does not go up: a copied key
+        raise RuntimeError('the signature counter did not go up')
+    return count
 
 
 def passkey_login(rp_id: str, host: str, ticket: str, credential: dict, client: str = "") -> bool:
-    from webauthn import verify_authentication_response
     challenge = _take(ticket, "auth", rp_id)
     cred_id = str((credential or {}).get("rawId") or (credential or {}).get("id") or "")
     conn = _pk_db()
@@ -475,13 +537,11 @@ def passkey_login(rp_id: str, host: str, ticket: str, credential: dict, client: 
         if not row or row["rp_id"] != rp_id:
             raise ValueError("This passkey is not known to PixxelSpool (any more). Please sign in with the password.")
         try:
-            v = verify_authentication_response(credential=credential, expected_challenge=challenge, expected_rp_id=rp_id,
-                                               expected_origin=_origins(rp_id, host), credential_public_key=row["public_key"],
-                                               credential_current_sign_count=row["sign_count"], require_user_verification=True)
+            count = _check_signature(rp_id, host, challenge, credential, row)
         except Exception as e:
             raise ValueError(f"The passkey could not be checked: {e}")
         conn.execute("UPDATE passkeys SET sign_count = ?, last_used = datetime('now', 'localtime') WHERE id = ?",
-                     (v.new_sign_count, row["id"]))
+                     (count, row["id"]))
         conn.commit()
         _forget_fails(client)
         return True

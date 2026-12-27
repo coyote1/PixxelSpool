@@ -3,7 +3,7 @@
 Stand-alone on purpose: it only uses ESPHome's I2C bus, not the internals of the stock pn532 component (those
 change between ESPHome releases). It looks for a tag every `update_interval`; a tag with a 4-byte UID is opened
 with the Bambu keys and blocks 0-18 go to on_spool as JSON, so the receiver (PixxelSpool) decodes them. Other tags
-(stickers, cards) come with an empty blocks string.
+(stickers, cards) come with an empty blocks string. write_tag() puts a link on an NTAG sticker, on_written says how it went.
 """
 from esphome import automation
 import esphome.codegen as cg
@@ -17,12 +17,14 @@ AUTO_LOAD = ["hmac_sha256"]
 CONF_ON_SPOOL = "on_spool"
 CONF_ON_READ_ERROR = "on_read_error"
 CONF_ON_CONTACT = "on_contact"
+CONF_ON_WRITTEN = "on_written"
 CONF_RETRIES = "retries"
 
 bambu_ns = cg.esphome_ns.namespace("bambu_pn532")
 BambuPN532 = bambu_ns.class_("BambuPN532", cg.PollingComponent, i2c.I2CDevice)
 SpoolTrigger = bambu_ns.class_("SpoolTrigger", automation.Trigger.template(cg.std_string, cg.std_string))
 ReadErrorTrigger = bambu_ns.class_("ReadErrorTrigger", automation.Trigger.template(cg.std_string))
+WrittenTrigger = bambu_ns.class_("WrittenTrigger", automation.Trigger.template(cg.std_string, cg.std_string))
 ContactTrigger = bambu_ns.class_("ContactTrigger", automation.Trigger.template(cg.bool_))
 PowerDownAction = bambu_ns.class_("PowerDownAction", automation.Action)
 
@@ -36,6 +38,9 @@ CONFIG_SCHEMA = (
             ),
             cv.Optional(CONF_ON_READ_ERROR): automation.validate_automation(
                 {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(ReadErrorTrigger)}
+            ),
+            cv.Optional(CONF_ON_WRITTEN): automation.validate_automation(
+                {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(WrittenTrigger)}
             ),
             cv.Optional(CONF_ON_CONTACT): automation.validate_automation(
                 {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(ContactTrigger)}
@@ -58,6 +63,9 @@ async def to_code(config):
     for conf in config.get(CONF_ON_READ_ERROR, []):
         trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
         await automation.build_automation(trigger, [(cg.std_string, "uid")], conf)
+    for conf in config.get(CONF_ON_WRITTEN, []):
+        trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
+        await automation.build_automation(trigger, [(cg.std_string, "uid"), (cg.std_string, "result")], conf)
     for conf in config.get(CONF_ON_CONTACT, []):
         trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
         await automation.build_automation(trigger, [(cg.bool_, "ok")], conf)

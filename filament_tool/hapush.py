@@ -7,22 +7,31 @@ the token entered for the sensors. Only actions of that one form are called, not
 """
 from __future__ import annotations
 
+import hashlib
+import http.client
+import itertools
 import json
 import logging
 import re
+import secrets
 import threading
 import time
 import unicodedata
 import urllib.error
 import urllib.request
 from datetime import datetime
+from typing import Optional
 
 from . import host
 
 log = logging.getLogger(__name__)
 PHONE = re.compile(r"mobile_app_[a-z0-9_]{1,200}")
 ORIGIN = re.compile(r"https?://(?!localhost\b|127\.|\[::1\])[^\s/?#@]{1,250}")
+PICTURES = "pixxelspool"     # folder in Home Assistant's media folder for the camera pictures of the messages
+SHORT = re.compile(r"[A-Za-z0-9:@._%#-]{1,52}")     # with "pixxelspool-" at most 64 bytes, see _tag
+_shot = itertools.count(int(time.time()))      # number of the next picture, see _picture
 RETRY = (30, 120)       # seconds: Home Assistant restarts now and then, a message should not get lost by that
+_latest: dict = {}      # name of a message -> its newest one that is on its way, see send_later
 # texts that are commands for the companion app when a message consists of them (a print can have any name)
 COMMAND = re.compile(r"(command_|clear_notification|remove_channel|delete_alert|clear_badge|request_location_update|update_\w+$|TTS$)", re.I)
 
@@ -41,24 +50,26 @@ def _config() -> dict:
     return cfg
 
 
-def _call(cfg: dict, method: str, path: str, body: dict = None, timeout: float = 10):
-    """Home Assistant's REST API; returns the parsed answer, raises ValueError with a readable text."""
+def _call(cfg: dict, method: str, path: str, body: dict = None, timeout: float = 10, raw: bytes = None, ctype: str = ""):
+    """Home Assistant's REST API; returns the parsed answer, raises ValueError with a readable text. raw: a body other
+    than JSON, of the type ctype."""
     if cfg.get("managed"):
         from . import supervisor
         try:
-            status, data = supervisor.request(method, "/core" + path, body, timeout)
-        except OSError as e:
+            status, data = supervisor.request(method, "/core" + path, body, timeout, raw, ctype)
+        except (OSError, http.client.HTTPException) as e:
             raise ValueError(f"Home Assistant not reachable ({e})")
     else:
+        from . import homeassistant
         req = urllib.request.Request(cfg["url"].rstrip("/") + path, method=method,
-                                     data=json.dumps(body).encode() if body is not None else None,
-                                     headers={"Authorization": "Bearer " + cfg["token"], "Content-Type": "application/json"})
+                                     data=raw if raw is not None else json.dumps(body).encode() if body is not None else None,
+                                     headers={"Authorization": "Bearer " + cfg["token"], "Content-Type": ctype or "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with homeassistant.urlopen(req, timeout=timeout) as r:
                 status, data = r.status, r.read()
         except urllib.error.HTTPError as e:
             status, data = e.code, b""
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:       # also broken off while it restarts
             raise ValueError(f"Home Assistant not reachable ({getattr(e, 'reason', e)})")
     if status in (401, 403):
         raise ValueError("Token rejected by Home Assistant")
@@ -139,8 +150,16 @@ def choose(phone: str, on: bool, origin: str = "") -> None:
 def _target(origin: str, url: str) -> str:
     """What a tap opens: PixxelSpool in Home Assistant's sidebar, or the address it was set up with."""
     if host.HAAPP:
-        return host.ha_panel()
+        to = host.ha_panel()        # what to open ("#queue") behind it: PixxelSpool reads it from the address of HA's page
+        return to + url[url.find("#"):] if to and "#" in url else to
     return origin + url if origin else ""
+
+
+def _tag(key: str) -> str:
+    """The name of a message; a new one with the same name replaces it. Apple takes 64 bytes at most and plain
+    characters only, and drops the whole message otherwise, while Home Assistant still answers 200. Keys with the name
+    of a file in them (a print started at the printer) are longer: they become a hash."""
+    return "pixxelspool-" + (key if SHORT.fullmatch(key) else hashlib.sha256(key.encode()).hexdigest()[:32])
 
 
 def message(title: str, body: str, url: str, tag: str, high: bool, origin: str = "") -> dict:
@@ -150,7 +169,7 @@ def message(title: str, body: str, url: str, tag: str, high: bool, origin: str =
         body = f"“{body.strip()}”"
     data = {"group": "PixxelSpool", "channel": "PixxelSpool"}
     if tag:
-        data["tag"] = "pixxelspool-" + tag
+        data["tag"] = _tag(tag)
     to = _target(origin, url)
     if to:
         data.update(url=to, clickAction=to)         # iPhone, Android
@@ -159,19 +178,98 @@ def message(title: str, body: str, url: str, tag: str, high: bool, origin: str =
     return {"title": title, "message": body, "data": data}
 
 
-def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str = "normal", only: str = "",
-         retry: tuple = ()) -> dict:
-    """Send to the chosen phones (or only one of them)."""
+def has_buttons() -> bool:
+    """Do messages with a button go out (a spool to put back, an empty build plate)? Then habuttons.py listens for the taps."""
+    from . import push, taps
+    return bool(push.ha_load().get("phones")) and ("removed" in push.kinds() or taps.waiting())
+
+
+def _mark(phone: str) -> str:
+    """Behind the name of a button: which phone it was tapped on, only that one gets an answer."""
+    return hashlib.sha256(phone.encode()).hexdigest()[:6].upper()
+
+
+def phone_of(mark: str) -> str:
     from . import push
+    return next((p for p in push.ha_load().get("phones") or [] if _mark(p) == mark), "")
+
+
+def answer(phone: str, text: str, args: list, key: str, url: str, buttons: Optional[list] = None) -> None:
+    """What came of a tap, in the place of the message that was tapped. phone "": not known, all of them."""
+    from . import push
+    title, body = push._split("", push._tr(text).format(*args))
+    send_later(title, body, url, key, "normal", phone, buttons=buttons)
+
+
+def clear(keys) -> None:
+    """These messages are settled: they go from all phones."""
+    from . import push
+    phones = push.ha_load().get("phones") or []
+    for k in keys:
+        _latest.pop(k, None)        # one that waits to be tried again is not sent any more
+
+    def run():
+        for p in phones:
+            for k in sorted(keys):
+                try:
+                    _call(_config(), "POST", "/api/services/notify/" + p, {"message": "clear_notification", "data": {"tag": _tag(k)}}, 20)
+                except ValueError as e:
+                    log.info("Message not cleared: %s", e)
+    if phones and keys:
+        threading.Thread(target=run, daemon=True, name="ha-clear").start()
+
+
+def _picture(pid: str) -> str:
+    """A printer's camera picture now, put into Home Assistant's media folder (media/pixxelspool/<printer>-<0 to 9>.jpg: ten
+    per printer take turns, as phones keep pictures; no "?" behind the name, the iPhone app up to 2026.12 breaks it). Returns the address the companion app loads it from
+    (with Home Assistant's sign-in), "" without a camera picture or when Home Assistant does not take it: uploading
+    needs an administrator, which a token of another user is not."""
+    from . import push
+    try:
+        jpg = push.picture(pid)
+    except Exception as e:
+        log.info("Push picture: %s", type(e).__name__)
+        jpg = None
+    if not jpg:
+        return ""
+    name = f"{re.sub(r'[^a-z0-9_-]', '', pid.lower())[:40] or 'printer'}-{next(_shot) % 10}.jpg"
+    b = "pixxelspool" + secrets.token_hex(12)
+    raw = (f'--{b}\r\nContent-Disposition: form-data; name="media_content_id"\r\n\r\nmedia-source://media_source/local/{PICTURES}\r\n'
+           f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: image/jpeg\r\n\r\n').encode() \
+        + jpg + f"\r\n--{b}--\r\n".encode()
+    try:
+        _call(_config(), "POST", "/api/media_source/local_source/upload", raw=raw, ctype="multipart/form-data; boundary=" + b, timeout=8)
+    except (Off, ValueError) as e:
+        log.info("Push picture not taken by Home Assistant: %s", e)
+        return ""
+    return f"/media/local/{PICTURES}/{name}"
+
+
+def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str = "normal", only: str = "",
+         retry: tuple = (), printer: str = "", buttons: Optional[list] = None, wanted=lambda: True) -> dict:
+    """Send to the chosen phones (or only one of them). printer: with a picture of its camera.
+    wanted: asked before it is tried again, a message can be settled while Home Assistant restarts.
+    buttons: [(name, text, what goes into the text)] below the message, also on the watch (taps.py). Only while
+    habuttons.py hears the taps: never a button that does nothing."""
+    from . import habuttons, push
     ha = push.ha_load()
     todo = [p for p in ha.get("phones") or [] if not only or p == only]
     total, err = len(todo), {}
     msg = message(title, body, url, tag, urgency == "high", ha.get("origin") or "")
+    pic = _picture(printer) if printer and todo else ""
+    if pic:
+        msg["data"]["image"] = pic
     for wait in (0, *retry):
         if not todo:
             break
         time.sleep(wait)
+        if wait and not wanted():
+            return {"sent": total - len(todo), "failed": 0}
+        hears = bool(buttons) and habuttons.hears()
         for p in list(todo):
+            msg["data"].pop("actions", None)
+            if hears:
+                msg["data"]["actions"] = [{"action": f"{name}_{_mark(p)}", "title": push._tr(text).format(*args)} for name, text, *args in buttons]
             try:
                 _call(_config(), "POST", "/api/services/notify/" + p, msg, 20)
             except Off:
@@ -194,5 +292,16 @@ def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str
     return {"sent": total - len(todo), "failed": len(todo)}
 
 
-def send_later(*args) -> None:
-    threading.Thread(target=send, args=args, kwargs={"retry": RETRY}, daemon=True, name="ha-push").start()
+def send_later(title: str, body: str, url: str, tag: str, urgency: str, only: str = "", printer: str = "", buttons: Optional[list] = None) -> None:
+    from . import taps
+    mine = object()
+    if tag and not only:        # (an answer to a tap goes to the phone that has the message already)
+        _latest[tag] = mine
+
+    def run():
+        try:
+            send(title, body, url, tag, urgency, only, RETRY, printer, buttons, lambda: not tag or bool(only) or _latest.get(tag) is mine and not taps.settled(tag))
+        finally:
+            if _latest.get(tag) is mine:
+                _latest.pop(tag, None)
+    threading.Thread(target=run, daemon=True, name="ha-push").start()

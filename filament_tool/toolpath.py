@@ -1,18 +1,19 @@
 """3D preview of a sliced plate: the paths the nozzle extrudes, read from the plate's G-code and packed for WebGL
-(viewer3d in app.js). The start and end G-code, purges and travel moves are left out.
+(static/js/viewer3d.js). The start and end G-code, purges and travel moves are left out.
 
 The result starts with a uint32 (little-endian) giving the length of a JSON head. The head holds:
 - the colors of the filaments (by the slicer's T number);
 - per layer, how many segments there are up to its end, and its height z;
 - box, bed and origin in mm;
 - the feature names;
+- the objects, by the number the printer skips them with (skipparts.py);
 - whether the paths were thinned out (big prints), and what was left out ("hidden": the classes of _HIDDEN, 1 sparse
   infill, 2 solid infill, 3 inner walls; 0: the outside itself made coarser); "detail": the level it was built for (DETAIL); "full": at
   the highest level ("Show everything" has nothing more to show).
 
 After the head, each segment is 16 bytes:
 - x0, y0, x1, y1 and z as uint16, in 1/100 mm from the origin;
-- the layer as uint16;
+- the object as uint16 (1: the first of the head's "objects"; 0: none, such as the prime tower);
 - width and layer height as uint8, in 1/100 mm;
 - filament and feature (index into the head's "features") as uint8.
 
@@ -40,7 +41,7 @@ from pathlib import Path
 from typing import Optional
 
 log = logging.getLogger("archive")
-VERSION = 3                 # ARC-6: 3 = capped at MAX_SEG (older, oversized previews are made again once)
+VERSION = 4                 # 4: each path says its object (older previews are made again once)
 MAX_SEG = 300_000           # segments a phone still turns smoothly
 EXT_SEG = 600_000           # "Extended": what a computer or tablet still turns smoothly
 FULL_MAX = 4_000_000        # "Maximum" / "Show everything": 64 MB of segments, what a desktop browser still draws
@@ -53,14 +54,16 @@ _REC = struct.Struct("<6H4B")
 _HIDDEN = {"Sparse infill": 1, "Internal infill": 1, "FILL": 1,
            "Internal solid infill": 2, "Solid infill": 2,
            "Inner wall": 3, "Perimeter": 3, "WALL-INNER": 3}
+TOWER = ("Prime tower", "Wipe tower")
 _build = threading.Lock()
 
 
 def _num(v, default):
     try:
-        return float(v)
+        n = float(v)
     except (TypeError, ValueError):
         return default
+    return n if math.isfinite(n) else default       # "nan" in a broken file: no browser reads it in the answer
 
 
 def _bed(area) -> Optional[tuple]:
@@ -77,6 +80,7 @@ def _bed(area) -> Optional[tuple]:
 
 
 MAX_SEGMENTS = 12_000_000      # about 190 MB; a plate of many hours has some millions
+MAX_LAYERS = 65535             # a prepared file of nothing but layers would fill the memory
 
 
 class _Paths:
@@ -91,6 +95,7 @@ class _Paths:
         self.counts, self.total = [0, 0, 0, 0], 0
         self.marks = []             # per layer: counts per class at its end
         self.zs, self.features, self._fid, self._fcls = [], [], {}, []
+        self.objects = {}           # object -> its number in the segments
         self.box = [math.inf, math.inf, math.inf, -math.inf, -math.inf, -math.inf]
         self.used = set()
         # the run being merged: its first point, the points left out since, the last point; and its kind
@@ -99,14 +104,14 @@ class _Paths:
         self.kind = None
 
     def _emit(self, a, b, kind) -> None:
-        z, w, h, fil, feat = kind
+        z, w, h, fil, feat, obj = kind
         lim = self.lim
         if lim and not (lim[0] <= a[0] <= lim[2] and lim[1] <= a[1] <= lim[3] and lim[0] <= b[0] <= lim[2] and lim[1] <= b[1] <= lim[3]):
             return
         q = lambda v: min(65535, max(0, int(round(v * 100))))
         c = self._fcls[feat] if feat < len(self._fcls) else 0
         self.parts[c] += _REC.pack(q(a[0] - self.ox), q(a[1] - self.oy), q(b[0] - self.ox), q(b[1] - self.oy), q(z),
-                                   len(self.marks), min(255, q(w)), min(255, q(h)), min(255, fil), feat)
+                                   obj, min(255, q(w)), min(255, q(h)), min(255, fil), feat)
         self.counts[c] += 1
         self.total += 1
         if self.total > MAX_SEGMENTS:
@@ -157,6 +162,9 @@ class _Paths:
         self._flush()
         if self.zs:
             self.marks.append(tuple(self.counts))
+        if len(self.zs) >= MAX_LAYERS:
+            from . import threemf
+            raise threemf.TooLarge("The file is too large.")
         self.zs.append(None)    # its height follows (Z_HEIGHT) or comes from its first path
 
     def _feature(self, name: str) -> int:
@@ -166,10 +174,17 @@ class _Paths:
             self._fcls.append(_HIDDEN.get(name, 0))
         return self._fid.get(name, 0)
 
+    def _object(self, name: str) -> int:
+        if name.isdigit() and len(self.objects) < 65535:
+            self.objects.setdefault(int(name), len(self.objects) + 1)
+            return self.objects[int(name)]
+        return 0
+
     def run(self, lines) -> None:
         x = y = z = e = 0.0
         absxyz, rel_e = True, False
         w, h, fil, feat_name, feat = 0.45, 0.2, 0, "", 0
+        obj = own = 0       # the object being printed; own: 0 for the prime tower, which belongs to none
         body = ended = False
         for raw in lines:
             c0 = raw[:1]
@@ -182,6 +197,7 @@ class _Paths:
                 elif s.startswith(("FEATURE:", "TYPE:")):
                     feat_name = s.split(":", 1)[1].strip()
                     feat = self._feature(feat_name)
+                    own = 0 if feat_name in TOWER else obj
                 elif s.startswith(("LINE_WIDTH:", "WIDTH:")):
                     w = _num(s.split(":", 1)[1], w)
                 elif s.startswith(("LAYER_HEIGHT:", "HEIGHT:")):
@@ -189,6 +205,11 @@ class _Paths:
                 elif s.startswith("Z_HEIGHT:"):
                     if self.zs and self.zs[-1] is None:
                         self.zs[-1] = _num(s.split(":", 1)[1], None)
+                elif s.startswith("start printing object"):      # what the printer leaves out when it skips it, its supports too
+                    obj = self._object(s.rsplit(":", 1)[-1].strip())
+                    own = 0 if feat_name in TOWER else obj
+                elif s.startswith("stop printing object"):
+                    obj = own = 0
                 elif s.startswith("MACHINE_END_GCODE_START"):
                     ended = True
                     self._flush()
@@ -228,7 +249,7 @@ class _Paths:
                         aj = v
                 moved = abs(nx - x) > 1e-4 or abs(ny - y) > 1e-4
                 if moved and de > 1e-6 and body and not ended and feat_name != "Custom":
-                    kind = (nz, w, h, fil, feat)
+                    kind = (nz, w, h, fil, feat, own)
                     if cmd in ("G2", "G3") and (ai is not None or aj is not None):
                         cx, cy = x + (ai or 0.0), y + (aj or 0.0)
                         r = math.hypot(x - cx, y - cy)
@@ -301,7 +322,7 @@ class _Paths:
 
 
 def _coarser(data: bytes, ends: list, k: int, merge: bool = True) -> tuple:
-    """Up to k segments in a row that join up (same layer, filament, feature, width) become one; merge False: only
+    """Up to k segments in a row that join up (same layer, object, filament, feature, width) become one; merge False: only
     every k-th segment stays. Per layer, so the layer ends stay right."""
     out, new_ends, start = bytearray(), [], 0
     for end in ends:
@@ -366,7 +387,7 @@ def build(f: Path, plate: int, detail: str = "std") -> tuple:
     head = {"v": VERSION, "count": n, "colors": colors, "used": sorted(p.used), "layers": layers,
             "z": [round(v, 3) if v is not None else None for v in zs],
             "box": [round(v, 2) for v in p.box] if n else None, "bed": list(bed) if bed else None,
-            "origin": list(origin), "features": p.features, "thinned": thinned, "hidden": hidden, "detail": detail,
+            "origin": list(origin), "features": p.features, "objects": list(p.objects), "thinned": thinned, "hidden": hidden, "detail": detail,
             "full": detail == "max"}
     hb = json.dumps(head, separators=(",", ":")).encode()
     hb += b" " * (-len(hb) % 4)

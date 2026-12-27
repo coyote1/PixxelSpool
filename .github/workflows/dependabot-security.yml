@@ -4,35 +4,33 @@
 # it merges the pull request, raises the version with a "Security" section in the changelogs (the updater on the
 # Pi installs such a version by itself, if allowed), tags it and starts the package workflows for the release.
 # If a test fails, the pull request stays open for a look by hand. No build artifacts are stored.
+# Two jobs, because the new package runs while it is tested: "test" may only read (a package taken over by somebody could
+# otherwise push to main with the token), "release" may write and installs and starts nothing of the pull request.
 name: Dependabot security updates
 
 on:
   pull_request:
     branches: [main]
 
-permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+permissions: {}
 
 concurrency:
   group: dependabot-security
   cancel-in-progress: false
 
 jobs:
-  test-merge-release:
+  test:
     if: github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/pip/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - name: What Dependabot changed
-        id: meta
-        uses: dependabot/fetch-metadata@v3
-
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0       # the updater test needs the history and the tags
+          persist-credentials: false
 
       - uses: actions/setup-python@v7
         with:
@@ -54,10 +52,28 @@ jobs:
           .devenv/bin/python tools/dev/update_test.py
           if grep -E "Traceback|ERROR" .devdata/server.log; then echo "server reported errors"; exit 1; fi
 
-      - name: Merge
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: What Dependabot changed
+        id: meta
+        uses: dependabot/fetch-metadata@v3
+
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge          # only what was tested: not when the pull request has changed since
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr merge "${{ github.event.pull_request.html_url }}" --squash --delete-branch
+        run: gh pr merge "${{ github.event.pull_request.html_url }}" --squash --delete-branch --match-head-commit "${{ github.event.pull_request.head.sha }}"
 
       - name: Security release
         env:
@@ -74,5 +90,6 @@ jobs:
           git push origin main "v$ver"
           # a tag pushed by this workflow starts no other workflow by itself: start them by hand
           gh workflow run pi.yml -f tag="v$ver"
+          gh workflow run docker.yml --ref "v$ver"
           gh workflow run windows.yml --ref "v$ver"
           gh workflow run macos.yml --ref "v$ver"

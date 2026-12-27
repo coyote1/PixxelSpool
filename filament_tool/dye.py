@@ -1,9 +1,9 @@
 """The picture on the printer's screen in the colors really printed.
 
 When a print is started with other spools than the slicer chose, the printer gets a copy of the print file whose plate
-pictures are dyed the way the web interface does it (app.js: dye). Only the pictures change, the G-code stays byte for
+pictures are dyed the way the web interface does it (static/js/viewer3d.js: dye). Only the pictures change, the G-code stays byte for
 byte. The copy names the archived file it was made from (MARK), so reading it back from the printer does not count as
-another print file (archive.keep) and its pictures are not dyed twice (bambu.plate_pngs).
+another print file (archive.keep) and its pictures are not dyed twice (printerfiles.plate_pngs).
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import zipfile
 import zlib
 from typing import Optional
 
-from . import db, zips
+from . import db, jsonfile, zips
 
 MARK = "Metadata/pixxelspool.json"
 MAX_PIXELS = 1024 * 1024        # the slicer's pictures are 512 x 512 at most; anything far bigger is left alone
@@ -91,7 +91,7 @@ def _encode(w: int, h: int, bpp: int, px) -> bytes:
 
 def picture(b: bytes, colors: list) -> bytes:
     """The plate picture b in other colors. colors: [[filament id, color of the file, color printed]]. Each pixel belongs
-    to the file's color it fits best, keeps its light and shade and gets the color of the spool (as app.js: dye).
+    to the file's color it fits best, keeps its light and shade and gets the color of the spool (as dye in static/js/viewer3d.js).
     ValueError: one color of the file was printed in two, nobody can tell which part is which."""
     if len({a.upper() for _, a, _ in colors}) < len({(a.upper(), t.upper()) for _, a, t in colors}):
         raise ValueError
@@ -209,20 +209,14 @@ def origin(z: zipfile.ZipFile) -> str:
 # which files PixxelSpool put onto a printer: {"printer/file id": [sizes]}. One of them there under the same name may be
 # written over, a file of the user's never
 def sent(pid: str, sha: str, size: Optional[int] = None) -> list:
-    try:
-        d = json.loads(SENT.read_text(encoding="utf-8"))
-        d = d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        d = {}
+    d = jsonfile.load(SENT)
     key = f"{pid}/{sha}"
     sizes = [x for x in d.get(key) or [] if isinstance(x, int)]
     if size and size not in sizes:
         d.pop(key, None)
         d[key] = sizes = (sizes + [size])[-8:]
         try:
-            tmp = SENT.with_suffix(".tmp")
-            tmp.write_text(json.dumps(dict(list(d.items())[-500:])), encoding="utf-8")
-            os.replace(tmp, SENT)
+            jsonfile.save(SENT, dict(list(d.items())[-500:]))
         except OSError:
             pass
     return sizes

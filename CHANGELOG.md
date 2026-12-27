@@ -8,6 +8,254 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.5.0] – 2026-12-27
+
+**A new design, and new things to watch, to plan and to save.** Printers, AMS and reader stand **in the same place** on every device. The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,
+nearly empty spools are **used up**, and with a measuring plug the statistics show what **electricity** costs. Your spools, storages and settings stay.
+
+Whatever starts, sets or dries something at the printer needs **advanced control** (Options › Devices and connections).
+
+### Added
+- **Live in 3D:** the running print grows layer by layer in its colors, with the nozzle above it. What it has just laid down glows and cools, and a Gradient spool shows its color change. The 3D view of the archive looks the same: round lines, light and a build plate.
+- **A film to start with:** after the update a title picture comes before “What's new”. One tap plays the film, with sound, in a good minute. You can skip it at any time and watch it again from “What's new”.
+- **Prints at a set time:** a print from the queue starts by itself when you say so. PixxelSpool asks you before whether the build plate is empty, if you like only when something was printed since you last confirmed it. It checks ahead whether filament, color and nozzle fit and whether there is enough, and tells you while you can still fix it, for prints at night the evening before. If only the replacement color you chose is missing, you decide what to print with. It does not start when something else was printed since, the printer is busy or shows an error, or the filament does not match, and tells you why. With the laser or cutting module on the toolhead (H2 series) it waits until you take the module off and confirm that the build plate is empty.
+- **Spools without a Bambu tag:** in the window that starts a print you say right there which spool is in the slot, those without a tag come first. If you scanned its NFC sticker before putting it in, the note about it has a button for the print that waits for it.
+- **Dry first, then print:** a planned print can have its filament dried in the AMS right before. If the drying ends too early, you get a message. Dryings in the AMS that were long and warm enough now count for the spools in it.
+- **Use up leftovers:** for a spool with little left you see which prints from your archive it is still enough for, and seven small parts designed by PixxelSpool, as STL files. More will follow.
+- **Statistics › Electricity:** prints and dryings in the AMS per month, with kWh and cost. For this the printer needs a measuring plug in Home Assistant. An AMS with its own power supply is counted, too, when it has a measuring plug of its own.
+- **PixxelScale learns:** from how much lighter spools are after printing, PixxelSpool sees how much your prints really use, and whether the scale has to be calibrated again. It only suggests a correction.
+- **Tell me at a layer:** pick a layer of the running print, and PixxelSpool tells you once when it is reached. Handy for a critical spot.
+- **Loading and unloading filament:** the printer card shows what is happening, also when you started it at the printer or in Bambu Studio.
+- **Push when the bed has cooled down:** a second message says when the print can be taken off. After a few prints PixxelSpool knows how long that takes and tells you with “Print finished”. Switch it on in the push options.
+- **Stars and tags for prints** to filter and search by. The card of a print shows designer and license, with a note when it may not be sold.
+- **NFC stickers open the spool on your phone:** readers and the PixxelScale write a link onto NTAG stickers when you link them. Stickers you already use get theirs the next time you place the spool. A Bambu spool can have a sticker as well (**NFC sticker** in its menu, where everything about a spool's sticker is now). Bambu tags and tags with a maker's own data stay as they are. It needs the new firmware: reader 0.5.7, PixxelScale neo 0.9.4.
+- **A page of its own on the phone:** a tapped sticker or a scanned label opens the spool large, with what is left, where it is and big buttons. **Assign to the AMS** shows every slot of your AMS in the color of its spool, filled as far as what is left: tap the slot and put the spool in.
+- **Several spools out of the AMS:** after “Put back” the next one opens at once. One click each, like unpacking an order.
+- **More buttons in the messages of the Home Assistant app,** on the Apple Watch, too: back in its slot, all spools put back at once, no more reminders, and “It is empty” for the build plate before a planned print.
+- **Camera and picture of the print in Home Assistant:** both are entities and show on the dashboard cards (integration 0.6.0). The cards also say why a printer paused, show the humidity in the AMS and when filament runs short. New events for your automations: print started, paused and resumed. Thanks to mohoel for these ideas!
+- **Printer firmware:** Options › Devices and connections shows what is installed and tells you when there is a newer one.
+- **External spool:** load and unload the filament from the printer card.
+- **Pairing like magic:** switch on a new wireless reader, PixxelScale neo or pixel clock, and a card appears to connect it with one tap. Close it and it does not come back; the device stays in Options › Devices and connections, where this can also be switched off.
+- **Answer the printer:** when it stops and asks, its message has the right buttons, in the printer card and in the bell: continue, try again, ignore or cancel.
+- **AMS settings:** automatic spool change, reading when a spool is put in or the printer is switched on, and estimating what is left, as far as printer and AMS have them. The AMS lite has fewer of them, but on the A1 also the detection of air printing.
+- **Flow dynamics profiles** can be created, changed and deleted, on printers with one nozzle.
+- **Which nozzle is in:** tell the A1, P1 and X1 after you changed it. With the newest printer firmware this only works on the printer's screen.
+- **Invoices and receipts in another currency:** PixxelSpool asks what was charged to your account and converts every price with it, credits too. The order remembers the original amount.
+- **Reuse NFC stickers:** the sticker stays on the spool. Put a refill on it and scan the sticker: PixxelSpool asks and adds the new spool with the same color. This also works when you stick it on another spool, and in the **NFC sticker** window with one that is still on something else.
+- **With the finger, as you know it from the phone:** hold a spool in the storage and drag it to its new slot. Swipe sideways in an open spool or printer card, and the next one comes.
+- **Copy color list** (request #9): all your filament as text, for Claude for example. Under Colors › •••.
+- **Gentle drying:** when you dry in the AMS by hand there is “Gentle” beside “Normal” now, less hot but longer.
+- **More print options:** what happens when the door is opened, cleaning the air after a print, keeping files on the printer and recovery from step loss, as far as the printer has them.
+- **H2C:** read the hotends in the rack again, also when a calibration needs it, raise a row of the rack or bring it back to the middle.
+- **Counting installations:** I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads (one file each for Home Assistant, Docker, Raspberry Pi, Windows and Mac). Nothing from your storage is sent, and as with every download GitHub sees the IP address. PixxelSpool asks you first, and you can change it at any time under Options › About › Privacy.
+
+### Changed
+- **Printers at the left (computer, tablet):** a narrow strip shows progress and colors of every printer. A click opens a small card, the button at the top unfolds the full column. The page moves along smoothly.
+- **Printers on the phone:** one bar above the menu instead of a page of its own. Printer, details, spool and reader open as the same card and can be swiped away.
+- **“Back” in the browser or on the phone** first closes what is open, only then it leaves the page.
+- **New installations** start light or dark, as the device is set.
+- **Weighing on the spool card:** put on the PixxelScale, the spool opens with its slot. The card then grows and shows the weight live, what is left and the difference. A window no longer pops up.
+- **When filament needs drying:** for a spool stored dry, its card no longer shows days, only that no drying is needed. Thanks to mohoel for pointing it out!
+- **Start of a print** as Bambu Studio sends it: calibration on Auto and the build plate of the file. On the H2C the printer decides which hotend prints which filament.
+- **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded. When you take it off, the holder is empty within seconds, and after 5 minutes the spool counts as put back in its slot. Both times can be set.
+- **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
+- **Several spools taken out, on the pixel clock:** they take turns in one display. First the whole clock lights up in the color of the spool, with its name, then you see the slot and where it is in your storage. One that is put back disappears at once.
+- **Glass effect in switches** is off everywhere now. If you like it, switch it on again under Options › App › Motion and effects.
+- **A calibration** shows as “Calibrating” with the time it takes at most, on the printer card, the pixel clock and in Home Assistant.
+- **The window “NFC reader”** has pictures of the devices and less text.
+- **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App, where the start animation can also be switched off (Motion and effects).
+- **Everything moves more smoothly:** lists and sections fold without a jump, selected spools get a check mark, and empty pages say what comes there and how to begin.
+- **Jobs:** all tools in one list on the phone, a large Start button in the queue and proper hints while a list is empty or cannot be loaded.
+- **Uploading print files:** the file stands in the queue at once and shows how far it is. You can cancel it, and try again after an error.
+- **Time of a print:** you choose day and time on wheels as on a phone, its end stands right below.
+- **Print files with several plates:** when adding one to the queue you choose the plates by their picture, all of them at first; each becomes its own entry. A file sent from Bambu Studio to the virtual printer brings all its plates, too (so far only the first).
+- **Print queue:** each entry is a calm card: what happens next in one line, notes with their button below it, everything else behind “…”.
+- **Choosing a color or spool** for an AMS slot or an unknown tag: a list with the colors and a search instead of a long drop-down.
+- **Windows with something to fill in** (orders, parcels, parts, suppliers, other brands, printers, pixel clock, backup, password) are one calm card with rows: the name at the left, the value at the right. The title stays at the top while you scroll. The labels page and stocktaking follow, labels in the dark design, too. Prices under Shopping › Settings are kept as soon as you leave the field.
+- **Search** puts your spools first, then the colors you do not have. A tap opens the color.
+- **The bell** sorts by today, yesterday and earlier. What came several times on one day is one entry.
+- **Texts in all languages** read through: one word for each thing and clearer sentences, above all in Spanish, French and Dutch.
+- **With the keyboard:** arrow keys move through the storage, Tab stays inside an open window, and closing it brings you back to where you were.
+- **Easier to read and to use:** more contrast in texts and buttons, larger touch targets, and announcements for screen readers. *Increase contrast* on your device works here too, *Reduce transparency* in Chrome and Edge. With high contrast on Windows the colors of your spools stay.
+- **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were. An empty storage tells you how to begin.
+- **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
+- **Options sorted anew:** labels have a place of their own, all warnings about filament stand together, and under “Sounds” there are only sounds. The search also finds other words for the same thing, such as “dark mode” or “volume”.
+- **One set of symbols:** the same thing has the same symbol everywhere, all drawn alike. Weighing, an empty spool, backup and remote access have clearer ones.
+- **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
+- **Four printers and more:** folded printer cards are compact now: progress, time left and all spools in a few lines, so all of them fit on the screen.
+- **Advanced control explained anew:** what you gain without the cloud and what changes, at a glance, in the setup assistant, in the options and once after the update.
+- **A printer that is switched off** is “Not reachable” now instead of an error, with the time it was last seen. Under Options › Devices and connections it has two hints on what to check and a button “Connect again”.
+- **After an update** pages open on other devices load the new version by themselves as soon as nobody is in the middle of something there.
+
+### Fixed
+- **Security:** without an app password, a foreign website in the same browser could trigger single actions, such as setting a spool to empty. Restoring a prepared backup from somebody else can neither remove the app password nor bring code into the pages, and crafted 3MF files, PDF receipts, messages or videos no longer bring PixxelSpool to a halt. The token for Home Assistant only goes to the address you entered.
+- **Network backup over FTPS:** PixxelSpool remembers the server. If another one answers, it gets neither the password nor the backup, and you are asked.
+- **Sign-in:** with http after https on the same device the right password no longer leads back to the sign-in, and locks after wrong passwords last as long as they say, even when the clock is set right meanwhile. With Docker, too, the sign-in page now shows how to reset a forgotten password.
+- **Printer control:** when the connection hangs at the start, a print no longer runs twice. Change a spool or the nozzle while the file is on its way, and it does not start with the wrong one. Switches show at once what applies, and a question left open for long never hits a later print.
+- **Print queue:** several copies go to a second free printer right away, with one tap. A print that ends while it is still preparing waits again.
+- **Queue:** when a print fails before its first layer, its copy safely comes back. When a print starts or ends, the page shows it within seconds.
+- **After a print** Today and the leftovers show at once what was booked, also on other open pages.
+- **A print that ends while PixxelSpool restarts** (an update, for example) is booked when it is back, up to a day later.
+- **A print that ends while the printer is out of reach** is in the history with the time it finished.
+- **Lost connection between two prints:** when one print ends and the next begins while the printer cannot be reached, the next one is booked with its own slots, amounts and duration.
+- **End of a print not seen:** when the printer was out of reach for longer and the next print is running already, the bell now says that the one before is not booked. A tap opens its spool.
+- **Printer out of reach for long:** an old print is no longer booked as failed with an outdated progress.
+- **A print around midnight** is no longer booked twice in rare cases.
+- **A cancelled print** counts what was printed, also when the printer then reports 0 %.
+- **Wrong spool guessed for a refill:** if the AMS reads the chip only after the print, the amount now moves to the right spool.
+- **New spool added only after the print:** what was printed from it already now goes to it, so the costs are complete. PixxelSpool recognizes a Bambu spool by its tag, up to 30 days back.
+- **Spool taken out while PixxelSpool did not see it:** its prints stay booked on it.
+- **Weighed while the printer was out of reach:** part of the finished print no longer comes off a second time.
+- **Deleting a spool while it prints:** the print is no longer booked on the next new spool.
+- **Spool changed during a print and marked as empty:** when you bring it back, what the print took from it is gone. Before, it was as full as at the start.
+- **The same file started again,** this time from another slot: the print is booked on the spool that really printed.
+- **The same file started on two printers at the same moment:** both prints are booked, one used to be missing.
+- **A1 out of reach right after the start:** the print still comes off the right spool.
+- **A1 switched off in the middle of a print:** when it goes on afterwards, the print still comes off the right spool. It counted as a new one before, and its filament could be taken off another spool. Your name for the print, its project and its picture stay as well.
+- **File with several plates:** when PixxelSpool restarts in the middle of a print, the plate that is printed still counts.
+- **File of the same name on the printer:** what is booked is the file PixxelSpool sent, also after a restart in the middle of the print. It could be an older one before, with wrong amounts and the wrong picture.
+- **H2 with two external spools:** what is printed from the left one comes off its spool.
+- **External spool:** the print also comes off it when the printer numbers its holder differently.
+- **Small amounts** now come off the spool. A few tenths of a gram per print used to get lost in rounding.
+- **Weighed amounts** of a failed print come off the spool exactly as entered.
+- **Electricity of a print** and the question about the leftovers are no longer lost when the database is briefly locked at the end of a print.
+- **Printer switched on:** until every AMS has reported, the spools keep their slot. Spools assigned by hand could lose it, and the next print then came off no spool. The same could happen when PixxelSpool starts again.
+- **Printers with two nozzles:** the queue and buttons only take an AMS at the nozzle the file was made for. The window that starts a print chooses the same way, external spools included, and asks when you take the other side. When a spool runs out, the rest counts for the one that goes on at the same nozzle. Only the spool of the nozzle at work is shown as printing, also in Home Assistant and on the clock.
+- **Nozzle and filament do not go together:** the warning for stainless steel and 0.2 mm nozzles now really appears.
+- **An AMS that was unplugged** disappears after two minutes, and a new printer at the same entry no longer shows what the old one had loaded.
+- **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
+- **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
+- **The “Control” window** follows the printer while it is open: temperatures keep up, and during a calibration or a print the axes and the extruder go away at once. A running calibration stands there with the time it takes at most.
+- **Skip objects** works on the A1, too.
+- **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. What concerns a print or the filament still is, and so is fire. With the module on, no print can be started any more, not from the start window either.
+- **Temperatures set by hand** only go as high as your printer model allows.
+- **A2L:** up and down, back and forth go the right way, and fans, camera and AMS lite are right.
+- **Camera:** after an outage or a restart the live picture comes back by itself, and you see the reason. Until now an old picture could stand there for minutes as if it were live.
+- **Timelapses:** the video of a print started right after another one is shown at the right print. When you delete the fetched videos, those no longer on a printer stay, and “Try again” works once the recording is finished.
+- **Prints of the same name** from the SD card or the network each keep their own picture.
+- **Printer models PixxelSpool does not know yet:** temperatures stay careful, up and down are missing, and a file for another model does not start there by itself.
+- **Switching off the plug** also asks right after a print was started.
+- **Wrong access code:** setting up a printer now says exactly that.
+- **Setup on the phone:** the field you type in stands above the keyboard, and what “Test connection and save” says is in view at once. The QR code for the phone opens your storage instead of the setup.
+- **Buttons at the printer** work again after Home Assistant went away without a warning, for example in a power cut.
+- **Home Assistant:** a switch or sensor whose name is only a number no longer brings climate, plugs and meters to a halt.
+- **Virtual printer:** a file that arrives damaged no longer goes into the print queue.
+- **Two devices at once:** what you change on one no longer overwrites what was saved on the other: when swapping and tidying up, for storages, orders, purchases, complaints, suppliers, own lines, tags, spare parts, usage, sensors and plugs.
+- **Open pages stay up to date:** the color card counts what is there and what is missing anew, and amounts entered by hand, deleted prints, drying and the price of a spool show up on all devices at once. The shop page shows orders from other devices at once.
+- **Moving spools by hand:** when a spool is moved on another device meanwhile, a planned swap with it is dropped and you are told. Before, the other spool could end up in the reserve. A spool marked as empty there stays empty.
+- **Tidying:** a spool that already lies in the reserve no longer stops “Emptied” for all the others.
+- **Storage and Spoolman:** renaming slots while a spool is in the AMS no longer sends it back to another storage, tidying up copes with a color in two storages, and broken answers of Spoolman no longer end in an error. When importing from Spoolman, what is left on a spool stays exact to the gram.
+- **PixxelScale:** after you delete spools or reset the storage, its weight no longer lands on a different, new spool.
+- **Deleted spools** take their messages along, so a new spool with the same number tells you again when it runs low. After another import from Spoolman a sticker opens the right spool.
+- **New colors** no longer take over the grams of a deleted one.
+- **Deleted spools in the print history:** when you correct the amounts of a print, color and cost of the deleted spool stay, and the search still finds them.
+- **Amounts of a print:** a slip like “-5” no longer takes all amounts away, PixxelSpool says so.
+- **Print files:** long names and those with characters like ? or : can be sent. Projects without print data no longer count as printable, and the search also finds file names with umlauts from a Mac.
+- **Humidity limit for PCTG** in the AMS is now 30 % as for PETG.
+- **Humidity with several printers:** when two printers both have an “AMS 1”, Today shows both warnings and names the printer. Until now the second one was missing.
+- **Humidity in the AMS** also stays up to date while the printer is idle.
+- **How long the stock lasts** is right in the first three months too.
+- **Labels:** changing where the QR code leads while the codes load no longer gives codes of other spools. One long color name no longer makes the letters on all labels tiny. The PDF of many labels takes far less memory.
+- **Costs and prices:** receipts with net prices are right to the cent, a print cancelled early has its cost again, and after a free spool 0 is no longer suggested as the price. When you enter, change or remove the price of a spool later, the costs of its prints are right everywhere at once.
+- **Orders corrected after the delivery:** if another color arrived than ordered, or more of one, the spools already here now count for the order and get their price. They stayed on their way for good. A color taken out while you unpack no longer shows as recognized, and a deleted color of your own keeps its name and price in the order.
+- **Tidying without a reserve** also works when a color lies twice in a storage.
+- **Signed out while a window is open:** the page with the password now lies in front of it, not behind it.
+- **Labels:** if the QR codes do not come, PixxelSpool says so and prints nothing without them.
+- **Amounts of a print by hand:** “12,5” now counts as twelve and a half in every browser. In a browser that is not in the language of PixxelSpool it could become 125 g.
+- **PixxelSpool not reachable:** backups, imports, invoices and receipts say so in your language.
+- **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
+- **An order with the same color as a spool and as a refill:** after editing it, the prices of the spools match what you paid again.
+- **PixxelSpool restarted right after a print was started:** no second start goes to the printer, and if it does not begin, the copy waits in the queue again in almost all cases.
+- **A1:** a print that you start on its screen shortly after another one is no longer taken off that one's spool.
+- **Discarding the scans** of a complete delivery: the spools are on their way again and get their price and their order at the next scan.
+- **Orders over ten million** (rupiah, dong, won) keep their total.
+- **Electricity price with three decimals** (2.345, for example) is taken over correctly.
+- **Shopping list:** sharing it includes what is missing to reach the minimum stock.
+- **Other languages and units:** messages, pushes, orders and their export name colors and AMS slots in the chosen language. Prices in won, yen, forint, złoty or kroner are accepted. Ounces no longer turn 1000 g into 1001 g or change the name of a print.
+- **The phone stays quiet at night:** humidity in the storage, “Drying recommended”, an update and a failed backup are told from 8 in the morning instead of at midnight.
+- **Messages:** a print you cancel is no longer told as a printer error. An error that comes back after more than 12 hours is told again. Tapping a push notification opens the right place for battery, budget, backup and update, too. When a print stops at the same point once more, PixxelSpool says so again, and also when it paused during a restart. With several printers a tap opens the right one, also when PixxelSpool was closed and the connection is slow, and what you have read is read on all open devices.
+- **“Spool empty” as a message** always opens the right spool with several printers.
+- **Push:** the switch “On this device” is off when PixxelSpool no longer knows the device.
+- **Home Assistant** no longer gets “Print finished” for a calibration.
+- **Home Assistant not reachable for longer:** old readings stop counting after 10 minutes, and reminders no longer arrive late when the spool is already back.
+- **Backups** are restored completely or not at all. If the nightly one fails, the bell tells you, and the one on the network still runs. Two devices can no longer restore one at the same time.
+- **A backup restored while a printer prints:** the print is now booked on the spools of the backup, and no old one again.
+- **Backups on the network:** when two PixxelSpool use the same folder, each only deletes its own old backups.
+- **On a new device:** a backup without credentials now also knows which spools and prints belong to which printer.
+- **When PixxelSpool cannot save:** with a full disk or a folder that can only be read it says so clearly instead of leaving half-written files behind, also when it goes back after an update. If there is no room for the backup before an update, the bell says so. A damaged database (a dying memory card, for example) no longer replaces your good backups, here or on the network. PixxelSpool tells you, and as long as it runs you can restore a good one under Options. A damaged database can no longer be downloaded as if it were a good backup. If PixxelSpool no longer starts because of it, the README shows the way. The nightly backup also runs every day on laptops that are awake for only a few hours.
+- **Updates on a Raspberry Pi:** a power cut while the program files are exchanged no longer leaves two versions mixed, the next start brings the earlier one back (from updates of 1.5 on). Without internet at the start the check for updates is tried again after half an hour, and the bell says when a security update could not install itself.
+- **Updates:** two devices can no longer start one at the same time. Security updates that are released by themselves now come as a Docker image, too.
+- **Power cut during the first start after an update:** the standard prices no longer stay on the old state. After restoring an older backup they are right at once.
+- **When PixxelSpool runs for weeks:** a page left open in the background no longer fills the server's memory. A full print archive no longer holds up new prints, older prints keep their picture, and old copies of the program are removed after an update.
+- **Damaged numbers** in a print file or from a sensor no longer keep the print archive or the page from loading.
+- **Making the print archive smaller:** if the server does not answer, nothing is deleted.
+- **Tapped twice:** a quick second tap no longer saves, books or prints anything twice, even on a slow server. Nor does it answer a question that has only just opened.
+- **Enter in windows:** with Cancel or another button selected, Enter now does what that button does. Until now it always confirmed in windows with an input field, also when resetting. Holding Enter a little too long no longer answers the next question as well.
+- **Settings:** two sensors, hints or sounds chosen quickly one after the other are both kept, a switch goes back when its change was refused, and a network backup that was refused at first is on once it is put right.
+- **Windows on phone and computer:** marking text beyond the edge no longer closes the window, and a zoomed one can be moved with one finger. With the keyboard open, the list of the search ends above it.
+- **“•••” menus** are no longer cut off by the window they open in, and Escape closes the menu before the window.
+- **iPhone:** tapping the search no longer moves the page, and what a search in a window finds stands above the keyboard. As an app on the home screen, the top is sharp again in the dark, and the bar at the bottom stays in its place. The steps to put it there fit newer iPhones.
+- **iPhone Duo:** when it was unfolded with the menu open, the page could no longer be scrolled.
+- **Keyboard in the Home Assistant app:** it no longer covers the buttons of a window.
+- **Sounds when opening:** on the iPhone the first tap sometimes played one.
+- **Older iPads and iPhones (Safari before 16.4):** a spot that kept the page from loading there is fixed.
+- **Many open tabs:** the seventh stayed white. Now only the visible ones keep a connection.
+- **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
+- **Faster, also on the go:** the first load sends about a third of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
+- **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
+- **When PixxelSpool doesn't start,** the console now says why, too: in `docker logs` and on the Raspberry Pi in `journalctl`. The Windows and Mac app tells you when another program has its port, instead of opening that program's page, and the installation on the Pi names the reason when a step fails.
+- **Log:** a printer that is switched off is in it once instead of every 15 seconds.
+- **Find models:** the explanation about Printables was out of date.
+
+## [1.4.1-beta.3] – 2026-12-21
+
+### Fixed
+- **Push through Home Assistant:** the camera picture shows on the iPhone.
+
+## [1.4.1-beta.2] – 2026-12-21
+
+### Fixed
+- Minor bug fixes.
+
+## [1.4.1-beta.1] – 2026-12-21
+
+**This is the beta of 1.4.1: more control over your printer, a pixel clock and new films.** New are **print options and calibration**, **skipping objects**
+during a print, **print recordings**, a **pixel clock with AWTRIX NG** and a window when the **PixxelScale** has weighed a spool. The films in the
+setup assistant and for the storage are made from scratch. Your spools, storages and settings stay.
+
+### Added
+- **Pixel clock with AWTRIX NG** (TC001 and TC002): it shows scanned spools with their slot, the weight on the PixxelScale, finished prints, notices, the print progress and the climate of the room, between its own apps. AWTRIX NG and all its apps stay on the clock. PixxelSpool finds it in your network, like the readers and the scale. In the window “NFC reader” you add it and choose what it shows, for how long and whether it makes a sound. AWTRIX NG is a project of its own by Blueforcer. Inspired by the TC002 of flotomation.
+- **Print options and calibration:** the window “Control” now has the AI detections with their sensitivity, the build plate check, sounds and the detection of tangles and clumps, whatever your printer offers. You can also start a calibration there.
+- **Skip objects** while a print runs: tap them on the picture of the build plate or choose them in the list, the rest goes on. The print needs at least two objects.
+- **Print recordings** of the X1 and H2 series are next to the timelapses under Jobs › Prints. The parts of a print are one card, and a failed print opens its recording. The recording can be switched on and off in the window “Control”.
+- **Flow dynamics (K value):** choose one of the printer's profiles for each AMS slot. The spool remembers it and gets it back the next time it goes into the AMS. For printers with one nozzle.
+- **Camera picture in the push message:** messages about a print through Home Assistant show what the camera sees, for example when a print is paused or has failed.
+- **One sensor for each spool** in Home Assistant with what is left. It is off at first, you switch it on under Options › Entities in Home Assistant. It needs version 0.6.0 of the integration.
+- **PixxelScale: a window when a spool was weighed**, with what is left, the difference and “Undo”. If a spool is clearly heavier than in your stock, PixxelSpool asks first. For each scale you choose whether the weight is taken automatically, whether the window opens and from how many grams it asks.
+- **Find models:** a small menu on the page Jobs opens MakerWorld or Printables and explains how a model gets to PixxelSpool.
+- **Software and data used:** Options › About lists every project PixxelSpool builds on, with purpose, license and link. The license texts are there, too.
+
+### Changed
+- **New films** in the setup assistant and for the storage: shorter, with the real interface, the reader and the PixxelScale neo. In the light look the sun shines outside the window, in the dark one the moon.
+- **The window “NFC reader”** is tidied up: your devices, building it yourself and the USB reader are clearly apart. On the phone the window of a single reader is easy to read.
+- **The final version of the PixxelScale neo** is on [MakerWorld](https://makerworld.com/en/models/3860877). The build page has more tips for the cables, the cover and the clips.
+- **PixxelScale at the holder of a printer:** as long as the filament is loaded, the printer pulls on the spool (up to 25 g), so the weight does not count. A minute after unloading, your stock takes it again.
+- **Setting up the scale:** clearer words, and you see when the weight is still settling.
+- **Messages of your printers** are calmer cards, a small × hides them.
+- **Virtual printer:** a short note for the setup instead of a warning.
+- **Fewer packages:** PixxelSpool needs ten fewer packages from others. Passkeys now need Python 3.11 or newer (Raspberry Pi OS Bookworm); the Home Assistant app, Docker, Windows and Mac bring it along.
+
+### Fixed
+- **Timelapses at 4× speed** run smoothly in Safari and on the iPhone.
+- **Push messages in Home Assistant:** a tap opens what the message is about, for example the queue or the spool, not only the start page.
+- **After a cancelled print** the printer card no longer shows an error. Real errors stay.
+- **Loading filament by hand** (external spool): the printer's requests, such as looking whether filament comes out of the nozzle, are no longer errors. There is one note in the bell, it goes by itself, and a push only comes when a print waits for it.
+- **Starting a print:** if a message is still open on the printer, PixxelSpool says so instead of only that the start was refused.
+- **PixxelScale** no longer beeps at every turn of the spool while printing.
+- **NFC readers and PixxelScale** try up to three times to recognize a tag. For this, update the firmware: reader 0.5.6, PixxelScale neo 0.9.3.
+- **Home Assistant:** the key of the integration can only pause, resume and cancel a print and set its speed, no longer send other commands to the printer.
+- **App password:** the list of NFC readers and scales (names and addresses) could be read without signing in. Only with a special request from the home network, changing anything was not possible.
+
 ## [1.4.0-beta.1] – 2026-12-20
 
 **This is the beta of 1.4, our biggest update so far, with a security update.** New are the **PixxelScale neo**, the scale to

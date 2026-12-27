@@ -22,6 +22,10 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   void set_retries(uint8_t n) { this->retries_ = n; }
   void add_on_spool_callback(std::function<void(std::string, std::string)> &&cb) { this->on_spool_.add(std::move(cb)); }
   void add_on_read_error_callback(std::function<void(std::string)> &&cb) { this->on_error_.add(std::move(cb)); }
+  // PixxelSpool answered a scan with a link for this sticker (NTAG, hex of its pages from page 4 on): written as soon as
+  // it is selected again. on_written reports "ok" or why not ("gone": it was not there)
+  void write_tag(const std::string &uid, const std::string &data);
+  void add_on_written_callback(std::function<void(std::string, std::string)> &&cb) { this->on_written_.add(std::move(cb)); }
   // put the PN532 to sleep (before the ESP32 goes to deep sleep)
   bool power_down();
   // the PN532 answers (found at start, or again after a loose contact); the reader tells PixxelSpool
@@ -46,6 +50,9 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   bool auth_(const std::vector<uint8_t> &uid, uint8_t block, const uint8_t key[6]);
   bool read_block_(uint8_t block, std::vector<uint8_t> &data);
   bool read_bambu_(const std::vector<uint8_t> &uid, std::string &json);
+  bool write_page_(uint8_t page, const uint8_t *data);
+  std::string write_pages_();    // "ok", "moved", "size", "locked", "used" or "format"
+  void write_done_(const std::string &result);
   void handle_target_(const std::vector<uint8_t> &resp);
   bool init_();                  // find the PN532 and set it up
   void set_present_(bool on);
@@ -56,6 +63,13 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   uint32_t sent_at_{0};
   std::vector<uint8_t> current_uid_;   // tag that is on the reader and was reported
   std::vector<uint8_t> failed_uid_;
+  std::string write_uid_;              // sticker that gets write_data_ (empty: nothing to write)
+  std::vector<uint8_t> write_data_;
+  uint32_t write_until_{0};
+  uint8_t write_tries_{0};
+  bool write_seen_{false};
+  bool write_here_{false};       // it lay here when the link came, or was seen since
+  bool write_away_{false};       // it was told that it does not lie here (any more)
   uint8_t fails_{0};
   uint8_t retries_{4};
   uint8_t missed_{0};            // polls without a tag (the tag counts as gone after 5)
@@ -70,6 +84,7 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   CallbackManager<void(bool)> on_contact_;
   CallbackManager<void(std::string, std::string)> on_spool_;
   CallbackManager<void(std::string)> on_error_;
+  CallbackManager<void(std::string, std::string)> on_written_;
 };
 
 class SpoolTrigger : public Trigger<std::string, std::string> {
@@ -83,6 +98,13 @@ class ReadErrorTrigger : public Trigger<std::string> {
  public:
   explicit ReadErrorTrigger(BambuPN532 *parent) {
     parent->add_on_read_error_callback([this](std::string uid) { this->trigger(uid); });
+  }
+};
+
+class WrittenTrigger : public Trigger<std::string, std::string> {
+ public:
+  explicit WrittenTrigger(BambuPN532 *parent) {
+    parent->add_on_written_callback([this](std::string uid, std::string result) { this->trigger(uid, result); });
   }
 };
 

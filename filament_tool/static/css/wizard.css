@@ -1,0 +1,146 @@
+/* Setup wizard */
+/* NFC reader */
+.readertest { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.readertest.hit { border-style: solid; border-color: var(--ink); }
+.readerhelp { margin-top: 12px; }
+.readerhelp summary { cursor: pointer; font-weight: 600; }
+.readerhelp + .readerhelp { margin-top: 8px; }
+.readermode .seg { margin-top: 8px; }
+.readerhelp h4 { margin: 12px 0 4px; }
+ul.compat { margin: 4px 0 8px; padding-left: 18px; }
+ul.compat li { margin: 4px 0; }
+ul.compat .tag { font-size: 12px; color: var(--quiet); margin-left: 4px; }
+ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
+/* setup wizard: a liquid-glass window over the blurred app */
+:root { --glass: rgba(255,255,255,.58); --glass-hi: rgba(255,255,255,.9); --glass-edge: rgba(255,255,255,.65);
+ --wiz-chip: rgba(0,0,0,.05); --wiz-knob: #fff; --wiz-track: rgba(0,0,0,.08); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --glass: rgba(40,40,37,.62); --glass-hi: rgba(255,255,255,.16); --glass-edge: rgba(255,255,255,.12);
+ --wiz-chip: rgba(255,255,255,.07); --wiz-knob: #5b5a54; --wiz-track: rgba(255,255,255,.1); }
+}
+:root[data-theme="dark"] { --glass: rgba(40,40,37,.62); --glass-hi: rgba(255,255,255,.16); --glass-edge: rgba(255,255,255,.12);
+ --wiz-chip: rgba(255,255,255,.07); --wiz-knob: #5b5a54; --wiz-track: rgba(255,255,255,.1); }
+#wizard { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+/* one size for every step: the window stands still, only what is in it changes */
+.wizbox { position: relative; width: min(760px, 100%); height: min(820px, calc(100dvh - 32px)); display: flex; flex-direction: column;
+          border-radius: 30px; background: var(--glass); border: 1px solid var(--glass-edge);
+          -webkit-backdrop-filter: blur(40px) saturate(190%); backdrop-filter: blur(40px) saturate(190%);
+          box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 .5px var(--glass-edge), 0 40px 110px rgba(0,0,0,.26), 0 8px 24px rgba(0,0,0,.1);
+          animation: wizPop .6s cubic-bezier(.22,.8,.26,1) both; overflow: hidden; }
+.wizbox::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;   /* specular sheen */
+          background: linear-gradient(155deg, var(--glass-hi) 0%, transparent 28%, transparent 72%, var(--glass-hi) 130%); opacity: .55; }
+/* the top row: back at the left, light/dark or "?" and "×" at the right. Where one is, the dots at the bottom show;
+   the words are there for the ones who listen */
+.wiztop { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: none; height: 60px; }
+#wizard .wiztop { padding-inline: 16px; } #wizard .wiztop .helpq { position: relative; inset: auto; flex: none; width: 38px; height: 38px; }
+.wizhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wizbox:not(.first) .wiztheme { opacity: 0; visibility: hidden; position: absolute; right: 16px; transition: opacity .3s, visibility 0s .3s; }   /* light/dark only on the welcome page */
+.wiztheme { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: opacity .3s; }
+.wiztheme svg { position: relative; z-index: 1; width: 15px; height: 15px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wiztheme .sun { stroke: #b87600; } .wiztheme .moon { stroke: var(--quiet); }
+.wiztheme .knob { position: absolute; top: 3px; left: 3px; width: 30px; height: 26px; border-radius: 13px; background: var(--wiz-knob);
+          box-shadow: 0 1px 4px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+.wiztheme.dark .knob { transform: translateX(28px); }
+.wiztheme.dark .sun { stroke: var(--quiet); } .wiztheme.dark .moon { stroke: #ffd66b; }
+#wizbody { position: relative; flex: 1; overflow: hidden auto; -webkit-overflow-scrolling: touch; padding: 4px max(24px, calc(50% - 270px)) 16px; --fadet: 0px; --fadeb: 0px; }
+#wizbody.wide { padding-inline: 40px; }
+/* more content above or below: that edge fades out, so nothing looks cut off and it is clear the step scrolls */
+#wizbody.less { --fadet: 28px; } #wizbody.more { --fadeb: 36px; }
+#wizbody.more, #wizbody.less { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fadet), #000 calc(100% - var(--fadeb)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fadet), #000 calc(100% - var(--fadeb)), transparent); }
+#wizbody #bbOut { scroll-margin-bottom: 40px; }      /* above the fade at the edge */
+#wizbody > .tool, #wizbody .tool { margin: 0 0 12px; background: transparent; border: 0; padding: 0; max-width: none; }
+/* the head of a step: sign, large title, one or two lines, all in the middle */
+.wizintro { padding: 0 0 20px; text-align: center; }
+#wizbody h2 { margin: 4px 0 10px; font-size: 30px; line-height: 1.15; letter-spacing: -.5px; text-transform: none; color: var(--ink); text-wrap: balance; }
+.wizintro > p.sub { margin: 0 auto; max-width: 460px; font-size: 16px; line-height: 1.45; text-wrap: balance; }
+.wizicon { width: 60px; height: 60px; margin: 0 auto 16px; border-radius: 17px; display: grid; place-items: center; color: var(--on-accent);
+          background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 10px 24px color-mix(in srgb, var(--accent) 28%, transparent); }
+.wizicon svg { width: 31px; height: 31px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wizwelcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.wizwelcome .hero { width: 132px; height: 132px; border-radius: 30px; margin-top: auto; box-shadow: 0 18px 40px rgba(225,48,122,.32);
+          animation: wizIcon .8s cubic-bezier(.22,.8,.26,1) .1s both; }
+.wizwelcome .wizby { margin: -4px 0 12px; font-size: 14px; color: var(--quiet); }
+.wizwelcome h1 { display: block; margin: 28px 0 10px; font-size: 36px; line-height: 1.1; letter-spacing: -.8px; text-wrap: balance; }
+.wizwelcome p { margin: 0 auto 8px; max-width: 420px; font-size: 16px; line-height: 1.5; color: var(--quiet); }
+/* five languages do not fit side by side on a phone: they wrap into two centred rows */
+.wizwelcome .seg.wizlang { flex-wrap: wrap; justify-content: center; margin: 20px auto 0; max-width: 100%; border-radius: 22px; background: var(--wiz-chip); }
+.wizwelcome .wizlang button { min-height: 36px; padding-inline: 14px; }
+@media (max-width: 560px) { .wizwelcome .seg.wizlang { max-width: 300px; } }   /* three and two instead of four and one */
+.wizwelcome button.linkbtn.wizrestore { min-height: 36px; margin-top: 14px; padding: 4px 12px; font-size: 15px; color: var(--accent-ink); text-decoration: none; }
+.wizwelcome .legal { margin-top: auto; padding-top: 24px; font-size: 12px; line-height: 1.45; max-width: 460px; text-wrap: pretty; }
+.wizunits { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line); }
+.wizunits summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; }
+.wizunits summary::-webkit-details-marker { display: none; }
+.wizunits summary .sub { flex: 1; margin: 0; text-align: right; font-size: 14px; }
+.wizunits summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 3px 0 2px; border: solid var(--quiet); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform .3s cubic-bezier(.3,1.3,.5,1); }
+.wizunits[open]:not(.shutting) summary::after { transform: rotate(135deg); }
+/* the points of "Your data stays with you": a sign, a name, a line */
+.wizpoints.wizrows { gap: 18px; margin-top: 4px; }
+.wizpoints.wizrows li { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; padding: 0; border-radius: 0; background: none; }
+.wizpoints.wizrows li i { grid-row: 1 / span 2; margin-top: 2px; color: var(--accent-ink); }
+.wizpoints.wizrows li i svg { display: block; width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wizpoints.wizrows li b { font-size: 16px; } .wizpoints.wizrows li span { font-size: 15px; }
+@media (pointer: coarse) {      /* big enough for a finger */
+  #wizbody .seg button { min-height: 36px; } #wizbody .cedclose { min-width: 40px; min-height: 40px; }
+}
+/* the one thing to do in a step is as wide as the step */
+#wizbody .actions > button.primary:first-child:not(:has(~ :not([hidden]))) { flex: 1; min-height: 46px; }
+.wizdone { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.wizdone .check { width: 88px; height: 88px; border-radius: 50%; background: var(--good); display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 14px 34px rgba(26,127,55,.32); animation: wizIcon .8s cubic-bezier(.22,.8,.26,1) .1s both; margin-bottom: 14px; }
+.wizdone .check svg { width: 42px; height: 42px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+          stroke-dasharray: 24; animation: wizDraw .45s cubic-bezier(.3,0,.3,1) .45s both; }
+.wizfoot { flex: none; display: flex; justify-content: center; padding: 14px 22px 12px; }
+.wizfoot, .wiznext { transform: none !important; }      /* they stand still when a fold in the step opens or shuts (glideBelow) */
+.wizside { position: absolute; z-index: 3; top: 12px; left: 16px; }
+/* back: a round glass button with the chevron; its word is there for the ones who listen */
+.wiztop #wizback { position: relative; width: 38px; height: 38px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 0; }
+.wiztop #wizback::before { content: ""; position: absolute; left: 15px; top: 13px; width: 10px; height: 10px; border: solid var(--ink); border-width: 0 0 2.2px 2.2px; border-radius: 1px; transform: rotate(45deg); }
+.wiztop #wizback::after { content: ""; position: absolute; inset: -4px; }      /* 46px to hit */
+.wizdots { display: flex; justify-content: center; gap: 7px; }
+.wizdots span { width: 7px; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--quiet) 35%, transparent); transition: width .35s cubic-bezier(.22,.8,.26,1), background .35s; }
+.wizdots span.done { background: var(--quiet); opacity: .6; }
+.wizdots span.on { width: 22px; background: var(--accent); }
+.wiznext { flex: none; position: relative; display: flex; justify-content: center; padding: 6px 24px max(24px, var(--sa-bottom)); }
+.wiznext #wiznext { width: min(340px, 100%); min-height: 50px; margin: 0; padding: 12px 28px; border-radius: 99px; font-size: 17px; font-weight: 600;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform .2s, filter .15s, background .3s, color .3s, box-shadow .3s; }
+.wiznext #wiznext:hover { filter: brightness(1.08); } .wiznext #wiznext:active { transform: scale(.97); }
+/* "Skip" and "Later": the main thing to do stands in the step itself */
+.wiznext #wiznext.quiet { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 11%, transparent); box-shadow: none; }
+@keyframes wizPop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes wizIcon { 0% { opacity: 0; transform: scale(.7); } 60% { transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+@keyframes wizDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@media (max-width: 640px) {
+  #wizard { padding: 0; }
+  .wizbox { width: 100%; height: 100dvh; border-radius: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .wizbox::before { content: none; }
+  .wiztop { height: calc(58px + max(0px, var(--sa-top))); padding-top: max(0px, var(--sa-top)); } .wizside { top: calc(10px + max(0px, var(--sa-top))); left: 12px; }
+  #wizbody, #wizbody.wide { padding: 2px 22px 14px; }
+  .wizfoot { padding: 10px 22px; }
+  .wiznext { padding-bottom: max(20px, var(--sa-bottom)); }
+  #wizbody h2 { font-size: 28px; }
+  .wizwelcome .hero { width: 116px; height: 116px; border-radius: 27px; }
+  .wizwelcome h1 { font-size: 32px; }
+}
+/* the keyboard of a phone is open: the setup fills what is left of the page (winKeys in js/dialogs.js), without dots and "Next" */
+#wizard.typing { align-items: flex-start; padding-block: var(--wt) 0; } #wizard.typing .wizbox { height: var(--wh); } #wizard.typing :is(.wizfoot, .wiznext) { display: none; }
+#wizard.typing > .wizbox > #wizbody { padding-bottom: calc(20px + var(--wk)); }
+@media (prefers-reduced-motion: reduce) { .wizbox, .wizwelcome .hero, .wizdone .check, .wizdone .check svg { animation: none; } }
+
+.pricefield { position: relative; }
+.pricefield input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 34px 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pricefield .cur { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--quiet); pointer-events: none; }
+
+/* refill (filament without its own spool): hatched */
+.slot.refill > span:not(.hatch) { position: relative; z-index: 1; }
+.slot .hatch, .swatch.refill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgba(0,0,0,.30) 0 2px, rgba(255,255,255,.35) 2px 4px, transparent 4px 10px); }
+.swatch.refill { position: relative; overflow: hidden; }
+.slot.refill::before, .slot.refill::after { z-index: 2; }
+
+/* material above the color name (desktop / unfolded Duo only) */
+.slot .mat { margin-top: auto; font-size: 9px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 700px) { .slot .mat { display: none; } }
+.wizpoints.wizrows .wizcount b { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wizpoints.wizrows .wizcount .tgl, .wizpoints.wizrows .wizcount .tgl span { font-size: inherit; }

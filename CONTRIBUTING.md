@@ -7,6 +7,34 @@ Thank you for wanting to help! Bug reports and ideas are welcome as
 Questions go to [Discussions](https://github.com/pixxelhoff/pixxelspool/discussions), security issues are
 reported privately, see [SECURITY.md](SECURITY.md). Pull requests are welcome too.
 
+## How the code is organised
+
+| Place | What is in it |
+| --- | --- |
+| `filament_tool/main.py` | starts the server, puts the API together |
+| `filament_tool/api/` | the API, one file per topic (spools, queue, orders, backups …) |
+| `filament_tool/*.py` | the work behind it: database, printers, readers, Home Assistant, statistics |
+| `filament_tool/static/js/`, `static/css/` | the interface, one file per topic (`static/film/`: the films of the setup assistant). No build step: the server puts the files together in the order of `static/bundles.json`; they share one scope |
+| `filament_tool/locales/` | translations, English is the source; check with `python3 tools/i18n.py` |
+| `firmware/` | wireless reader and PixxelScale (ESPHome) |
+| `tools/dev/mock.sh` | test server with made-up data, no printer needed |
+| `tests/` | the tests, one file per topic |
+
+New packages only if there is no way without them: they also have to be listed in Options › About (`tools/thirdparty.py`,
+`tools/licenses.py`).
+
+## Tests
+
+```
+pip install -r requirements.txt      # pyscard can be left out
+python3 tests/run.py                 # everything, about half a minute
+python3 tests/run.py queue scale     # only the tests with one of these words in their name
+```
+
+They need no printer, no network and no browser and never touch your own data. GitHub runs them for every push and pull request.
+A new test is a file `tests/test_<topic>.py`: import `helper` first (it makes a data folder of its own), call `ok(name, result)` for
+each check and `done()` at the end. If you fix a bug, add a check that fails without your change.
+
 ## License of your contribution
 
 PixxelSpool is licensed under the [GNU AGPL-3.0](LICENSE). By sending a contribution (code, translations,
@@ -39,6 +67,35 @@ Danke, dass du helfen möchtest! Fehler und Ideen kannst du gern als
 [Issue](https://github.com/pixxelhoff/pixxelspool/issues/new/choose) melden; wähle dafür die passende Vorlage.
 Fragen gehören in die [Discussions](https://github.com/pixxelhoff/pixxelspool/discussions), Sicherheitslücken
 bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md). Pull Requests sind ebenfalls willkommen.
+
+## So ist der Code aufgeteilt
+
+| Ort | Inhalt |
+| --- | --- |
+| `filament_tool/main.py` | startet den Server und setzt die API zusammen |
+| `filament_tool/api/` | die API, eine Datei je Thema (Rollen, Warteschlange, Bestellungen, Sicherungen …) |
+| `filament_tool/*.py` | die Arbeit dahinter: Datenbank, Drucker, Leser, Home Assistant, Statistik |
+| `filament_tool/static/js/`, `static/css/` | die Oberfläche, eine Datei je Thema (`static/film/`: die Filme des Einrichtungsassistenten). Kein Build-Schritt: Der Server setzt die Dateien in der Reihenfolge von `static/bundles.json` zusammen, sie teilen sich einen Namensraum |
+| `filament_tool/locales/` | Übersetzungen, Ausgangssprache ist Englisch; prüfen mit `python3 tools/i18n.py` |
+| `firmware/` | kabelloser Leser und PixxelScale (ESPHome) |
+| `tools/dev/mock.sh` | Testserver mit erfundenen Daten, ohne Drucker |
+| `tests/` | die Tests, eine Datei je Thema |
+
+Neue Pakete nur, wenn es nicht ohne geht: Sie müssen auch unter Optionen › Über stehen (`tools/thirdparty.py`,
+`tools/licenses.py`).
+
+## Tests
+
+```
+pip install -r requirements.txt      # pyscard kann fehlen
+python3 tests/run.py                 # alles, etwa eine halbe Minute
+python3 tests/run.py queue scale     # nur Tests, die eines dieser Wörter im Namen haben
+```
+
+Sie brauchen keinen Drucker, kein Netz und keinen Browser und rühren deine eigenen Daten nie an. GitHub führt sie bei jedem Push und
+Pull Request aus. Ein neuer Test ist eine Datei `tests/test_<thema>.py`: zuerst `helper` importieren (das legt einen eigenen
+Datenordner an), für jede Prüfung `ok(name, ergebnis)` aufrufen und am Ende `done()`. Wenn du einen Fehler behebst, ergänze eine
+Prüfung, die ohne deine Änderung fehlschlägt.
 
 ## Lizenz deines Beitrags
 

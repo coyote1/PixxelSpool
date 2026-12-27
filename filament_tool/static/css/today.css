@@ -1,0 +1,139 @@
+/* Phone, today, loading screen, catalog tiles */
+/* bulk inventory hint after the tour */
+.bhint { text-align: center; }
+.bhint .bhico { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; margin: 4px 0 12px; color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.bhint .bhico svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.dlg .bhint h3 { font-size: 20px; margin-bottom: 6px; }
+.dlg .bhint > p.sub { margin: 0 auto 16px; max-width: 34ch; }
+.bhsteps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; padding: 0; }
+.bhsteps li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; font-size: 13px; line-height: 1.25;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.bhsteps .bhn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; font-size: 13px; color: var(--on-fill); background: var(--accent-fill); }
+/* PixxelSpool on the phone: QR code on the left, the three steps as a list on the right */
+.dlg.phonedlg { width: min(640px, calc(100vw - 24px)); max-width: none; }
+.iphwrap { display: flex; gap: 22px; align-items: flex-start; }
+.iphqr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.iphqr svg { display: block; width: 184px; height: 184px; padding: 8px; box-sizing: border-box; border-radius: 18px; background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 8px 24px var(--lg-shade); }
+.iphqr code { max-width: 190px; font: 11.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--quiet); text-align: center; word-break: break-all; }
+.iphtext { flex: 1; min-width: 0; }
+.iphtext > .sub { margin: 0 0 10px; }
+.phonedlg .bhsteps, #wizphone .bhsteps { grid-template-columns: 1fr; gap: 6px; margin: 0 0 10px; }
+.phonedlg .bhsteps li, #wizphone .bhsteps li { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 9px 12px; text-align: left; font-size: 13.5px; }
+.phonedlg .bhsteps .bhn, #wizphone .bhn { flex: none; }
+.iphshare { width: 17px; height: 17px; vertical-align: -3px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.iphtext .sub.iphand { margin: 0; font-size: 12.5px; }
+.iphnote, .dlg .iphnote { margin: 16px 0 0; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--good) 13%, transparent); }
+.iphnote.local { background: color-mix(in srgb, var(--warn) 15%, transparent); }
+@media (max-width: 560px) { .iphwrap { flex-direction: column; align-items: center; } .iphtext { width: 100%; } }
+.bhtips { text-align: left; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.dlg .bhtips p { margin: 0; font-size: 14px; line-height: 1.4; }
+.dlg .bhtips p + p { margin-top: 6px; }
+.dlg .bhint .bhlater { font-size: 12.5px; margin: 0 0 4px; }
+/* compact tiles too narrow for the spool number: colors only (set by fitNums) */
+#cabs .slot.free::after { white-space: nowrap; letter-spacing: -.2px; }      /* never "L-2-" over "04" */
+#cabs .grid.nonum .slot .no, #cabs .grid.nonum .slot.free::after, #cabs .grid.nocode .slot.free::after { display: none; }
+/* small cabinets (up to 6 per row) look the same in compact and detail: grid / list only */
+.cabmode.nodetail [data-mode="detail"] { display: none; }
+
+/* the project search list covers other cards: solid, so nothing shines through */
+#project .projsearch #projres { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* passkeys: sign-in button and the list in Options › System › Password */
+.logincard .lgpkbtn { width: 100%; }
+.pkbox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pkbox h4 { margin: 0 0 4px; }
+.pklist { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pklist li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: var(--empty); }
+.pklist li > div { display: flex; flex-direction: column; min-width: 0; }
+.pklist li .sub { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.pklist .grow { flex: 1; }
+.pkwhy a { overflow-wrap: anywhere; }
+.auchange { margin-top: 10px; }
+.auchange > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+
+/* storage form: required field still empty (marked when "Next" is tapped) */
+.cegrid input.missing { border-color: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 18%, transparent); }
+.missinglist { margin: 0 0 8px; padding-left: 18px; font-size: 15px; line-height: 1.5; }
+
+/* beta.2: × at the end of the search field clears it and closes the search */
+#q::-webkit-search-cancel-button { display: none; }
+.search .qclear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; min-height: 0; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--quiet); display: grid; place-items: center; z-index: 3; cursor: pointer; }
+.search .qclear[hidden] { display: none; }
+.search .qclear:hover { background: color-mix(in srgb, var(--quiet) 16%, transparent); color: var(--ink); }
+.search .qclear svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.search:has(.qclear:not([hidden])) input { padding-right: 38px; }
+#results li.kbd { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+/* beta.2: "Today" bar on top of the storage */
+.today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
+.today b { font-size: 13px; font-weight: 600; color: var(--quiet); margin-right: 2px; }
+.today .tchip { min-height: 0; padding: 5px 12px; border-radius: 99px; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+@media (hover: hover) { .today .tchip:hover { border-color: var(--accent); } }
+.today .t-undo { border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
+.today .t-low { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+/* beta.2: projects */
+.pprojtag { color: var(--accent-ink); }
+/* beta.2: price history (statistics) */
+/* beta.2: drag and drop in the storage grid (computer with mouse) */
+.slot[draggable="true"] { cursor: grab; }
+.slot.dragging { opacity: .3; transition: opacity .2s ease; }
+body.dnd .slot.dropok { outline: 3px dashed var(--accent); outline-offset: -3px; }
+
+/* beta.2: no visible scrollbars anywhere (scrolling with wheel, trackpad and touch still works) */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.color .discmark { padding: 0; background: none; border-radius: 0; font-size: 12px; font-style: italic; white-space: normal; }
+/* #23 sort mode: dragging only after "Sort", changes are planned until "Apply" */
+/* outside the work surface (moving spools by hand) the sort bar is the same bar as "Select" */
+.sortbar { position: sticky; top: calc(var(--headh, 64px) + 8px); z-index: 4; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.sortbar .selacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sortbar .selacts button { font: inherit; padding: 6px 10px; }
+.sortbar .selacts button.on { background: var(--ink); color: var(--bg); border-color: transparent !important; }
+body.moving:not(.handmove) :is(#ordmenu, #selmode, .cabtools .selbtn, .cabtools .moremenu) { display: none !important; }
+.sortbar .grow { flex: 1 1 220px; }
+
+body.sorting .slot[draggable] { cursor: grab; }
+body.sorting .slot.sorted { outline: 3px solid var(--accent); outline-offset: -3px; }
+.slot.tidyto { outline: 3px dashed var(--accent); outline-offset: -3px; }
+.sortbar select.small { width: auto; }
+/* F12: amounts of a print entered by hand */
+.ueditor { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 8px; }
+.ueditor .urows { display: grid; gap: 6px; }
+.ueditor .urow { display: flex; gap: 6px; align-items: center; }
+.ueditor .urow select { flex: 1 1 auto; min-width: 0; }
+.ueditor .urow input { width: 90px; flex: none; }
+.ueditor .urow input, .bulktiers input { font: inherit; font-size: 16px; min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+.ueditor .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ueditor .row .grow { flex: 1; }
+.ueditor .row.uend { justify-content: flex-end; }
+/* F11: number of spools per item on the shopping list */
+ul.shop .qty { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+ul.shop .qty b { min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
+ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
+/* F13: refills as a second, dashed line in the price history */
+:root { --phrefill: #d9730d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --phrefill: #de8420; } }
+:root[data-theme="dark"] { --phrefill: #de8420; }
+.rfbtn { padding: 1px 8px; font-size: 12px; margin-left: 4px; color: var(--quiet); }
+.rfbtn.on { background: var(--phrefill); border-color: var(--phrefill); color: #fff; }
+
+/* catalog: minimum stock on the tiles (count / minimum, orange below it) */
+.color .minc { font-variant-numeric: tabular-nums; }
+.color .minc.low { color: var(--warn-ink); font-weight: 700; }
+.color.below { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); box-shadow: inset 3px 0 0 var(--warn); }
+.color.below.missing { --dim: 1; border-style: solid; }
+/* catalog: color card */
+.dlg.catsheet { position: relative; padding-top: 18px; }
+.catsheet .sheetx { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; z-index: 5; }
+.catsheet .cshead { display: flex; gap: 14px; align-items: center; margin: 0 44px 14px 0; }
+.catsheet .cshead .swatch.big { width: 52px; height: 52px; flex: none; }
+.catsheet .cshead b { display: block; font-size: 18px; }
+.catsheet .cshead .sub { font-size: 14px; }
+.catsheet .csnoted { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; margin-bottom: 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 14px; }
+.catsheet .csnoted .grow { flex: 1; min-width: 8em; }
+.catsheet .csnoted .qty { display: inline-flex; align-items: center; gap: 8px; }
+

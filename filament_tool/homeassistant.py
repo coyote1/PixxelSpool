@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import threading
 import time
@@ -18,20 +19,33 @@ import urllib.parse
 import urllib.request
 from typing import Callable, Optional
 
-from . import db, host
+from . import db, host, jsonfile
 
 log = logging.getLogger("homeassistant")
 CONFIG = db.DATA_DIR / "homeassistant.json"
 POLL_SECONDS = 30
 
 
+class _TokenStays(urllib.request.HTTPRedirectHandler):
+    """An answer may point to another address (http to https, a path): urllib would send the token there too, whoever it is.
+    It only goes on to the same server, and never from https to http."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            was, to = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(new.full_url)
+            if was.hostname != to.hostname or (was.scheme, to.scheme) == ("https", "http"):
+                new.remove_header("Authorization")
+        return new
+
+
+urlopen = urllib.request.build_opener(_TokenStays).open      # for every call with the token
+
+
 def load_config() -> Optional[dict]:
     if host.HAAPP:
         return {"managed": True}
-    try:
-        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    cfg = jsonfile.load(CONFIG)
     if not cfg.get("token") or not cfg.get("url"):
         return None
     return cfg
@@ -41,45 +55,49 @@ def public_config() -> dict:
     """For the UI: address and whether a token is stored – never the token itself."""
     if host.HAAPP:
         return {"url": "", "has_token": False, "managed": True}
-    try:
-        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cfg = {}
+    cfg = jsonfile.load(CONFIG)
     return {"url": cfg.get("url") or "", "has_token": bool(cfg.get("token"))}
 
 
 def test_connection(url: str, token: str) -> None:
     req = urllib.request.Request(url.rstrip("/") + "/api/", headers={"Authorization": "Bearer " + token})
     try:
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with urlopen(req, timeout=8) as r:
             if r.status != 200:
                 raise ValueError(f"Home Assistant responds with {r.status}")
     except urllib.error.HTTPError as e:
         raise ValueError("Token rejected by Home Assistant" if e.code == 401 else f"Home Assistant responds with {e.code}")
     except (urllib.error.URLError, OSError) as e:
         raise ValueError(f"Home Assistant not reachable ({getattr(e, 'reason', e)})")
+    except UnicodeError:            # http://home..local
+        raise ValueError("Please enter an address like http://192.168.1.100:8123")
 
 
 def save_config(url: Optional[str], token: Optional[str]) -> dict:
     """Check and save address/token. An empty token keeps the stored one."""
     if host.HAAPP:
         raise ValueError("Connected through Home Assistant: nothing to set up")
-    try:
-        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cfg = {}
-    new_url = (url or cfg.get("url") or "").strip()
+    cfg = jsonfile.load(CONFIG)
+    # a phone's keyboard puts a space after a dot, a long token copied from a window comes with line breaks
+    url, token = (re.sub(r"[\s\x00-\x1f]", "", x or "") for x in (url, token))
+    new_url = url or cfg.get("url") or ""
     if new_url and not re.match(r"^https?://", new_url, re.I):
         new_url = "http://" + new_url                      # "192.168.1.100:8123" without http:// is meant the same way
-    if not (token or "").strip() and cfg.get("token") and cfg.get("url") \
+    try:
+        urllib.parse.urlsplit(new_url).port
+    except ValueError:              # http://192.168.1.100:abc
+        raise ValueError("Please enter an address like http://192.168.1.100:8123")
+    if not token and cfg.get("token") and cfg.get("url") \
             and urllib.parse.urlsplit(new_url).hostname != urllib.parse.urlsplit(cfg["url"]).hostname:
         # the stored token only goes to the server it was entered for (it controls the whole home)
         raise ValueError("Please enter the token again for the new address")
-    new_token = (token or "").strip() or cfg.get("token") or ""
+    new_token = token or cfg.get("token") or ""
     if not re.match(r"^https?://[^\s/]+", new_url):
         raise ValueError("Please enter an address like http://192.168.1.100:8123")
     if not new_token:
         raise ValueError("Please enter a token")
+    if not new_token.isascii():
+        raise ValueError("Token rejected by Home Assistant")
     try:
         test_connection(new_url, new_token)
     except Exception:
@@ -97,10 +115,7 @@ def save_config(url: Optional[str], token: Optional[str]) -> dict:
         bak.write_bytes(CONFIG.read_bytes())
         bak.chmod(0o600)
     cfg.update(url=new_url.rstrip("/"), token=new_token)
-    tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-    tmp.chmod(0o600)
-    tmp.replace(CONFIG)
+    jsonfile.save(CONFIG, cfg, indent=2)
     return public_config()
 
 
@@ -125,7 +140,7 @@ def region() -> dict:
             c = supervisor.core_get("/api/config")
         else:
             req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/config", headers={"Authorization": "Bearer " + cfg["token"]})
-            with urllib.request.urlopen(req, timeout=6) as r:
+            with urlopen(req, timeout=6) as r:
                 c = json.load(r)
         if not isinstance(c, dict):
             return {}
@@ -145,7 +160,7 @@ def fetch_states(cfg: dict) -> list:
         return states
     req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/states",
                                  headers={"Authorization": "Bearer " + cfg["token"]})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    with urlopen(req, timeout=10) as r:
         return json.load(r)
 
 
@@ -160,7 +175,7 @@ def read_energy(entity: str, timeout: float = 5) -> Optional[float]:
             from . import supervisor
             return energy.kwh(supervisor.core_get("/api/states/" + entity, timeout))
         req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/states/" + entity, headers={"Authorization": "Bearer " + cfg["token"]})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urlopen(req, timeout=timeout) as r:
             return energy.kwh(json.load(r))
     except Exception as e:      # the reading of the last poll is used instead
         log.debug("Meter %s: %s", entity, e)
@@ -189,7 +204,7 @@ def settled(spool_id: int, old, new):
 def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     """Mark spools found in this printer's AMS as in use, and spools that left it as 'to be put back' (removed).
     label: printer name for the history ("H2C · AMS 1 Slot 3"), empty with a single printer."""
-    from .logic import _no_tag_tray
+    from . import actions, amsmatch, logic
     seen, changed, removed = set(), [], []
     for t in trays:
         if not t["tray_uuid"]:
@@ -204,8 +219,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             # spool that was out of the AMS and comes back with filament on it was marked by mistake
             if sp["empty_ams"] or (remain or 0) <= EMPTY_BACK_PCT:
                 continue
-            from .logic import _unempty, get_spool
-            _unempty(conn, get_spool(conn, sp["id"]))
+            actions.unempty(conn, logic.get_spool(conn, sp["id"]))
             conn.execute("UPDATE spools SET weighed = 0 WHERE id = ?", (sp["id"],))     # what it weighed before is over
             sp = {**sp, "weighed": 0}
         seen.add(sp["id"])
@@ -232,7 +246,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             "updated_at = datetime('now','localtime') WHERE id = ?",
             (t["name"], printer_id, remain, measures, sp["id"]))
         if not sp["ams_slot"]:
-            from .logic import ams_free_slot
+            from .shelves import ams_free_slot
             conn.execute("UPDATE spools SET dryer_until = NULL WHERE id = ?", (sp["id"],))    # no longer in the dryer
             ams_free_slot(conn, sp["id"])
     tags = {t["tray_uuid"] for t in trays if t["tray_uuid"]}
@@ -240,7 +254,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     for sp in conn.execute("SELECT id, tray_uid, empty_ams FROM spools WHERE status = 'empty' AND empty_ams IS NOT NULL "
                            "AND (printer_id = ? OR printer_id IS NULL)", (printer_id,)).fetchall():
         t = slots.get(sp["empty_ams"]) or {}
-        if sp["tray_uid"] not in tags and not (_no_tag_tray(t) and (not sp["tray_uid"] or sp["tray_uid"].startswith("NFC-"))):
+        if sp["tray_uid"] not in tags and not (amsmatch.no_tag_tray(t) and actions.by_hand(sp["tray_uid"], sp["empty_ams"])):
             conn.execute("UPDATE spools SET empty_ams = NULL WHERE id = ?", (sp["id"],))      # the bare spool was taken out
     # spools assigned by hand (no Bambu tag): they stay while their slot holds a spool without a tag
     by_name = {t["name"]: t for t in trays}
@@ -251,17 +265,20 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             continue
         t = by_name.get(sp["ams_slot"]) or {}
         if t.get("tray_uuid"):
+            if amsmatch.proven(conn, sp["id"]):
+                continue        # it was right and has been taken out since: to be put back, like any other (below)
             # refilled during a print and guessed: the AMS has now read the chip of another spool. The guessed one
             # goes back to where it was (no "put back" reminder), the read one counts
-            from .logic import unbind_back
-            unbind_back(conn, sp["id"])
+            from .amsmatch import unbind_back
+            real = conn.execute("SELECT id FROM spools WHERE tray_uid = ? AND status != 'empty' AND id != ?", (t["tray_uuid"], sp["id"])).fetchone()
+            unbind_back(conn, sp["id"], real and real["id"], wrong=True)
             conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'from_ams', 'corrected: the AMS read another spool')", (sp["id"],))
             # DRU-3: an automatic assignment taken back: its "assigned to" note in the bell goes, too
             conn.execute("UPDATE spools SET ams_auto = 0 WHERE id = ?", (sp["id"],))
             conn.execute("DELETE FROM notices WHERE kind = 'newspool' AND key LIKE ? AND read = 0", (f"autoassign:{sp['id']}:%",))
             changed.append(sp["id"])
             continue
-        if t and _no_tag_tray(t) and sp["status"] != "empty":
+        if t and amsmatch.no_tag_tray(t) and sp["status"] != "empty":
             seen.add(sp["id"])
     for sp in conn.execute("SELECT id FROM spools WHERE ams_slot IS NOT NULL AND (printer_id = ? OR printer_id IS NULL)",
                            (printer_id,)).fetchall():
@@ -269,13 +286,14 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             changed.append(sp["id"])
             removed.append(sp["id"])
             _zero.pop(sp["id"], None)         # back in later, the waiting time for a 0 % starts anew
-            from .logic import taken_out
+            from .amsmatch import taken_out
             taken_out(conn, sp["id"])
     return {"matched": len(seen), "changed": changed, "removed": removed}
 
 
 CLIMATE_EVERY = 600   # seconds between two stored climate readings
 CLIMATE_KEEP_DAYS = 180
+AWAY_S = 600          # Home Assistant does not answer: its last values count this long (a restart), then there are none
 
 
 # #175: room air (CO₂, fine dust, air quality as number or as text such as "Schlecht")
@@ -304,7 +322,7 @@ def sensors(states: list) -> list:
         kind = _kind(st) if st["entity_id"].startswith("sensor.") else None
         if not kind:
             continue
-        out.append({"entity": st["entity_id"], "name": a.get("friendly_name") or st["entity_id"], "kind": kind,
+        out.append({"entity": st["entity_id"], "name": str(a.get("friendly_name") or st["entity_id"]), "kind": kind,
                     "state": st.get("state"), "unit": a.get("unit_of_measurement") or ""})
     return sorted(out, key=lambda x: (x["kind"], x["name"].lower()))
 
@@ -316,7 +334,7 @@ def switches(states: list) -> list:
         if not st["entity_id"].startswith("switch."):
             continue
         a = st.get("attributes") or {}
-        out.append({"entity": st["entity_id"], "name": a.get("friendly_name") or st["entity_id"], "state": st.get("state"),
+        out.append({"entity": st["entity_id"], "name": str(a.get("friendly_name") or st["entity_id"]), "state": st.get("state"),
                     "outlet": a.get("device_class") == "outlet"})
     return sorted(out, key=lambda x: (not x["outlet"], x["name"].lower()))
 
@@ -327,7 +345,7 @@ def plugs(states_by_id: dict, picked: dict) -> dict:
     for pid, ent in (picked or {}).items():
         st = states_by_id.get(ent or "")
         if ent and str(ent).startswith("switch."):
-            out[pid] = {"entity": ent, "name": ((st or {}).get("attributes") or {}).get("friendly_name") or ent,
+            out[pid] = {"entity": ent, "name": str(((st or {}).get("attributes") or {}).get("friendly_name") or ent),
                         "state": (st or {}).get("state") or "unavailable"}
     return out
 
@@ -352,7 +370,7 @@ def switch(entity: str, on: bool) -> None:
     req = urllib.request.Request(cfg["url"].rstrip("/") + path, data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + cfg["token"], "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urlopen(req, timeout=10) as r:
             if r.status != 200:
                 raise ValueError(f"Home Assistant responds with {r.status}")
     except urllib.error.HTTPError as e:
@@ -388,7 +406,7 @@ def _num(states_by_id: dict, entity: str, kind: str) -> Optional[float]:
     st = _pick(states_by_id, entity, kind)
     try:
         v = float(st["state"]) if st else None
-        if v is None:
+        if v is None or not math.isfinite(v):
             return None
     except (KeyError, TypeError, ValueError):
         return None
@@ -410,6 +428,7 @@ class HAThread(threading.Thread):
                       "switches": [], "plugs": {}}
         self._wake = threading.Event()
         self._saved = 0.0
+        self._heard = time.monotonic()
 
     def reload(self) -> None:
         self._wake.set()
@@ -435,10 +454,11 @@ class HAThread(threading.Thread):
                         if t is not None or h is not None:
                             climate[key] = {"temp": t, "hum": h, "max_hum": c.get("max_hum", 50)}
                     sens = sensors(states)
+                    self._heard = time.monotonic()
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
                                       plugs=plugs(by_id, st.get("plugs") or {}), meters=energy.meters(states),
-                                      energy={k: energy.kwh(by_id.get(v)) for k, v in (st.get("meters") or {}).items()})
+                                      energy={k: energy.kwh(by_id.get(v)) for k, v in {**(st.get("meters") or {}), **(st.get("ams_meters") or {})}.items()})
                     seen = (len(sens), repr(climate))     # #184: only when something changed, not every 30 s
                     if seen != getattr(self, "_logged", None):
                         self._logged = seen
@@ -453,6 +473,8 @@ class HAThread(threading.Thread):
                 except Exception as e:  # network, token, ...
                     log.warning("Home Assistant: %s", e)
                     self.state.update(status="error", detail=str(e)[:200], energy={})
+                    if time.monotonic() - self._heard > max(AWAY_S, 2 * st["ha_poll_seconds"]):     # else warned of last week's humidity every day
+                        self.state.update(climate={}, room={}, plugs=plugs({}, st.get("plugs") or {}))
             self.state["polled"] = time.time()
             if (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room"), self.state.get("plugs")], sort_keys=True)) != before:
                 self.on_change({"changed": []})

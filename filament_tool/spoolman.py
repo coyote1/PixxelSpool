@@ -12,6 +12,7 @@ again skips it. Nothing is ever written to Spoolman.
 from __future__ import annotations
 
 import csv
+import http.client
 import io
 import json
 import math
@@ -23,11 +24,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 from typing import Optional
 
-from . import db
+from . import db, settings
 from .brands import DEFAULT_NET_G, MATERIALS
-from .logic import InventoryError, _hex_dist, default_overflow, get_spool, log, propose_slot, reserve_slot
+from .amsmatch import _hex_dist
+from .logic import InventoryError, get_spool, log
+from .reserves import default_overflow, reserve_slot
+from .shelves import propose_slot
 
 DEFAULT_PORT = 7912
 TIMEOUT = 10
@@ -44,18 +49,22 @@ _lock = threading.Lock()
 
 def normalize_url(url: str) -> list:
     """Addresses to try for what the user typed ("192.168.1.20", "spoolman.local:7912/", a pasted API link …)."""
-    u = (url or "").strip()
+    u = re.sub(r"[\s\x00-\x1f]", "", url or "")       # also inside: a phone's keyboard puts a space after a dot
     if not u:
         raise InventoryError("Please enter the Spoolman address")
     if not re.match(r"^https?://", u, re.I):
         u = "http://" + u
-    p = urllib.parse.urlsplit(u)
+    try:
+        p = urllib.parse.urlsplit(u)
+        port = p.port
+    except ValueError:              # http://192.168.1.20:abc
+        raise InventoryError("Invalid address")
     if not p.hostname:
         raise InventoryError("Invalid address")
     path = re.sub(r"/api/v1.*$", "", p.path).rstrip("/")
     base = f"{p.scheme.lower()}://{p.netloc}{path}"
     out = [base]
-    if p.port is None:              # Spoolman's own port when none was given
+    if port is None:                # Spoolman's own port when none was given
         out.append(f"{p.scheme.lower()}://{p.hostname}:{DEFAULT_PORT}{path}")
     return out
 
@@ -77,6 +86,9 @@ def fetch(url: str) -> tuple:
             data = _get(base + "/api/v1/spool?allow_archived=true")
         except (urllib.error.URLError, OSError, ValueError) as e:
             last = e
+            continue
+        except (http.client.HTTPException, RecursionError):     # another service on that port, or an answer nested without end
+            last = ValueError()
             continue
         if not isinstance(data, list):
             last = ValueError()
@@ -171,7 +183,16 @@ def _hex(v) -> Optional[str]:
     return "#" + s[:6].lower() if re.fullmatch(r"[0-9a-fA-F]{6}([0-9a-fA-F]{2})?", s) else None
 
 
+def _price(v: Optional[float]) -> Optional[float]:
+    return round(v, 2) if v is not None and 0 <= v <= settings.most(10000) else None
+
+
 def _date(v) -> Optional[str]:
+    if re.search(r"T.*(Z|[+-]\d{2}:?\d{2})$", _txt(v)):       # Spoolman's times are UTC: the day it was here
+        try:
+            return datetime.fromisoformat(_txt(v).replace("Z", "+00:00")).astimezone().date().isoformat()
+        except (ValueError, OverflowError, OSError):
+            pass
     m = re.match(r"(\d{4}-\d{2}-\d{2})", _txt(v))
     return m.group(1) if m else None
 
@@ -184,7 +205,7 @@ def _extra(v) -> dict:
         if isinstance(raw, str):
             try:
                 val = json.loads(raw)
-            except ValueError:
+            except (ValueError, RecursionError):
                 val = raw
         if val in (None, "", [], {}):
             continue
@@ -222,7 +243,7 @@ def normalize(raw: dict) -> Optional[dict]:
         remain = max(0.0, initial - used)
     pct = None
     if remain is not None and initial:
-        pct = max(0, min(100, round(remain * 100 / initial)))
+        pct = max(0, min(100, round(remain * 100 / initial, 3)))      # not in whole percent: that is up to 5 g of a spool, and 4 g were an empty one
     multi = [h for h in (_hex(x) for x in str(fil.get("multi_color_hexes") or "").split(",")) if h]
     return {
         "sid": sid,
@@ -389,6 +410,7 @@ def preview(conn: sqlite3.Connection, token: str) -> dict:
     for it in got["items"]:
         row = {k: it[k] for k in ("sid", "vendor", "name", "material", "hex", "colors", "remain_g", "remain_pct",
                                   "initial_g", "price", "location", "archived", "comment", "lot")}
+        row["remain_pct"] = int(it["remain_pct"]) if it["remain_pct"] is not None else None
         row["tag"] = bool(it["tags"] or _bambu_uuid(it))
         dup = refs.get(REF.format(it["sid"])) or next((tags[t] for t in it["tags"] + [_bambu_uuid(it) or ""] if t in tags), None)
         row["exists"] = dup
@@ -423,7 +445,7 @@ def _ensure_custom(conn: sqlite3.Connection, tgt: dict, it: dict) -> int:
         net = it["net_g"] if it["net_g"] and 100 <= it["net_g"] <= 10000 else None
         spool_g = round(it["spool_g"]) if it["spool_g"] is not None and 0 <= it["spool_g"] <= 1500 else None
         cur = conn.execute("INSERT INTO lines (brand, name, spool_g, net_g, price, zone) VALUES (?, ?, ?, ?, ?, ?)",
-                           (tgt["brand"], tgt["line"], spool_g, net, it["fil_price"], db.DEFAULT_ZONE))
+                           (tgt["brand"], tgt["line"], spool_g, net, _price(it["fil_price"]), db.DEFAULT_ZONE))
         lid = cur.lastrowid
     colors = json.dumps(it["colors"]) if len(it["colors"]) > 1 else None
     cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, hex, sku, colors, kind, in_catalog) "
@@ -435,9 +457,9 @@ def _ensure_custom(conn: sqlite3.Connection, tgt: dict, it: dict) -> int:
 
 def _place(conn: sqlite3.Connection, product_id: int, where: str) -> tuple:
     """(slot_id, in_cabinet) like "Add spool manually"; falls back to the other choice, then any reserve."""
-    from .logic import _line_of
-    home = db.home_cabinet(_line_of(conn, product_id))
-    tries = [lambda: (reserve_slot(conn, home, _line_of(conn, product_id)), 0), lambda: propose_slot(conn, product_id)]
+    from . import shelves
+    home = db.home_cabinet(shelves.line_of(conn, product_id))
+    tries = [lambda: (reserve_slot(conn, home, shelves.line_of(conn, product_id)), 0), lambda: propose_slot(conn, product_id)]
     if where != "reserve":
         tries.reverse()
     tries.append(lambda: (default_overflow(conn), 0))
@@ -495,6 +517,7 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
         elif not bambu and it["tags"] and it["tags"][0] not in tags:
             tag_uid = it["tags"][0]
             tray_uid = "NFC-" + tag_uid
+            conn.execute("DELETE FROM stickers WHERE uid = ?", (tag_uid,))      # its link opens what it was on before
         empty = it["archived"]
         slot, in_cab = (None, 0) if empty else _place(conn, pid, where)
         if not empty and slot is None:
@@ -508,7 +531,7 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
             "remain_pct, received_at, opened_at, import_ref, not_ordered, created_at) "      # older stock, not a delivery
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, COALESCE(?, datetime('now', 'localtime')))",
             (pid, tray_uid, tag_uid, weight, "empty" if empty else "stored", slot, in_cab, _note(it, labels),
-             round(it["price"], 2) if it["price"] is not None and 0 <= it["price"] < 10000 else None,
+             _price(it["price"]),
              pct, it["registered"], opened, REF.format(it["sid"]),
              f"{it['registered']} 12:00:00" if it["registered"] else None))
         sp_id = cur.lastrowid

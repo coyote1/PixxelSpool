@@ -4,11 +4,13 @@
 
 ## Supported versions
 
-Only the newest release (alpha or beta) gets security fixes. Please update before reporting.
+Only the newest release gets security fixes. Please update before reporting.
 
 Security fixes are released as versions with a "Security" part in the changelog. On the Raspberry Pi they are
-installed automatically (Options › About › Updates, on by default); the Windows and Mac app show a notification.
+installed automatically (Options › About › Update settings, on by default); the Windows and Mac app show a notification.
 Security updates of the Python packages (found by Dependabot) are tested, released and rolled out the same way.
+Less urgent fixes that come with a larger version stand under "Fixed"; that version is offered as usual and does not
+install itself.
 
 ## Reporting a vulnerability
 
@@ -18,8 +20,8 @@ Use GitHub's private reporting instead:
 [Report a vulnerability](https://github.com/pixxelhoff/pixxelspool/security/advisories/new)
 (tab "Security" › "Report a vulnerability"). Only you and the maintainer can see the report.
 
-Please describe the problem, the affected version and platform (Raspberry Pi, Windows app, Mac app) and how to
-reproduce it. Do not include your own tokens, passwords, access codes or IP addresses.
+Please describe the problem, the affected version and platform (Home Assistant, Docker, Raspberry Pi, Windows app,
+Mac app) and how to reproduce it. Do not include your own tokens, passwords, access codes or IP addresses.
 
 PixxelSpool is a hobby project, so answers may take a few days. Once a fix is released, the report can be
 published with credit to you, if you like.
@@ -30,12 +32,14 @@ published with credit to you, if you like.
 
 ## Unterstützte Versionen
 
-Sicherheitskorrekturen gibt es nur für die neueste Version (Alpha oder Beta). Bitte vor einer Meldung aktualisieren.
+Sicherheitskorrekturen gibt es nur für die neueste Version. Bitte vor einer Meldung aktualisieren.
 
 Sicherheitskorrekturen erscheinen als Versionen mit einem Abschnitt „Security“ im Changelog. Auf dem Raspberry Pi
-werden sie automatisch installiert (Optionen › Über PixxelSpool › Updates, ab Werk an); die Windows- und Mac-App
+werden sie automatisch installiert (Optionen › Über › Update-Einstellungen, ab Werk an); die Windows- und Mac-App
 zeigen eine Benachrichtigung. Sicherheitsupdates der Python-Pakete (von Dependabot gefunden) werden genauso
 getestet, veröffentlicht und verteilt.
+Weniger dringende Korrekturen in einer größeren Version stehen unter „Behoben“. So eine Version wird wie üblich angeboten
+und installiert sich nicht von selbst.
 
 ## Sicherheitslücke melden
 
@@ -45,8 +49,8 @@ Nutze stattdessen die vertrauliche Meldung von GitHub:
 [Report a vulnerability](https://github.com/pixxelhoff/pixxelspool/security/advisories/new)
 (Reiter „Security“ › „Report a vulnerability“). Die Meldung sehen nur du und der Betreuer des Projekts.
 
-Beschreib bitte das Problem, die betroffene Version und Plattform (Raspberry Pi, Windows-App, Mac-App) und wie man
-es nachstellen kann. Gib keine eigenen Tokens, Passwörter, Zugangscodes oder IP-Adressen an.
+Beschreib bitte das Problem, die betroffene Version und Plattform (Home Assistant, Docker, Raspberry Pi, Windows-App,
+Mac-App) und wie man es nachstellen kann. Gib keine eigenen Tokens, Passwörter, Zugangscodes oder IP-Adressen an.
 
 PixxelSpool ist ein Hobbyprojekt, eine Antwort kann daher ein paar Tage dauern. Sobald eine Korrektur erschienen
 ist, kann die Meldung veröffentlicht werden, auf Wunsch mit deinem Namen.

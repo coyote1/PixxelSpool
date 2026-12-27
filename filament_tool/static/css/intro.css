@@ -1,0 +1,52 @@
+/* The films of the setup assistant (static/film) */
+.ps-intro { display: grid; gap: 12px; justify-items: center; }
+.pi-stage { position: relative; isolation: isolate; overflow: hidden; container-type: inline-size; width: 100%; border-radius: 22px; cursor: pointer; border: 1px solid var(--lg-edge); box-shadow: 0 14px 38px var(--lg-shade); }
+.pi-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 var(--lg-hi); }
+.pi-cap { min-height: 2.8em; margin: 0; width: 100%; max-width: 34em; text-align: center; font-size: 17px; line-height: 1.4; letter-spacing: -.15px; color: var(--quiet); text-wrap: balance; transition: opacity .25s, transform .25s; }
+.pi-cap b { color: var(--ink); font-weight: 650; }
+.pi-cap.out { opacity: 0; transform: translateY(5px); }
+/* one bar per scene, as long as the scene takes; tap to jump there */
+.pi-bars { display: flex; gap: 4px; width: min(100%, 340px); }
+.pi-bars button { all: unset; flex: 1 1 0; min-width: 0; cursor: pointer; padding-block: 9px; }
+.pi-bars i { display: block; height: 4px; border-radius: 3px; background: var(--lg-track); overflow: hidden; transition: transform .2s; }
+.pi-bars b { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); }
+.pi-bars button:hover i { transform: scaleY(1.6); }
+.pi-bars button:focus-visible i { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* the controls: one glass capsule like the tab bar */
+.pi-ctl { display: flex; justify-content: center; align-items: center; gap: 2px; width: fit-content; margin: 0 auto; padding: 4px;
+  border-radius: 99px; background: var(--lg-fill); border: 1px solid var(--lg-edge);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 8px 24px var(--lg-shade); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.pi-ctl button { width: 38px; height: 38px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); box-shadow: none;
+  display: grid; place-items: center; cursor: pointer; transition: background .2s, transform .15s; }
+.pi-ctl button:hover { background: var(--lg-track); }
+.pi-ctl button:active { transform: scale(.92); }
+.pi-ctl button.big { width: 44px; height: 44px; margin: 0 4px; color: var(--on-fill); background: linear-gradient(180deg, color-mix(in srgb, var(--accent-fill) 88%, #fff), var(--accent-fill));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 6px 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pi-ctl button.big:hover { filter: brightness(1.08); }
+.pi-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pi-ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pi-ctl .ico-play { display: none; fill: currentColor; stroke: none; }
+.pi-ctl .paused .ico-play { display: inline; } .pi-ctl .paused .ico-pause { display: none; }
+.pi-ctl .ico-again { display: none; } .pi-ctl .ended .ico-again { display: inline; } .pi-ctl .ended .ico-play, .pi-ctl .ended .ico-pause { display: none; }
+/* the end card: a check over the last picture */
+.pi-end { position: absolute; inset: 0; z-index: 1; cursor: default; display: grid; place-content: center; justify-items: center; gap: 10px; border-radius: inherit;
+  background: color-mix(in srgb, var(--card) 45%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+.pi-end[hidden] { display: none; }
+.pi-end b { font-size: 22px; font-weight: 700; letter-spacing: -.3px; color: var(--ink); }
+.pi-check { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--good) 80%, #fff), var(--good)); box-shadow: 0 8px 26px color-mix(in srgb, var(--good) 45%, transparent); }
+.pi-check svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 20; stroke-dashoffset: 0; }
+.pi-end.on { animation: piEndIn .45s ease both; } .pi-end.on .pi-check { animation: piPop .5s .1s cubic-bezier(.3,1.5,.5,1) both; }
+.pi-end.on .pi-check svg { animation: piDraw .4s .35s ease both; } .pi-end.on b { animation: piEndIn .4s .3s ease both; }
+@keyframes piEndIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes piPop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes piDraw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+/* the wizard's "Next" lights up when the tour is over */
+.wiznext #wiznext.glow { animation: wizGlow 1.1s ease-in-out 2; }
+@keyframes wizGlow { 50% { transform: scale(1.05); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent), 0 8px 30px color-mix(in srgb, var(--accent) 60%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .pi-end.on, .pi-end.on *, .wiznext #wiznext.glow { animation: none; } }
+:root.calm .pi-end.on, :root.calm .pi-end.on *, :root.calm .wiznext #wiznext.glow { animation: none; }
+#wizintro { min-height: 100%; align-content: center; }   /* tall phone screens: the film sits in the middle, not at the top */
+.filmdlg .pi-stage { max-width: min(100%, calc((100dvh - 330px) * 1.538)); }   /* the storage film: the controls stay in view */
+@media (prefers-reduced-motion: reduce) { .pi-cap { transition: none; } }

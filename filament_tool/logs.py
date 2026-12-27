@@ -25,7 +25,8 @@ FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 MASK = "•••"
 
 # config file -> keys whose values are secret
-SECRET_FILES = {"bambu.json": ("code", "access_code"), "homeassistant.json": ("token",), "offsite.json": ("password", "enc_password")}
+SECRET_FILES = {"bambu.json": ("code", "access_code"), "homeassistant.json": ("token",), "offsite.json": ("password", "enc_password"),
+                "wireless_readers.json": ("ng_pass",)}
 PATTERNS = [
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]+"), r"\1" + MASK),
     (re.compile(r"(?i)((?:access_?code|password|passwd|token|secret|auth|p256dh|key)[\"']?\s*[:=]\s*[\"']?)[^\s\"',;&}]+"), r"\1" + MASK),
@@ -50,7 +51,7 @@ def _load_secrets() -> list[str]:
             cfg = json.loads((db.DATA_DIR / name).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        for c in cfg.get("printers") or [cfg] if isinstance(cfg, dict) else []:   # bambu.json holds a list of printers
+        for c in cfg.get("printers") or cfg.get("readers") or [cfg] if isinstance(cfg, dict) else []:   # bambu.json holds a list of printers
             found += [str(c[k]) for k in keys if len(str(c.get(k) or "")) >= 4]
             serial = str(c.get("serial") or "")
             if len(serial) > 6:
@@ -115,11 +116,21 @@ class _NoHealthcheck(logging.Filter):
         return True
 
 
+class _Closing(logging.Filter):
+    """Open pages keep a connection that a stop has to cut (run.py: timeout_graceful_shutdown). That is no error."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if "timeout graceful shutdown exceeded" in str(record.msg):
+            record.levelno, record.levelname = logging.INFO, "INFO"
+        return True
+
+
 def setup() -> None:
     """Attach the ring buffer and the rotating file to the root logger (and to uvicorn's loggers)."""
     access = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, _NoHealthcheck) for f in access.filters):
         access.addFilter(_NoHealthcheck())
+        logging.getLogger("uvicorn.error").addFilter(_Closing())
     root = logging.getLogger()
     if any(isinstance(h, _Ring) for h in root.handlers):
         return
@@ -137,12 +148,13 @@ def setup() -> None:
         logging.getLogger("logs").warning("Log file not available: %s", e)
     for h in handlers:
         root.addHandler(h)
-    # uvicorn's own loggers do not propagate; access logs are too noisy for the viewer
-    for name in ("uvicorn", "uvicorn.error"):
-        lg = logging.getLogger(name)
-        for h in handlers:
-            lg.addHandler(h)
-        lg.propagate = False
+    logging.getLogger("fido2").setLevel(logging.WARNING)      # writes every passkey sign-in with the key's number otherwise
+    # uvicorn's own logger does not propagate; access logs are too noisy for the viewer. uvicorn.error passes its lines on to
+    # it: so the console, too, says why PixxelSpool does not start
+    lg = logging.getLogger("uvicorn")
+    for h in handlers:
+        lg.addHandler(h)
+    lg.propagate = False
 
 
 # loggers of PixxelSpool itself; "detailed" switches only these to DEBUG (libraries stay quiet)

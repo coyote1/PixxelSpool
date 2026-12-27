@@ -4,7 +4,7 @@
 # Build and flash:   esphome run pixxelspool-reader.yaml
 # Browser install:   see README.md (ESP Web Tools, Wi-Fi is set over the cable with Improv).
 # Pairing:           open the reader's page (http://<reader-ip>/), enter the PixxelSpool address and the
-#                    6-digit code from PixxelSpool (Options > NFC reader > Pair a device).
+#                    6-digit code from PixxelSpool (Options > Devices and connections > NFC reader > Pair a device).
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw","dev"}           -> {"token","name"}   ("dev": its name in the network)
@@ -17,7 +17,7 @@
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.5-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.7-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_OFF  # "Battery fitted" on the reader's page (on: a handheld reader); kept over updates
@@ -49,7 +49,9 @@ esphome:
           id(show_state).execute("");
       - if:
           condition:
-            lambda: 'return esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;'
+            lambda: |-
+              uint32_t c = esp_sleep_get_wakeup_causes();     // woken from sleep: something besides "undefined"
+              return c != 0 && c != BIT(ESP_SLEEP_WAKEUP_UNDEFINED);
           then:
             - rtttl.play: "click:d=32,o=7,b=200:c"
           else:
@@ -109,6 +111,9 @@ globals:
     type: std::string
   - id: scan_uid         # its chip, and millis() of that scan
     type: std::string
+  - id: link_until       # until then a sticker may get its link any moment (millis(), 0: none expected): asked for every 3 s
+    type: uint32_t
+    initial_value: "0"
   - id: scan_at
     type: uint32_t
     initial_value: "0"
@@ -133,7 +138,7 @@ globals:
     initial_value: "0"
   - id: auth_header      # storage for the header value (the request keeps a pointer to it)
     type: std::string
-  - id: sleep_min        # 0 = never sleep (set per reader in PixxelSpool: Options › NFC reader)
+  - id: sleep_min        # 0 = never sleep (set per reader in PixxelSpool: Options › Devices and connections › NFC reader)
     type: int
     restore_value: true
     initial_value: "${sleep_default}"
@@ -216,7 +221,7 @@ text:
           id: show_state
           why: ""
 
-# #105: the sleep time can be set here and in PixxelSpool (Options > NFC reader); the newer change wins
+# #105: the sleep time can be set here and in PixxelSpool (Options > Devices and connections > NFC reader); the newer change wins
 select:
   - platform: template
     id: sleep_select
@@ -289,11 +294,20 @@ bambu_pn532:
                     std::string result = "error";
                     if (response->status_code != 200) id(last_scan_body) = "";
                     if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
+                    std::string link;
                     if (response->status_code == 200) {
                       json::parse_json(body, [&](JsonObject root) -> bool {
                         result = root["result"] | "error";
+                        link = root["write"] | "";
+                        id(link_until) = (root["soon"] | false) ? (millis() + 90000) | 1 : 0;
+                        // a sticker on a color sample: nothing a scale has to remember
+                        if (std::string(root["kind"] | "") == "sample") id(last_scan_body) = "";
                         return true;
                       });
+                    }
+                    if (!link.empty()) {        // the beep comes when it is on the sticker
+                      id(reader).write_tag(id(scan_uid), link);
+                      return;
                     }
                     if (result == "ok") id(buzzer).play("ok:d=16,o=6,b=200:c7");
                     else if (result == "attention") id(buzzer).play("attn:d=16,o=6,b=200:c7,p,c7");
@@ -301,6 +315,24 @@ bambu_pn532:
               on_error:
                 - lambda: id(last_scan_body) = "";
                 - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+  # a link was written onto a sticker (or not): PixxelSpool shows it
+  on_written:
+    - lambda: |-
+        id(last_activity) = millis();
+        bool open = result == "gone" || result == "away" || result == "lost";      // it goes on waiting for the sticker
+        if (!open && result != "moved") id(link_until) = 0;
+        if (result == "ok") id(buzzer).play("ok:d=16,o=6,b=200:c7,e7");
+        else if (!open) id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+    - if:
+        condition:
+          lambda: return !id(token).state.empty() && network::is_connected();
+        then:
+          - http_request.post:
+              url: !lambda return id(server).state + "/api/wreader/scan";
+              request_headers:
+                Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+                Content-Type: application/json
+              body: !lambda 'return "{\"uid\":\"" + uid + "\",\"written\":\"" + result + "\"}";'
   on_read_error:
     - lambda: 'if (!id(quiet_errors)) id(buzzer).play("err:d=8,o=4,b=160:c,p,c");'
   # wiring test: a low note for every dropout, a high one when the contact is back
@@ -485,6 +517,14 @@ interval:
   - interval: 30s
     then:
       - script.execute: say_hello
+  - interval: 3s         # somebody is choosing the spool for the sticker that was just read: its link comes with the answer
+    then:
+      - if:
+          condition:
+            lambda: 'return id(link_until) != 0 && !id(updating) && !id(going_to_sleep);'
+          then:
+            - lambda: 'if ((int32_t) (id(link_until) - millis()) < 0) id(link_until) = 0;'
+            - script.execute: say_hello
   - interval: 10s
     then:
       - if:
@@ -568,6 +608,8 @@ script:
                           int m = root["sleep_min"] | -1;
                           if (m >= 0 && m <= 240) { id(sleep_min) = m; id(show_sleep).execute(m); }
                           std::string up = root["update"] | "";
+                          std::string link = root["write"] | "";       // for the sticker that lies here
+                          if (!link.empty()) id(reader).write_tag(root["write_uid"] | "", link);
                           if (!up.empty() && !id(updating) && !id(going_to_sleep)) id(fw_update).execute(up);
                           return true;
                         });

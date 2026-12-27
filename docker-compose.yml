@@ -2,7 +2,7 @@
 # Then open http://<address of this computer>:8000
 services:
   pixxelspool:
-    image: ghcr.io/pixxelhoff/pixxelspool:beta   # ":latest" from the first final release on
+    image: ghcr.io/pixxelhoff/pixxelspool:latest   # ":beta" to also get beta versions
     container_name: pixxelspool
     restart: unless-stopped        # also needed for "Restart" in Options › System
     # Host network: the printer is found in the home network and the phone reaches PixxelSpool directly.
@@ -11,7 +11,7 @@ services:
     # ports:
     #   - "8000:8000"
     environment:
-      - TZ=Europe/Berlin
+      - TZ=Europe/Berlin           # your time zone, e.g. America/New_York: times, quiet hours and planned prints go by it
       # - PIXXELSPOOL_PORT=8000
       # - PIXXELSPOOL_HOSTS=spool.example.com   # own host names, accepted without an app password
     volumes:
