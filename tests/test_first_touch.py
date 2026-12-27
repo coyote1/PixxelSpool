@@ -37,7 +37,7 @@ var rest = async () => { for (let i = 0; i < 30; i++) await null; }, answer = as
 """
 code, node = CODE % part, shutil.which("node")
 if node:
-    run, text = [node], "const later = setTimeout; {" + code + "\nlater(() => console.log(JSON.stringify(out)), 50); }"
+    run, text = [node], "const later = globalThis.setTimeout; {" + code + "\nlater(() => console.log(JSON.stringify(out)), 50); }"
 elif sys.platform == "darwin":
     run = ["/usr/bin/osascript", "-l", "JavaScript"]
     text = f"""ObjC.import("JavaScriptCore"); const c = $.JSContext.alloc.init; c.evaluateScript({json.dumps(code)});
