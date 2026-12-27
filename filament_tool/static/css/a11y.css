@@ -24,6 +24,12 @@
   .bellbtn { overflow: visible; } .bellbtn::before { content: ""; position: absolute; inset: -4px -3px; }
   .pi-bars button { padding-block: 20px; margin-block: -11px; }
   details.readerhelp > summary { padding-block: 11px; margin-block: -11px; }
+  /* :where(): only where nothing else is said, so no other place or mark of a button changes */
+  :where(button.small, a.btn.small, .sheetx:not(.sptop .sheetx), .rpdots, .starbtn, .tagedit, .v3dbtn, .ctlstep button, .mandots button) { position: relative; }
+  :where(button.small:not(#catmorebtn), a.btn.small, .sheetx:not(.sptop .sheetx), .rpdots, .starbtn, .tagedit, .ctlstep button, .mandots button)::after { content: ""; position: absolute; inset: -5px 0; }
+  :is(.sheetx:not(.sptop .sheetx), .rpdots, .starbtn, .ctlstep button)::after { inset: -5px; } .mandots button::after { inset: -4px; } .v3dbtn::after { content: ""; position: absolute; inset: -8px; }
+  .seg-chips > button { min-height: 40px; }
+  #tools .tool.optfold > h3.fold { position: relative; } #tools .tool.optfold > h3.fold::after { content: ""; position: absolute; inset: -13px -15px -10px; }      /* the whole row, not only its text */
 }
 /* "Increase contrast" and "Reduce transparency": solid surfaces; with more contrast also strong lines and no quiet text */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {

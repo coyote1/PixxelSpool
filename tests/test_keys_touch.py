@@ -88,4 +88,12 @@ ok("nozzle, weight and time of a waiting print are not faded", not re.search(r"\
 
 # the number of spools in an order: with the keyboard nothing showed that the field had the focus
 ok("the ring is around − 2 +", ".ordnew .orditems .cestep:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }" in css["a11y.css"])
+
+# phones: × of every window 34 px, small buttons 30 px, − and + of a temperature 30 px; a heading of the options took a tap on its text only
+coarse = "".join(re.findall(r"@media \(pointer: coarse\) \{(.*?)\n\}", css["a11y.css"], re.S))
+area = re.search(r":where\(([^{]*)\)::after \{ content: \"\"; position: absolute; inset: -5px 0; \}", coarse)
+ok("small buttons take a tap 5 px around them", area and all(x in area[1] for x in ("button.small", ".sheetx", ".rpdots", ".ctlstep button")), area and area[1])
+ok("not the × of the page of a spool: it is 40 px and stands without a place of its own", area and ".sheetx:not(.sptop .sheetx)" in area[1])
+ok("a heading of the options takes it on the whole row", "#tools .tool.optfold > h3.fold::after { content: \"\"; position: absolute;" in coarse)
+ok("− and + in an order are 40 px", "@media (pointer: coarse) { .ordnew .orditems .cestep { height: 40px; }" in css["rows.css"])
 done()
