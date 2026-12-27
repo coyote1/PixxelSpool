@@ -38,9 +38,14 @@ got = js("winopen", """var now = 1000, keys = [], heard = 0, field = false;
   out.held = press("Enter", 500, true); out.held2 = press("Enter", 900, true);
   out.twice = press("Enter", 120); out.space = press(" ", 120);
   out.own = press("Enter", 900); out.ownheld = press("Enter", 1400, true);
-  field = true; out.typed = press(" ", 100);""")
+  keys.length = 0; winOpen(wrap, box, { focus: false, esc: () => {}, key: () => { heard++; } });
+  field = true; out.blank = press("Enter", 100); field = false; press("3", 100); out.letter = press("Enter", 110);
+  field = true; out.typed = press(" ", 100); press("3", 120); out.scan = press("Enter", 140);""")
 ok("the key that opened a window does not answer it", got is None or [got.get(k) for k in ("held", "held2", "twice", "space")] == [[0, 1]] * 4, got)
 ok("a press of its own does, and a space can be typed at once", got is None or [got.get(k) for k in ("own", "ownheld", "typed")] == [[1, 0]] * 3, got)
+
+ok("nor in an empty field, nor after a letter on a button", got is None or [got.get(k) for k in ("blank", "letter")] == [[0, 1]] * 2, got)
+ok("what was typed at once and its Enter count (a quick hand, a scanner that types)", got is None or got.get("scan") == [1, 0], got)
 
 # the last button of the window NFC readers: Tab went on to the page behind it, what is folded away there counted as a stop
 i = dlg.index("function winStops(")
@@ -95,7 +100,9 @@ area = re.search(r":where\(([^{]*)\)::after \{ content: \"\"; position: absolute
 ok("small buttons take a tap 5 px around them", area and all(x in area[1] for x in ("button.small", ".sheetx", ".rpdots", ".ctlstep button")), area and area[1])
 ok("not the × of the page of a spool: it is 40 px and stands without a place of its own", area and ".sheetx:not(.sptop .sheetx)" in area[1])
 ok("a heading of the options takes it on the whole row", "#tools .tool.optfold > h3.fold::after { content: \"\"; position: absolute;" in coarse)
-ok("− and + in an order are 40 px", "@media (pointer: coarse) { .ordnew .orditems .cestep { height: 40px; }" in css["rows.css"])
+# 34 px to look at and 40 px to the finger: made taller, the order did not stand in line with its prices and every page with tabs moved down
+ok("− and + in an order take a tap on 40 px and look as before", ".ordnew .orditems .cestep button::after { content: \"\"; position: absolute; inset: -3px -6px -3px 0; }" in coarse and ".ordnew .orditems .cestep { height: 34px" not in coarse and "cestep { height: 40px" not in css["rows.css"])
+ok("the tabs too, and the › of the last one in the statistics stays", ".seg-chips > button::before { content: \"\"; position: absolute; inset: -3px 0; }" in coarse and "min-height: 40px" not in coarse)
 
 # Windows with high contrast takes every background away: all spools were black, the sliders and switches without a mark
 forced = "".join(re.findall(r"@media \(forced-colors: active\) \{(.*?)\n\}", css["a11y.css"], re.S))
