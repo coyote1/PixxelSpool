@@ -203,6 +203,15 @@ if got is not None:
     ok("the setup counts as done before the address is shown", got.get("first") == ["api/phone?home=true", "api/setup/done", "drawn with address"], got)
     ok("only once", got.get("again") == ["api/phone?home=true", "drawn with address"], got)
 
+# Safari drops the page while the app from the home screen is open: loaded again, the setup goes on at its step, and the tour still follows
+got = js("wizfirst", """var kept = {}, sessionStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } };
+  var done = false, wiz = {}, WIZ = Array(11).fill({}), SET = () => ({ setup_done: done }), hostKind = () => "mac", $ = () => ({}), document = { body: { classList: { add() {} } } }, drawWizard = () => {};
+""" + part("js/wizard.js", "function wizKeep", "// the new step comes in") + part("js/wizard.js", "function openWizard", "function closeWizard") + """
+  openWizard(); out.first = [wiz.tour, wiz.again]; wizKeep(9); done = true; openWizard(9); out.resumed = [wiz.tour, wiz.again]; wizKeep(null); openWizard(); out.later = [wiz.tour, wiz.again]; openWizard(4); out.reloaded = [wiz.tour, wiz.again];""")
+if got is not None:
+    ok("the first setup ends with the tour, loaded again in between or not", got.get("first") == [True, False] and got.get("resumed") == [True, True], got)
+    ok("the setup once more: no tour", got.get("later") == [False, True] and got.get("reloaded") == [False, True], got)
+
 # iOS 27 has "Share" in a menu beside the address, "Add to Home Screen" behind an arrow: the steps say where
 tour = (STATIC / "js" / "tour.js").read_text(encoding="utf-8")
 ok("the way to the home screen fits a newer iPhone", "in the menu next to the address" in tour and "tap the arrow" in tour)

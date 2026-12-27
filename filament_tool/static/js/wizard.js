@@ -223,7 +223,8 @@ function drawWizard() {
   if (wiz.open && !wiz.again) wizKeep(wiz.i);
 }
 // a page loaded again in the middle of the first setup goes on at the same step (refresh in news.js reads it)
-function wizKeep(i) { try { if (i == null) sessionStorage.removeItem("wizStep"); else sessionStorage.setItem("wizStep", String(i)); } catch (e) {} }
+// wizFirst: it is the first setup, also when it counts as done from the step for the phone on. The tour still follows then
+function wizKeep(i) { try { for (const [k, v] of [["wizStep", String(i)], ["wizFirst", "1"]]) if (i == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
 // the new step comes in from its side, one part after the other; the old one leaves first (wizStep)
 function wizSlide(body, dir) {
   const parts = [...body.children].flatMap((x) => x.matches(".wizintro, .wizwelcome, .wizdone") ? [...x.children] : x).filter((x) => x.offsetWidth);
@@ -246,6 +247,7 @@ function drawWizTheme() {
 $("#wiztheme").onclick = () => switchTheme(() => { setTheme(isDark() ? "light" : "dark"); drawWizTheme(); });
 function openWizard(step = 0) {
   wiz.again = !!SET().setup_done;       // once more with the own data: it can be left at any time
+  wiz.tour = !wiz.again; try { wiz.tour ||= step > 0 && !!sessionStorage.getItem("wizFirst"); } catch (e) {}
   $("#wizclose").hidden = !wiz.again;
   if (hostKind() === "haapp") for (let k; (k = WIZ.findIndex((x) => x.not === "haapp")) >= 0;) WIZ.splice(k, 1);
   wiz.phone = ""; wiz.phoneLink = null; wiz.phoneErr = "";
@@ -275,7 +277,7 @@ async function wizStep(d, skip) {      // skip: the step is left out, nothing of
     document.body.classList.add("hintdue");   // the AMS questions wait for the tour and its hint (busyForAsk)
     try { await st.finish(); } catch (e) { document.body.classList.remove("hintdue"); toast(e.message); return; }
     await refresh(); showView("storage"); closeWizard(true); toast(L("PixxelSpool is set up"));
-    if (wiz.again) { document.body.classList.remove("hintdue"); return; }      // knows the app already: no tour
+    if (!wiz.tour) { document.body.classList.remove("hintdue"); return; }      // knows the app already: no tour
     setTimeout(() => startTour(true), 900); return;
   }
   const to = wizSteps(), k = to.indexOf(st) + d;
