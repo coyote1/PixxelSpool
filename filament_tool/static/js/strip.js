@@ -92,6 +92,7 @@ const strip = (() => {
 // the card of a printer, from anywhere (also as links: "view:printerview", "view:control", "printer:p2"): phones all details in the card,
 // wide the unfolded column. ctl: and its window "Control", of a printer that can be controlled
 function showPrinter(ctl = false, id = pOpen) {
+  if (!printerData) return loadPrinter().then(() => { if (printerData) showPrinter(ctl, id); });      // a tapped message opened the page: the printers may come after the storage
   const can = (p) => p.connected && lanCtl(p.id) && p.ctl, all = printersShown(), list = ctl ? all.filter(can) : all;
   const p = list.find((x) => x.id === id) || list[0] || all[0]; if (!p) return;
   if (strip.phone()) strip.openCard(p.id, p.connected); else strip.unfold(p.id);
