@@ -197,7 +197,8 @@ def queue_remove(qid: int):
 
 # why the button cannot start an entry that is next: a person has to pick the slots ("Start" in the queue)
 HOLD = (str(logic.InventoryError("No loaded slot with the right material for every filament: start it in PixxelSpool")),
-               str(logic.InventoryError("Start it in PixxelSpool: the colors do not match the AMS")))
+               str(logic.InventoryError("Start it in PixxelSpool: the colors do not match the AMS")),
+               str(logic.InventoryError("PixxelSpool does not know the model of this printer: check that the file was sliced for it.")))
 
 
 ASK = str(logic.InventoryError("Start it in PixxelSpool: the filament may not be enough"))
@@ -219,6 +220,8 @@ def pick_slots(e: dict, pid: str) -> tuple:
         return None, str(ex)
     if not p or p["why"]:
         return None, p["why"] if p else "Printer is not connected"
+    if not p["model"] and (archive.meta(e["sha"]) or {}).get("model") and e.get("printer") != pid:       # nobody chose this printer for it
+        return None, HOLD[2]
     if not plate or any(not any(archive._same_type(fe["type"], s["type"]) for s in p["slots"]) for fe in plate.get("filaments") or []):
         return None, HOLD[0]
     # Q3: as the "Print again" dialog picks: the replacement colours chosen for the entry, else the same material in a
