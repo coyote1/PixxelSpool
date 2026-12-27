@@ -1,6 +1,6 @@
 /* Password screen, donation note */
 /* app password: sign-in screen and options */
-body.locked > *:not(#login):not(.dlgwrap):not(#toast):not(#boot) { visibility: hidden; }      /* the loading screen fades into it */
+body.locked > *:not(#login):not(#login[data-mode="recover"] ~ .dlgwrap):not(#toast):not(#boot) { visibility: hidden; }      /* the loading screen fades into it */
 .login { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; background: var(--bg); overflow-y: auto; }
 .logincard { width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; text-align: center; padding: 28px 24px;
   background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 18px 50px rgba(0, 0, 0, .12); }
@@ -27,7 +27,7 @@ body.locked > *:not(#login):not(.dlgwrap):not(#toast):not(#boot) { visibility: h
 .logincard .lgpi summary::after { content: "›"; content: "›" / ""; color: var(--quiet); font-size: 18px; line-height: 1; transition: transform .2s; } .logincard .lgpi[open]:not(.shutting) summary::after { transform: rotate(90deg); }
 .logincard .lgpi code { display: block; padding: 8px 10px; border-radius: 10px; background: var(--empty); font-size: 12px; overflow-wrap: anywhere; user-select: all; }
 .logincard .msg { margin: 0; padding: 9px 12px; border-radius: 12px; }
-body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot password?" must show above the sign-in screen */
+#login[data-mode="recover"] ~ .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot password?" must show above the sign-in screen */
 .logincard #lgcode { text-transform: uppercase; letter-spacing: .06em; }
 .authform { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 .authform input { flex: 1 1 200px; font: inherit; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }

@@ -5,7 +5,7 @@ const NICON = { ok: "✓", bad: "!", warn: "!", info: "i" };
 function setBell(n) {
   if (!n) return;
   const first = bell.last === null;
-  if (!first && n.last > bell.last && n.unread > bell.unread) loadBell(true);
+  if (!first && n.last > bell.last && n.unread) loadBell(true);      // not by the number: a new one can take the place of another
   bell.unread = n.unread; bell.last = n.last;
   const b = $("#bell .badge");
   b.hidden = !n.unread; b.textContent = n.unread > 9 ? "9+" : n.unread;
@@ -179,6 +179,7 @@ async function openLink(link) {
   if (k === "spool") { showView("storage"); await openSpool(v); }
   if (k === "slot") openSlotHash(`#slot=${encodeURIComponent(v)}`);
   if (k === "view") showView(v);
+  if (k === "printer") showPrinter(false, v);
   if (k === "opt") openOpt(v);
   if (k === "dry") showDryList();
   if (k === "queue") showQueue();

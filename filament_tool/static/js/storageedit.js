@@ -97,7 +97,8 @@ function autoCode(name, others) {
 // a name nobody uses yet: "Cabinet", "Cabinet 2" …
 const freeName = (base, list) => { const has = new Set(list.map((x) => (x.name || "").trim().toLowerCase())); let n = base; for (let k = 2; has.has(n.toLowerCase()); k++) n = `${base} ${k}`; return n; };
 function cedBind(box) {
-  box.querySelectorAll("[data-ced]:not(.cabedit)").forEach((b) => (b.onclick = () => cedToggle(b.dataset.ced)));
+  // "Tap to set it up" on a storage already open (the assistant opens the first one): on a phone its question stands below the edge, the tap goes there
+  box.querySelectorAll("[data-ced]:not(.cabedit)").forEach((b) => (b.onclick = () => (b.matches(".cedtile.todo.on") ? cedShow() : cedToggle(b.dataset.ced))));
   box.querySelectorAll("[data-more]").forEach((d) => (d.ontoggle = () => (d.open ? cedMore.add(d.dataset.more) : cedMore.delete(d.dataset.more))));
 }
 let cabDraft = null;   // working copy while there are unapplied changes

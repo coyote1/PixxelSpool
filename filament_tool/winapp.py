@@ -25,6 +25,7 @@ import sys
 os.environ.setdefault("PIXXELSPOOL_APP", "1")       # host.py reads this on import
 
 import argparse
+import json
 import logging
 import shutil
 import socket
@@ -106,6 +107,42 @@ def port_free(port: int) -> bool:
             return True
         except OSError:
             return False
+
+
+def port_message(port: int, wait: float) -> str:
+    """Why the server cannot start when something else keeps its port (portcheck.py, English), otherwise "". wait: a copy
+    that is just ending needs a moment to release it."""
+    from filament_tool import portcheck
+    end = time.time() + wait
+    # Windows also keeps ports for itself (Hyper-V): there any refusal counts
+    while portcheck.taken("0.0.0.0", port) or (sys.platform == "win32" and not port_free(port)):
+        if time.time() >= end:
+            return portcheck.message(port)
+        time.sleep(0.5)
+    return ""
+
+
+def translated(text: str) -> str:
+    from filament_tool import settings
+    try:
+        texts = json.loads(_resource("filament_tool", "locales", f"{settings.lang()}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):       # English has no file
+        texts = {}
+    return texts.get(text) or text
+
+
+def say(text: str) -> None:
+    """A message in a small window of the system; there is no icon yet that could show it."""
+    logging.getLogger("app").error("%s", text)
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, 0x30 | 0x10000)      # warning sign, in front
+        elif IS_MAC:
+            subprocess.run(["osascript", "-e", "on run a", "-e", "display alert (item 1 of a) message (item 2 of a) as warning",
+                            "-e", "end run", APP_NAME, text], capture_output=True)
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------- app window
@@ -361,16 +398,19 @@ def main() -> None:
     if not single_instance(wait=20 if a.restarted else 0):
         open_window(url)              # already running: just show it
         return
-    if a.restarted:                   # the old copy may still hold the port for a moment
-        end = time.time() + 20
-        while not port_free(a.port) and time.time() < end:
-            time.sleep(0.5)
 
     import uvicorn
-    from filament_tool import host, settings
+    from filament_tool import host, portcheck, settings
     from filament_tool.main import app
     log = logging.getLogger("app")
     log.info("PixxelSpool app starting, data in %s", host.data_dir())
+    trouble = port_message(a.port, wait=20 if a.restarted else 5)      # after a restart the old copy may still hold it
+    if trouble:                       # before, the window showed the other service, or nothing, and nobody was told
+        if trouble != portcheck.TEXT_OWN:
+            say(translated(trouble).format(a.port))
+        elif not a.no_browser and not a.restarted:
+            open_window(url)          # a PixxelSpool of another user of this computer, or in Docker: show that one
+        os._exit(1)
 
     server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=a.port, log_config=None, access_log=False,
                                            timeout_keep_alive=75))     # see run.py

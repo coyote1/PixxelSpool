@@ -60,9 +60,10 @@ _build = threading.Lock()
 
 def _num(v, default):
     try:
-        return float(v)
+        n = float(v)
     except (TypeError, ValueError):
         return default
+    return n if math.isfinite(n) else default       # "nan" in a broken file: no browser reads it in the answer
 
 
 def _bed(area) -> Optional[tuple]:

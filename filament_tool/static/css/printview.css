@@ -52,6 +52,16 @@
 .reprint .rpempty { display: flex; gap: 10px; align-items: center; margin: 0; padding: 10px 12px; border-radius: 14px; font-weight: 600;
   background: color-mix(in srgb, var(--warn) 13%, transparent); }
 .reprint .rpempty:has(input:checked) { background: color-mix(in srgb, var(--good) 13%, transparent); }
+/* phones: without this tick "Start print" stays locked, so it stands above the buttons at the bottom (108px, see sheets.css) and never under them */
+@media (max-width: 700px) {
+  .lowwin.reprintdlg .rpempty { position: sticky; bottom: 108px; z-index: 6; background: color-mix(in srgb, var(--warn) 13%, var(--card)); }
+  .lowwin.reprintdlg .rpempty:has(input:checked) { background: color-mix(in srgb, var(--good) 13%, var(--card)); }
+}
+/* a phone on its side: the picture lower and the buttons in one row, or the tick would lie on "Start print" */
+@media (max-width: 700px) and (max-height: 440px) {
+  .lowwin.reprintdlg .rpempty { bottom: 60px; } .lowwin.reprintdlg .pshot:not(.is3d) { height: 72px; min-height: 0; } .lowwin.reprintdlg .pshot:not(.is3d) img { max-height: 100%; }
+  .dlg.dlg.lowwin.reprintdlg.askdlg > .actions { flex-wrap: nowrap; } .dlg.dlg.lowwin.reprintdlg.askdlg > .actions > [data-dok] { flex: 1 1 0; min-width: min-content; }
+}
 @media (min-width: 1000px) {
   .dlg.askdlg.reprintdlg { width: min(940px, calc(100vw - 80px)); }
   .reprint { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); gap: 22px; align-items: start; }

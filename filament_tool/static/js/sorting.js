@@ -266,7 +266,7 @@ async function sortEnd(apply) {
       try {     // a lock is lifted together with the move: when the move fails, it stays
         const un = op.unlock ? { unlock: op.unlock } : {};
         if (op.kind === "swap") await api(`api/spools/${op.id}/swapwith`, { method: "POST", body: { other: op.other, at: [op.from, op.slot], force: !!op.force, ...un } });
-        else await api(`api/spools/${op.id}/move`, { method: "POST", body: { slot_id: op.slot, manual: true, force: !!op.force, ...un } });
+        else await api(`api/spools/${op.id}/move`, { method: "POST", body: { slot_id: op.slot, manual: true, force: !!op.force, there: true, ...un } });
       } catch (err) {
         toast(`${tr(err.message).replace(/([^.!?…])$/, "$1.")} ${Lp(ops.length - i, "{0} change was not saved.", "{0} changes were not saved.")}`); failed = true; break;
       }

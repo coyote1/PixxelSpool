@@ -64,7 +64,7 @@ def later(seconds):
 
 name = b[0]["action"]
 sent.clear()
-for n in ("PIXXELSPOOL_" + "A" * 24, name[:-9] + "00_" + name[-6:], "PIXXELSPOOL_BACK_9001_1", "OTHER", None, 5, "PIXXELSPOOL_"):
+for n in ("PIXXELSPOOL_" + "A" * 24, name[:-9] + ("11_" if name[-9:-7] == "00" else "00_") + name[-6:], "PIXXELSPOOL_BACK_9001_1", "OTHER", None, 5, "PIXXELSPOOL_"):
     tap(n)
 ok("foreign names do nothing, nobody hears of it", state(9001)["needs_return"] == 1 and not sent, sent)
 tap(name.lower())

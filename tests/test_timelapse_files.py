@@ -15,7 +15,9 @@ with av.open(str(p), "w", format="mp4") as f:
     s = f.add_stream("libx264", rate=10)
     s.width, s.height, s.pix_fmt = 64, 48, "yuv420p"
     for i in range(12):
-        fr = av.VideoFrame(64, 48, "rgb24").reformat(format="yuv420p")
+        fr = av.VideoFrame(64, 48, "rgb24")
+        fr.planes[0].update(bytes((x * x * 7 + i * 31) % 251 for x in range(fr.planes[0].buffer_size)))     # always the same: half of the file is half of the pictures
+        fr = fr.reformat(format="yuv420p")
         fr.pts = i
         f.mux(s.encode(fr))
     f.mux(s.encode(None))
@@ -81,6 +83,38 @@ ok("deleted while it is played: done, not an error", r.status_code == 200, r.tex
 ok("gone on the printer and in the list", len(card) == 1 and not any("good" in n for n in names), (list(card), names))
 c.get("/api/timelapse?fresh=0")
 ok("the file goes when it is free again", not here.exists())
+# a video deleted at the printer: the copy here is the last one, and "they stay on your printers" is not true for it
+card.update({"/timelapse/a_2026-01-03_10-00-00.mp4": mp4, "/timelapse/b_2026-01-04_10-00-00.mp4": mp4})
+
+
+def ask_again() -> dict:
+    """The list as the printer has it now: {first letters of the name: video}"""
+    with timelapse._lock:
+        timelapse._lists["p1"]["at"] = 0
+    return {v["name"].split("_")[0]: v for v in c.get("/api/timelapse?fresh=1").json()["videos"]}
+
+
+got = {k: v["id"] for k, v in ask_again().items()}
+fetch(got["a"]), fetch(got["b"])
+del card["/timelapse/a_2026-01-03_10-00-00.mp4"]
+ask_again()
+use = c.get("/api/cache").json()["timelapse"]
+ok("two are here, one of them is the last copy", use["count"] == 2 and use.get("last") == 1, use)
+c.request("DELETE", "/api/cache/timelapse")
+here = {v["name"].split("_")[0]: v["here"] for v in c.get("/api/timelapse?fresh=0").json()["videos"]}
+ok("the fetched ones deleted here: the last copy stays", here.get("a") is True and here.get("b") is False, here)
+c.request("DELETE", f"/api/timelapse/{got['a']}")
+ok("on its own it can be deleted", c.get("/api/cache").json()["timelapse"]["count"] == 0)
+# watched while the printer still records it: later it is longer
+timelapse.FRESH = 60
+card["/timelapse/new_2026-01-05_10-00-00.mp4"] = mp4[:-500]
+was = ask_again()["new"]
+card["/timelapse/new_2026-01-05_10-00-00.mp4"] = mp4
+s = fetch(was["id"])
+ok("still being recorded: says so", s.get("error") == "This video is still being recorded. Try again later.", s)
+now = next(v for v in c.get("/api/timelapse?fresh=1").json()["videos"] if v["name"].startswith("new"))
+ok("trying again later is possible at once: the list is asked for anew", now["size"] == len(mp4) and fetch(now["id"])["state"] == "ready", (was, now))
+ok("a number that is none: no error of the server", c.get("/api/timelapse/" + "a" * 3000).status_code < 500)
 css = (Path(timelapse.__file__).parent / "static" / "css" / "timelapse.css").read_text(encoding="utf-8")
 ok("the message and the button on the black stage do not take the dark letters of the light theme", ".lapload.bad .lapmsg { color: #" in css
    and re.search(r"\.lapload button[^{]*\{ color: #[^}]*background: ", css))

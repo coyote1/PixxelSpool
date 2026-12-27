@@ -7,7 +7,9 @@ async function openStickers(what, id, p) {
   if (stickSheet) return;       // a double click
   stickSheet = me;
   const sh = me.sh = ordSheet(L(what === "color" ? "Color sample with NFC" : "NFC sticker"), "", `<div id="stickbox"></div>`, "", "stickdlg");
-  sh.then(() => { clearTimeout(me.t); if (me.wait) api("api/linktag/cancel", { method: "POST" }).catch(() => {}); if (stickSheet === me) stickSheet = null; });
+  const off = () => me.wait && navigator.sendBeacon("api/linktag/cancel", new Blob(["{}"], { type: "application/json" }));      // left or loaded again while it waits: the next sticker is not for it any more
+  addEventListener("pagehide", off);
+  sh.then(() => { removeEventListener("pagehide", off); clearTimeout(me.t); if (me.wait) api("api/linktag/cancel", { method: "POST" }).catch(() => {}); if (stickSheet === me) stickSheet = null; });
   sh.wrap.addEventListener("click", (e) => {
     const b = e.target.closest("[data-stick]"); if (b && !b.disabled) stickAct(b);
   });
@@ -58,26 +60,39 @@ function stickScanned(r) {
   const c = stickSheet; if (!c) return false;
   if (c.asks) return true;      // still the sticker the question is about
   const own = r.kind === "sample" ? c.what === "color" && r.product.id === c.id : c.what === "spool" && r.spool?.id === c.id;
-  if (c.wait && r.uid && !own && (r.kind === "known" || r.kind === "sample" || r.kind === "plain" && !r.msg)) { stickTake(c, r); return true; }
+  // a new sticker, also before the button was pressed: the intro says to place it on the reader
+  if (r.uid && !own && (c.wait && ["known", "sample"].includes(r.kind) || r.kind === "plain" && !r.msg)) { stickTake(c, r); return true; }
   if (c.wait && r.msg && ["known", "plain", "sample"].includes(r.kind)) { stickNote(c, tr(r.msg), true); return true; }
+  if (c.wait && !own && !r.uid) { stickNotIt(r); return true; }
   if (!own) { c.sh.close(); return false; }
   if (r.tag) return true;       // the spool's Bambu tag, the sticker is still to come
   if (c.wait) stickNote(c, L("Sticker recognized. Leave it on the reader for a moment."));
   if (r.spool) showSpool(r.spool);
   return true;
 }
+// a spool with a Bambu tag lies there instead of the sticker: which one it was, the window goes on waiting
+function stickNotIt(r) {
+  const x = r.spool;
+  toast(x ? `${x.line} ${cname(x)} #${x.no ?? x.id}${r.kind === "linked" ? COLON + T("linked") : ""}` : r.msg ? tr(r.msg)
+    : L("{0} was not stored. Scan the spool again.", r.product ? cname(r.product) : r.tag.detailed_type));
+}
 // the window waits for a sticker, and one that is on something else lies there (or, for "Write again", another one than the one it has)
 async function stickTake(c, r) {
+  const first = !c.wait && !c.data.stickers.length;
   c.wait = false; c.asks = true; clearTimeout(c.t); drawStickers();
   const x = r.product || r.spool, one = c.what === "spool" && !c.data.bambu && c.data.stickers.length > 0;
   const text = r.kind === "plain" ? L("This is another sticker. Use it here from now on?")
     : L("This sticker already belongs to {0}. Use it here from now on?", r.product ? L("Color sample: {0}", `${x.line} ${cname(x)}`) : `${x.line} ${cname(x)} #${x.no ?? x.id}`);
-  const yes = await askConfirm(text + (one ? " " + L("The one used so far is unlinked.") : ""), { title: L("NFC sticker"), ok: L("Use it here") });
+  const here = c.what === "color" ? L("Color sample: {0}", `${c.p.line} ${cname(c.p)}`) : `${c.p.line} ${cname(c.p)} #${c.p.no ?? c.p.id}`;      // the window behind the question is blurred: it says itself what "here" is
+  const yes = first ? await askConfirm(here, { title: L("New sticker tag"), ok: L("Attach a sticker") })
+    : await askConfirm(text + (one ? " " + L("The one used so far is unlinked.") : ""), { title: here, ok: L("Use it here") });
   c.asks = false; if (!yes || stickSheet !== c) return;
   try {
     const w = await api(stickApi(c), { method: "POST", body: { take: r.uid } });
-    c.data = await api(stickApi(c)); if (stickSheet !== c) return;
-    stickWait(c, w.seconds); await stickPanel(c);
+    if (stickSheet !== c) return;
+    stickWait(c, w.seconds);      // before the list is asked for: the sticker still lies there and may be written by then
+    const d = await api(stickApi(c)); if (c.wait) c.data = d;
+    await stickPanel(c);
   } catch (e) { c.note = tr(e.message); c.bad = true; }
   drawStickers();
 }
@@ -99,7 +114,7 @@ const askRefilled = (s) => ask(L("This NFC sticker belongs to an empty spool: {0
 async function askRestick(s, uid) {
   if (!uid || !emptySpool(s) || restick?.id === s.id) return;
   restick?.win.close();
-  const answer = askRefilled(s), me = restick = { id: s.id, win: winTop()._win }, yes = await answer;
+  const answer = askRefilled(s), me = restick = { id: s.id, win: winTop()?._win }, yes = await answer;
   if (restick === me) restick = null;
   if (!yes) return;
   closeSpoolPage(); manOpen(s, { uid, from: s.id });

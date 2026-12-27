@@ -20,8 +20,21 @@ router = Router()
 
 # ------------------------------------------------------------ camera (opt-in, Options › Printer)
 MAX_STREAMS = 24         # live pictures at once, of all printers: each one keeps a thread busy (web.THREADS)
-_streams, _streams_lock = [0], threading.Lock()
+_shown: list = []        # those open now, by the names the pages gave them (t=…)
 cameras: dict = {}       # printer id -> camera.Camera, created on first use
+
+
+class _Pictures(StreamingResponse):
+    """Counted as open from its first byte until the viewer is gone. Its generator is no measure: left in the middle, it ends
+    whenever Python tidies up."""
+    shown = ""
+
+    async def __call__(self, scope, receive, send) -> None:
+        _shown.append(self.shown)
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            _shown.remove(self.shown)
 
 
 def _cam(pid: str) -> camera.Camera:
@@ -47,8 +60,9 @@ push.picture = lambda pid: _still(pid, 5)       # the push through Home Assistan
 
 
 @router.get("/api/camera")
-def camera_info(printer: str = ""):
-    return {**_cam(printer_id(printer)).info(), "mode": settings.load().get("camera", "off")}
+def camera_info(printer: str = "", t: str = ""):
+    """t: the name of a stream the page shows: "open" says whether it still runs. An <img> does not notice its end."""
+    return {**_cam(printer_id(printer)).info(), "mode": settings.load().get("camera", "off"), **({"open": t in _shown} if t else {})}
 
 
 @router.get("/api/camera/snapshot")
@@ -61,7 +75,7 @@ def camera_snapshot(printer: str = ""):
 
 
 @router.get("/api/camera/stream")
-def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0):
+def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0, t: str = ""):
     """MJPEG stream for an <img>. Ends after 10 minutes; the page reconnects. hd=1: full resolution (large window).
     raw=1: the same bytes with a neutral type, read by the page itself in Home Assistant's sidebar. Home Assistant cuts
     the boundary off a multipart type, and Safari refuses to hand a multipart answer to a script."""
@@ -70,17 +84,8 @@ def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0
     if settings.load().get("camera", "off") == "off" or not cfg or not cfg.get("on", True):
         return JSONResponse({"error": "Camera is switched off"}, status_code=404)
     cam = _cam(pid)
-    if _streams[0] >= MAX_STREAMS:
+    if len(_shown) >= MAX_STREAMS:
         return JSONResponse({"error": "Too many camera pictures are open at once"}, status_code=503)
-
-    def gen():
-        with _streams_lock:         # counted here: a generator that never starts never ends either
-            _streams[0] += 1
-        try:
-            yield from pictures()
-        finally:
-            with _streams_lock:
-                _streams[0] -= 1
 
     def pictures():
         start = last = asked = time.time()
@@ -104,8 +109,10 @@ def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0
             last = time.time()
             yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n"
 
-    return StreamingResponse(gen(), media_type="application/octet-stream" if raw else "multipart/x-mixed-replace; boundary=frame",
-                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+    out = _Pictures(pictures(), media_type="application/octet-stream" if raw else "multipart/x-mixed-replace; boundary=frame",
+                    headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+    out.shown = t
+    return out
 
 
 def _onoff(v) -> bool:
@@ -251,6 +258,7 @@ def starting(pid: str) -> bool:
         from .. import planned
         planned.answered(pid, None if unsure else not none)
         if none and not unsure:
+            t.not_begun()
             queue_tried(pid, False)
         return False
     return True

@@ -105,7 +105,7 @@ EXTRA = [
     "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.",
     "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.",
     "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.",
-    "The filament is in an AMS of the other nozzle", "The replacement color is not loaded",
+    "The filament is at the other nozzle", "The replacement color is not loaded",
     # taps.py: buttons below messages on the phone, what a tap answers; planned.py: the question before a planned print
     "All {0} put back", "Confirmed. Starts at {1}: {0}", "In the AMS again: {0}", "Put back already: {0}",
     "This message is out of date. Please look in PixxelSpool.", "Planned for {1}: {0}. Is the build plate empty?",
@@ -133,7 +133,7 @@ EXTRA = [
     "(switch set to HSU/UART?)", "Error {0}", "Labels", "Network backup:", "No response from the printer", "PN532 not responding ({0})", "Reserve", "Tag not readable (not a Bambu tag, or slipped)", "The place has been taken in the meantime", "all", "{0} g · {1} g left", "{0} labels · QR opens {1}", "{0} products from {1}",
     "stored", "deleted", "taken out", "put back", "empty", "moved", "swapped", "to reserve", "to storage", "into AMS", "out of AMS",
     "linked", "assignment", "assignment undone", "reset", "dried", "AMS reading counts again", "ran out", "import", "opened", "Tag {0}", "{0} -> product {1}", "{0} spools removed",
-    "{0} (taken over from AMS)", "{0} (manual, not scanned yet)", "Rod", "Level", "connected", "error", "off", "Error",
+    "{0} (taken over from AMS)", "{0} (manual, not scanned yet)", "{0} (rarely used)", "{0} (printed again)", "Rod", "Level", "connected", "error", "off", "Error",
     "Automatic", "USB reader", "PN532 board", "✓ connected", "not set up", "Ready", "Preparing", "Printing", "Job running", "Paused",
     "Finished", "Failed", "Starting", "Offline", "Nozzle", "Nozzle {0}", "Nozzle L", "Nozzle R", "Bed", "Chamber",
     "hardened steel", "stainless steel", "Standard", "High Flow", "Silent", "Sport", "Turbo", "External spool",

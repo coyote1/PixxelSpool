@@ -61,6 +61,14 @@ def foreign(first: bytes) -> bool:
     return not (kind == 0x03 and head & 0x17 == 0x11 and typelen == 1 and letter == 0x55)
 
 
+def covers(now: bytes) -> bool:
+    """The pages the link would go onto hold a maker's data further back, behind an empty beginning or a link (ELEGOO: from
+    page 16 on). What is left there of a longer link from before is only text."""
+    at = 5 if now[:2] == b"\x01\x03" else 0
+    end = at + 2 + now[at + 1] if now[at] == 0x03 else 0
+    return any(b and b != 0xFE and not 0x20 <= b < 0x7F for b in now[max(16, end):])
+
+
 def write(data: bytes, read: Callable[[int], bytes], put: Callable[[int, bytes], None]) -> str:
     """Write it with a reader on this computer: read(page) gives 16 bytes, put(page, 4 bytes) raises when it is refused.
     The same as in the firmware (bambu_pn532.cpp): only the user memory, its first page last, then read again."""
@@ -71,7 +79,7 @@ def write(data: bytes, read: Callable[[int], bytes], put: Callable[[int, bytes],
         return "size"
     if head[10] or head[11] or head[15] & 0x0F:
         return "locked"
-    if foreign(read(4)):
+    if foreign(read(4)) or covers(b"".join(read(4 + i // 4) for i in range(0, len(data), 16))[:len(data)]):
         return "used"
     put(4, b"\x03\x00\xFE\x00")
     for i in range(4, len(data), 4):
@@ -120,6 +128,13 @@ def bind_spool(conn: sqlite3.Connection, uid: str, spool_id: int) -> dict:
     return sp
 
 
+def elsewhere(conn: sqlite3.Connection, uid: str, what: str, ref: int) -> bool:
+    """This sticker is on another color sample, or beside the Bambu tag of another spool."""
+    r = conn.execute("SELECT s.id AS spool, p.id AS color FROM stickers t LEFT JOIN spools s ON s.id = t.spool_id AND s.tray_uid IS NOT NULL "
+                     "LEFT JOIN products p ON p.id = t.product_id WHERE t.uid = ?", (uid,)).fetchone()
+    return r is not None and any(r[k] and (k, r[k]) != (what, ref) for k in ("spool", "color"))
+
+
 def own_tag(tag: dict) -> dict:
     """Read beside a Bambu tag: goes on as the tag of its spool."""
     if not tag.get("plain"):
@@ -151,9 +166,14 @@ def bind_color(conn: sqlite3.Connection, uid: str, product_id: int) -> None:
                  "product_id = excluded.product_id, spool_id = NULL, url = ''", (uid, product_id))
 
 
-def forget(conn: sqlite3.Connection, uid: str) -> None:
+def drop(uid: str) -> None:
+    """Its link is not to be written any more: it is unlinked."""
     with _lock:
         _jobs.pop(uid, None)
+
+
+def forget(conn: sqlite3.Connection, uid: str) -> None:
+    drop(uid)
     conn.execute("DELETE FROM stickers WHERE uid = ?", (uid,))
 
 
@@ -207,18 +227,20 @@ def _by_number(url: str) -> bool:
         return False
 
 
-def _base(conn: sqlite3.Connection, seen_at: str) -> str:
+def _base(conn: sqlite3.Connection, seen_at: Optional[str]) -> str:
     """The address for a link nobody asked for: as in the link written last, else where the reader reaches PixxelSpool.
     The number of the computer in that link may be an old one (moved, or the router gave out another): the reader knows it."""
     r = conn.execute("SELECT url FROM stickers WHERE url LIKE 'http%#%' ORDER BY rowid DESC LIMIT 1").fetchone()
     if r and not (seen_at and _by_number(r["url"]) and _by_number(seen_at)):
         return r["url"].partition("#")[0]
+    if seen_at is None:         # a name nobody has opened PixxelSpool at yet: no link rather than a guessed one
+        return ""
     if not seen_at and port and not (ip := host.lan_ip()).startswith("127."):
         seen_at = f"http://{ip}" + (f":{port}" if port != 80 else "") + "/"
     return seen_at
 
 
-def renew(uid: str, seen_at: str = "") -> None:
+def renew(uid: str, seen_at: Optional[str] = "") -> None:
     """A sticker of a spool or color that has no link for phones yet, or the one of a spool before, lies on a reader: it gets its own now.
     seen_at: the address this reader reaches PixxelSpool on."""
     if time.time() < _jobs.get(uid, {}).get("until", 0) or not settings.load().get("setup_done"):
@@ -245,6 +267,15 @@ def placed(source: str, uid: str) -> None:
     _seen[source] = (uid, time.time())
 
 
+def _still_its(uid: str, job: dict) -> bool:
+    """Is this sticker still on what its link is for? It may have been unlinked since, or be on something else."""
+    with db.session() as conn:
+        if job["what"] == "spool" and conn.execute("SELECT 1 FROM spools WHERE id = ? AND tray_uid = ?", (job["id"], "NFC-" + uid)).fetchone():
+            return True
+        r = conn.execute("SELECT spool_id, product_id FROM stickers WHERE uid = ?", (uid,)).fetchone()
+        return bool(r) and r["spool_id" if job["what"] == "spool" else "product_id"] == job["id"]
+
+
 def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
     """(UID, what to write) for the sticker on this reader; uid: just read, else the one it read last. able: this reader
     can write (a wireless one with older firmware can't)."""
@@ -252,6 +283,10 @@ def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
     if not uid:
         last, at = _seen.get(source, ("", 0.0))
         uid = last if now - at < SEEN_S else ""
+    if (job := _jobs.get(uid)) and not _still_its(uid, job):
+        with _lock:
+            if _jobs.get(uid) is job:
+                _jobs.pop(uid)
     with _lock:
         for k in [k for k, j in _jobs.items() if now >= j["until"]]:
             _jobs.pop(k)

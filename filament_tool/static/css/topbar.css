@@ -47,7 +47,7 @@ header .search { z-index: 20; }   /* results drop over the tab row */
   :root:root body header .search:not(:focus-within):not(:has(#results:not([hidden]))):has(input:not(:placeholder-shown)) .sico { left: 10px; color: var(--accent-ink); }
   :root:root body header .search input { position: absolute; left: 0; top: 0; width: var(--sw);
     transition: width .48s cubic-bezier(.3, 1.25, .5, 1), background-color .2s; }
-  :root:root body header .search:focus-within input { background-color: var(--card); }
+  :root:root body header .search:is(:focus-within, :has(#results:not([hidden]))) input { background-color: var(--card); }      /* also left with the hits open: it still lies over the tabs */
   :root:root body header .search #results { right: auto; width: var(--sw); }
   :root:root body header .search .qclear { right: auto; left: calc(var(--sw) - 34px); }
 }

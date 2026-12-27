@@ -118,7 +118,11 @@ def _daily_backups() -> None:
         nxt = now.replace(hour=3, minute=30, second=0, microsecond=0)
         if nxt <= now:
             nxt += timedelta(days=1)
-        time.sleep(min((nxt - now).total_seconds(), 6 * 3600))
+        left = min((nxt - now).total_seconds(), 6 * 3600)
+        until = time.time() + left
+        while left > 0 and time.time() < until:     # in steps: the time a laptop is asleep does not count for sleep()
+            time.sleep(min(left, 600))
+            left -= 600
 
 
 @app.on_error(logic.InventoryError)

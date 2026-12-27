@@ -412,15 +412,16 @@ def free_sticker(conn: sqlite3.Connection, spool_id: int, uid: str) -> str:
     return row["url"] if row else ""
 
 
-def release_sticker(conn: sqlite3.Connection, uid: str) -> str:
-    """This sticker is to be used for something else: taken off the spool or the color sample it is on. Returns its number."""
+def release_sticker(conn: sqlite3.Connection, uid: str) -> tuple:
+    """This sticker is to be used for something else: taken off the spool or the color sample it is on.
+    Returns its number and the spool whose only tag it was (None: it was none)."""
     uid = str(uid or "").upper()
     if not re.fullmatch(r"[0-9A-F]{8,20}", uid):
         raise InventoryError("Invalid tag")
     if (r := conn.execute("SELECT id FROM spools WHERE tray_uid = ?", ("NFC-" + uid,)).fetchone()) is not None:
         unlink_plain(conn, r["id"])
     conn.execute("DELETE FROM stickers WHERE uid = ?", (uid,))
-    return uid
+    return uid, r["id"] if r else None
 
 
 def unlink_plain(conn: sqlite3.Connection, spool_id: int) -> dict:

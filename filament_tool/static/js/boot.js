@@ -55,6 +55,7 @@ function bootDone() {
   // all that will move gets its own layer now, while the spool still turns: built at the takeoff, half of the flight was over before Safari showed it
   const parts = still() ? [] : bootParts(), layers = [...parts.map(([el]) => el), $("header h1"), ...boot.querySelectorAll(".booticon, .bootname, .bootglow, .bootbg")].filter(Boolean);
   for (const el of layers) el.style.willChange = "transform, opacity";
+  if (still()) return fade();       // nothing flies: nothing to wait for (with a large storage the page came two seconds later on a slow phone)
   let start = () => {
     start = () => {};
     if (still()) return fade();

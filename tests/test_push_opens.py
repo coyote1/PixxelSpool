@@ -14,7 +14,7 @@ APP = ROOT / "filament_tool"
 JS = APP / "static" / "js"
 # every link in the program: "opt:readertool", f"spool:{…}", "slot:" + …
 fixed = {m for p in [*APP.glob("*.py"), *(APP / "api").glob("*.py")] for m in re.findall(r'"((?:opt|view):[a-z]+|(?:shop|dry|queue):)"', p.read_text())}
-LINKS = sorted(fixed | {"spool:12", "slot:Ü/1 a", "order:7", "print:5:2026-12"})
+LINKS = sorted(fixed | {"spool:12", "slot:Ü/1 a", "order:7", "print:5:2026-12", "printer:p2"})
 ok("the links of the program are found", {"opt:readertool", "opt:ordertool", "opt:backuptool", "opt:offsitetool", "opt:updatetool", "view:storage", "queue:", "dry:", "shop:"} <= set(LINKS), LINKS)
 page = "".join(p.read_text() for p in (APP / "static").glob("*.html"))
 ids = page + "".join(p.read_text() for p in JS.glob("*.js"))
@@ -60,7 +60,7 @@ CODE = """
 var out = { bell: [], push: [] }, log = [], linkWait = "", linkedSpool = async (id) => ({ id, ask: null }), lapSheet = null, printSheet = null, tabbarOn = () => true;
 var did = (n) => (...a) => { log.push(n + ":" + a.map((x) => typeof x === "object" ? JSON.stringify(x) : String(x)).join()); };
 var showView = did("view"), openOpt = did("opt"), showDryList = did("dry"), showQueue = did("queue"), shopGo = did("shop"), loadOrders = async () => {}, orderView = did("order");
-var openSpool = did("spool"), openPrintSheet = (p) => did("print")(p.id), showSpool = did("shown"), highlight = did("slot"), openSpoolPage = did("page"), openColor = did("color");
+var openSpool = did("spool"), openPrintSheet = (p) => did("print")(p.id), showSpool = did("shown"), highlight = did("slot"), openSpoolPage = did("page"), openColor = did("color"), showPrinter = did("printer");
 var api = async () => [{ id: 5 }], toast = () => {}, L = (t, ...a) => t + a, tr = (t) => t, esc = (t) => t;
 var overview = { slots: [{ id: "Ü/1 a", spools: [] }] }, takeHash = () => "", window = { open: did("window") }, $ = () => ({ classList: { remove() {} } });
 var of = (e) => e.li, delNote = did("del"), clearBell = did("clear");
@@ -99,4 +99,7 @@ if run:
             ok("a spool: its own page on the phone, as with its sticker", url == "/#spool=12" and "page:" in b, (url, a, b))
         else:
             ok(f"{link}: the push opens what the bell opens", a and a == b, (url, a, b))
+strip = (JS / "strip.js").read_text()
+ok("a message about one of several printers opens that one, not the one looked at last", "function showPrinter(ctl = false, id = pOpen)" in strip and "x.id === id" in function("strip.js", "showPrinter")
+   and '"printer:" + pid' in (APP / "layernote.py").read_text() and '"printer:" + pid' in (APP / "watcher.py").read_text())
 done()

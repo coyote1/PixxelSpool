@@ -68,6 +68,10 @@ def state_in(data: dict) -> dict:
         return data
     keep = {k: pr[k] for k in ("ams_mapping", "plate_idx", "file") if k in pr} \
         if pr["command"] == "project_file" and not str(pr["result"]).upper().startswith("FAIL") else {}
+    both = pr.get("ams_mapping"), pr.get("ams_mapping2")
+    if keep and all(isinstance(x, list) for x in both):      # two nozzles: only the second list names the external holders (startcmd.command)
+        keep["ams_mapping"] = [y["ams_id"] if x == -1 and isinstance(y, dict) and y.get("ams_id") in (254, 255) and y.get("slot_id") == 0 else x
+                               for x, y in itertools.zip_longest(both[0], both[1][:len(both[0])])]
     return {**{k: v for k, v in data.items() if k != "print"}, **({"print": keep} if keep else {})}
 
 
@@ -561,6 +565,16 @@ def _loaded(p: dict) -> set:
     return out
 
 
+def in_nozzle(p: dict) -> dict:
+    """{global slot number as string: the extruder (0 right, 1 left) its filament sits in} on printers that say it per nozzle."""
+    out = {}
+    for e in (((p.get("device") or {}).get("extruder") or {}).get("info")) or []:
+        us = _split_slot(int(_f(e.get("snow"), 0xFFFF)))
+        if us and us[0] < 254:
+            out[str(_gid(*us))] = int(_f(e.get("id"), 0))
+    return out
+
+
 def ext_loaded(p: dict) -> set:
     """Names of the external holders whose filament sits in a nozzle now, printing or not. H2 series: per extruder
     "snow", units 254 and 255 are the holders (seen on an H2C: 65280 = External spool 2 loaded, 65279 nothing);
@@ -663,16 +677,20 @@ def _map_name(m: int) -> str:
 
 
 def _active(p: dict) -> set:
-    """Global ids (as strings, see _gid) of the slots feeding a nozzle right now. H2 models report this per nozzle
-    (extruder info "snow"); their tray_now then only holds the slot number without the unit (#134: with a Filament
+    """Global ids (as strings, see _gid) of the slots feeding a nozzle right now, with two nozzles the one in use (the other
+    one keeps its filament meanwhile). H2 models report this per nozzle (extruder info "snow"); their tray_now then only holds the slot number without the unit (#134: with a Filament
     Track Switch tray_now "2" meant unit 1, slot 2). Other models: tray_now."""
-    ext = ((p.get("device") or {}).get("extruder") or {}).get("info") or []
+    dev = (p.get("device") or {}).get("extruder") or {}
+    ext, cur = dev.get("info") or [], dev.get("state")
+    if len(ext) > 1 and isinstance(cur, int):      # bits 4-7: the extruder in use, as in Bambu Studio
+        ext = [e for e in ext if isinstance(e, dict) and e.get("id") == cur >> 4 & 15 and "snow" in e] or ext
+        p = {**p, "device": {"extruder": {"info": ext}}}
     snow = [e.get("snow") for e in ext if isinstance(e, dict) and isinstance(e.get("snow"), (int, float))]
     if not snow:
         return {str((p.get("ams") or {}).get("tray_now", ""))}
-    # external holders: still by tray_now (254/255); the nozzle info is not known for them yet
-    now = str((p.get("ams") or {}).get("tray_now", ""))
-    out = {now} if now in ("254", "255") else set()
+    # external holders, too: their tray_now is 255 also when nothing is loaded
+    pulled = ext_loaded(p)
+    out = {str(x.get("id")) for x in _ext_trays(p) if _ext_name(x.get("id")) in pulled}
     for v in snow:
         us = _split_slot(int(v))
         if us and us[0] not in (254, 255):
@@ -729,7 +747,7 @@ def ha_trays(state: dict, model: str = "") -> list:
     """Slots in the same shape as homeassistant.fetch_trays, so stock sync and display stay the same."""
     p = state.get("print") or {}
     ams = p.get("ams") or {}
-    now = _active(p)
+    now, noz = _active(p), in_nozzle(p)
     out = []
 
     def one(t: dict, name: str, gid: str, unit: Optional[dict] = None, ams_no: int = 0) -> dict:
@@ -756,7 +774,7 @@ def ha_trays(state: dict, model: str = "") -> list:
             hum, temp = _unit_climate(unit)
             d.update(humidity=hum, humidity_level=int(_f(unit.get("humidity"), 0)) or None,
                      ams_temp=temp, own_power=_own_power(unit), drying=_drying(unit),
-                     can_dry=_can_dry(p, unit), loaded=gid in _loaded(p), measures=_measures(unit, model),
+                     can_dry=_can_dry(p, unit), loaded=gid in _loaded(p), noz=noz.get(gid), measures=_measures(unit, model),
                      kind=unit_kind(unit, model))
             if not d["measures"]:
                 d["remain"] = -1        # an AMS lite says 100 % whatever is left: not known
@@ -868,14 +886,21 @@ def startable(t) -> bool:
 
 
 def _mapping(p: dict) -> list:
-    """#187: the A1 (and other models without the H2's Filament Track Switch) report only ams_mapping (-1 = unused)."""
-    return p.get("mapping") or p.get("ams_mapping") or []
+    """#187: the A1 (and other models without the H2's Filament Track Switch) report only ams_mapping (-1 = unused).
+    A single external holder is 254 in one protocol and 255 in the other, whatever number it reports itself: always its own here
+    (with two nozzles there are two, one of them may only not be reported yet)."""
+    m, one = p.get("mapping") or p.get("ams_mapping") or [], _ext_trays(p)
+    if not p.get("mapping") and isinstance(m, list) and all(x == -1 for x in m):       # says nothing: as if it were not there
+        return []
+    if len(one) != 1 or not isinstance(m, list) or not one_nozzle(p):
+        return m
+    return [int(_f(one[0].get("id"), 254)) if isinstance(x, (int, float)) and _map_name(int(x)).startswith("External") else x for x in m]
 
 
 def _bare(name) -> str:
     """The name of a print without the ending of its file: switched on again in the middle of a print, the A1 calls it
     "x.gcode.3mf" that was "x" before."""
-    return re.sub(r"(\.gcode)?\.3mf$", "", str(name or ""), flags=re.I) or str(name or "")
+    return re.sub(r"((\.gcode)?\.3mf)+$", "", str(name or ""), flags=re.I) or str(name or "")
 
 
 def _task_id(p: dict) -> str:
@@ -899,16 +924,17 @@ def _other_print(old: tuple, new: tuple) -> bool:
     return all(local) and not any(t.startswith("local::") for t, _ in (old, new))
 
 
-def kept_slots(pid: str, jb: dict) -> list:
-    """The ams_mapping of the print a printer reports first after a restart, as the watcher stored it (watcher._save_seats): the
-    A1 says it only at the start of a print. [] when it is not that print: less far than it was then."""
+def kept_print(pid: str, jb: dict) -> tuple:
+    """(ams_mapping, plate, path of the file PixxelSpool sent) of the print a printer reports first after a restart, as the watcher stored
+    them (watcher._save_seats): the A1 says its slots only at the start of a print, its plate never. ([], 0, "") when it is not that
+    print: less far than it was then."""
     try:
         with db.session() as conn:
-            r = conn.execute("SELECT log, slots FROM seats WHERE printer = ? AND task = ?", (pid, jb["task"])).fetchone()
-        at, slots = (json.loads(r["log"] or "[]"), json.loads(r["slots"] or "[]")) if r else ([], [])
+            r = conn.execute("SELECT log, slots, plate, file FROM seats WHERE printer = ? AND task = ?", (pid, jb["task"])).fetchone()
+        at, *kept = (json.loads(r["log"] or "[]"), json.loads(r["slots"] or "[]"), r["plate"] or 0, r["file"] or "") if r else ([], [], 0, "")
     except (sqlite3.Error, ValueError):
-        return []
-    return slots if jb["state"] in ("finish", "failed") or not at or at[-1][1] <= (jb["progress"] or 0) + 1 else []
+        return [], 0, ""
+    return tuple(kept) if jb["state"] in ("finish", "failed") or not at or at[-1][1] <= (jb["progress"] or 0) + 1 else ([], 0, "")
 
 
 def runs_again(task: str, was: float, now: float, gap: float) -> bool:
@@ -1017,7 +1043,7 @@ def printer_view(state: dict, printer: str = "") -> dict:
         "mounted": mounted, "rack": rack, "air": air, "switch": track_switch(p),
         # bed control (advanced): homed Z axis (home_flag bit 2; 0 = not reported, counts as homed, as in Bambu Studio);
         # on an A1 the bed does not move up and down, the Z axis is the gantry
-        "home_z": _home_z(p), "slinger": printer in BED_SLINGER,
+        "home_z": _home_z(p), "slinger": printer in BED_SLINGER if printer else None,       # None: not known which way it moves
         "ctl": _ctl_view(p, dev, duct, printer),
     }
 
@@ -1032,10 +1058,10 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
             for e in sorted(ext, key=lambda e: -int(e.get("id", 0)))] or \
            [{"part": "nozzle", "nozzle": 0, "label": "Nozzle", "cur": _f(p.get("nozzle_temper")), "tar": _f(p.get("nozzle_target_temper"))}]
     heat.append({"part": "bed", "label": "Bed", "cur": _f(p.get("bed_temper")), "tar": _f(p.get("bed_target_temper"))})
-    if dev.get("ctc"):
+    top = heat_max(printer)
+    if dev.get("ctc") and "chamber" in top:       # others name the temperature there as well
         cur, tar = _temp(((dev.get("ctc") or {}).get("info") or {}).get("temp"))
         heat.append({"part": "chamber", "label": "Chamber", "cur": cur, "tar": tar})
-    top = heat_max(printer)
     for h in heat:
         h["max"] = top[h["part"]]
     names = {1: "Part cooling fan", 2: "Auxiliary fan", 3: "Chamber fan"}
@@ -1247,17 +1273,23 @@ def calib_steps(p: dict, printer: str) -> list:
     return steps
 
 
+# how hot each model goes and whether it heats its chamber, from Bambu Studio's resources/printers/*.json (the ranges of the
+# temperatures there): nozzle, bed, chamber (None: it only measures it, or not even that)
+HEAT = {"X1 Carbon": (300, 120, None), "X1": (300, 120, None), "X1E": (320, 110, 60), "P1P": (300, 100, None), "P1S": (300, 100, None),
+        "P2S": (300, 110, None), "P3C": (300, 110, None), "A1 mini": (300, 80, None), "A1": (300, 100, None), "A2L": (300, 80, None),
+        "X2D": (300, 120, 65), "H2D": (350, 120, 65), "H2D Pro": (350, 120, 65), "H2C": (350, 120, 65), "H2S": (350, 120, 65), "H3C": (350, 120, 65)}
+
+
 def heat_max(printer: str) -> dict:
-    """How hot the heaters of this model may be set, after Bambu Lab's data sheets; a model not listed: as the H2 series."""
-    return {"nozzle": {"X1E": 320}.get(printer, 300 if printer in ("X1 Carbon", "X1", "P1P", "P1S", "A1", "A1 mini") else 350),
-            "bed": {"A1 mini": 80, "A1": 100, "P1P": 100, "P1S": 100}.get(printer, 120), "chamber": 60 if printer == "X1E" else 65}
+    """How hot the heaters of this model may be set. A model not listed: what every one of them stands."""
+    return {k: v for k, v in zip(("nozzle", "bed", "chamber"), HEAT.get(printer, (300, 80, None))) if v}
 
 
 # printers without an enclosure, and the ones whose AMS is an AMS lite
-NO_ENCLOSURE = ("A1", "A1 mini", "P1P")
-AMS_LITE = ("A1", "A1 mini")
-# not CoreXY: the bed moves along Y, the gantry along Z (Bambu Studio turns Y and Z round for them)
-BED_SLINGER = ("A1", "A1 mini")
+NO_ENCLOSURE = ("A1", "A1 mini", "A2L", "P1P")
+AMS_LITE = ("A1", "A1 mini", "A2L")
+# not CoreXY ("i3" there): the bed moves along Y, the gantry along Z (Bambu Studio turns Y and Z round for them)
+BED_SLINGER = ("A1", "A1 mini", "A2L")
 
 
 def _home_z(p: dict) -> bool:
@@ -1363,7 +1395,7 @@ NO_FILAMENT = {"tray_type": "", "tray_info_idx": "", "tray_color": "FFFFFF00", "
 
 
 # no temperature sensor in the chamber: they send a fixed 5 °C
-NO_CHAMBER_SENSOR = ("A1", "A1 mini", "P1P", "P1S")
+NO_CHAMBER_SENSOR = ("A1", "A1 mini", "A2L", "P1P", "P1S")
 
 
 def _noz_material(t: str) -> str:
@@ -1414,8 +1446,8 @@ def slot_nozzles(state: dict) -> dict:
 
 
 def slot_sides(state: dict) -> dict:
-    """{AMS unit: 1 left, 2 right} on a printer with two nozzles, as startcmd.plate names the sides; a unit that
-    feeds both (Filament Track Switch) or does not say is left out."""
+    """{AMS unit or external holder: 1 left, 2 right} on a printer with two nozzles, as startcmd.plate names the sides; what
+    feeds both (Filament Track Switch) or does not say is left out. Holders: 255 is the right one (seen on an H2C), 254 the left one."""
     p = state.get("print") or {}
     noz = ((p.get("device") or {}).get("nozzle") or {}).get("info") or []
     if not {0, 1} <= {int(_f(n.get("id"), -1)) for n in noz if isinstance(n, dict)}:
@@ -1428,7 +1460,15 @@ def slot_sides(state: dict) -> dict:
             ext = None
         if ext in (0, 1):
             out[int(_f(u.get("id"), 0))] = 2 - ext
+    if len(_ext_trays(p)) > 1 and not track_switch(p):
+        out.update({254: 1, 255: 2})
     return out
+
+
+def apart(sides: dict, a: int, b: int) -> bool:
+    """These two slots (global numbers) feed different nozzles: one cannot take over from the other. sides: slot_sides()"""
+    x, y = (sides.get(g if g >= HT_BASE else g // 4) for g in (a, b))
+    return bool(x and y) and x != y
 
 
 def nozzle_sizes(state: dict) -> list:
@@ -1507,8 +1547,10 @@ class BambuThread(threading.Thread):
         self._sure = True            # the print file was read while it certainly was the one being printed
         self._again = False          # read it once more
         self._read_map: list = []    # the slots it was read with
+        self._hum: tuple = ([], 0.0)     # the humidity of each slot's AMS as last told, and when
         self._map_at = 0.0           # when the printer last sent ams_mapping
-        self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when, print_no then)
+        self._plate = 0              # the plate it prints, when that is certain
+        self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when, print_no then, path on the printer)
         self._cali: Optional[dict] = None        # what it reported last while calibrating (CALIB_LOG)
         self._cali_left: Optional[dict] = None   # see _calib_left()
         self.archived: Optional[dict] = None     # the running print's file in the print archive (task, name, sha, plate)
@@ -1592,9 +1634,10 @@ class BambuThread(threading.Thread):
             return self._hold(cmd(command="print_speed", param=str(num("level"))), "speed", num("level"))
         if action == "temp":
             v, part = num("value"), a.get("part")
-            if part == "chamber" and not dev.get("ctc"):        # COD-4: only a chamber the printer heats
+            top = heat_max(model_name(self._serial or ""))
+            if part == "chamber" and not (dev.get("ctc") and part in top):        # COD-4: only a chamber the printer heats
                 raise ValueError("Invalid request")
-            if not 0 <= v <= heat_max(model_name(self._serial or "")).get(part, -1):
+            if not 0 <= v <= top.get(part, -1):
                 raise ValueError("Temperature out of range")
             if part == "bed":
                 return cmd(command="set_bed_temp", temp=v) if _fun_bit(p, 39) else gcode(f"M140 S{v}\n")
@@ -1888,7 +1931,10 @@ class BambuThread(threading.Thread):
             raise ValueError("Unknown axis")
         with self._lock:
             p = dict(self.raw.get("print") or {})
-        flip = model_name(self._serial) in BED_SLINGER and axis in ("Y", "Z")
+        model = model_name(self._serial)
+        if axis == "Z" and not model:       # the nozzle would go down on some where the bed goes up on others
+            raise ValueError("Invalid request")
+        flip = model in BED_SLINGER and axis in ("Y", "Z")
         if _fun_bit(p, 38):
             d = (1 if step > 0 else -1) * (-1 if flip else 1)
             return self.request({"print": {"command": "xyz_ctrl", "axis": axis, "dir": d, "mode": 1 if abs(step) >= 10 else 0}}, MOVE_WAIT)
@@ -2204,14 +2250,15 @@ class BambuThread(threading.Thread):
                 other = False
             # the answer to the start of this very print from here, then the printer was out of reach: still its own slots
             # (not once it was seen: the same file started again on its screen may take others)
-            own = self._sent and self._sent[0] == pr.get("subtask_name") and self._sent[3] == self.print_no \
+            own = self._sent and _bare(self._sent[0]) == _bare(pr.get("subtask_name")) and self._sent[3] == self.print_no \
                 and self._sent[2] <= self._map_at and time.time() - self._sent[2] <= SENT_FOR
             if not self._was_active and pr.get("ams_mapping") and time.time() - self._map_at > MAP_FRESH and not own \
                     and (other or (pr.get("gcode_state") or "").lower() in ("prepare", "running", "pause")):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
                 # on the printer itself): better none than the wrong slots
                 pr.pop("ams_mapping")
-            if not self._jstate and pr.get("gcode_state") and not _mapping(pr) and (slots := kept_slots(self.pid, job(self.raw))):
+            slots, plate, path = kept_print(self.pid, job(self.raw)) if not self._jstate and pr.get("gcode_state") else ([], 0, "")
+            if slots and not _mapping(pr):
                 pr["ams_mapping"] = slots       # _map_at stays 0: the next print does not take them over
             ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
             if (left := self._calib_left()) is not None:
@@ -2238,8 +2285,12 @@ class BambuThread(threading.Thread):
             now = time.time()
             self._soon = [now + 1.5, now + 6, now + 15]
         self._bits = bits
+        # one percent up or down: at most once a minute, a value between two numbers would load every open page anew each second
+        hum, (told, at) = [t["humidity_pct"] for t in ts], self._hum
+        if hum != told and (not 0 <= time.time() - at < 60 or len(hum) != len(told) or any(a != b and (a is None or b is None or abs(a - b) > 1) for a, b in zip(hum, told))):
+            self._hum = hum, time.time()
         sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
-                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left, feeding(pr)])
+                           for t in ts], self._hum[0], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left, feeding(pr)])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
             # a new print: read its file again even if it has the same id as the last one (#189: a local print of the
@@ -2248,10 +2299,12 @@ class BambuThread(threading.Thread):
             self.state.pop("weights_task", None)
             self._wtry = (None, 0, 0.0)
             self._used = set()
-            self.total_min, self._sure, self._again = None, False, False
+            self.total_min, self._sure, self._again, self._plate = None, False, False, 0
             if self._sent and time.time() - self._sent[2] > SENT_FOR:
                 self._sent = None       # that one is long over: the same name again came from elsewhere
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
+        if plate and not self._sent:
+            self._sent = (jb["name"], plate, 0.0, self.print_no - 1, path)        # 0.0: long ago, so the next print does not take it over
         if self._was_active and jb["state"] in ("finish", "failed"):
             self._map_at = 0.0      # its slots go with it, however short it was: the next one from the printer's screen may take others
         if not self._was_active or _task_id(pr):        # nothing said for a moment: the one before stays known, to tell the next one from it
@@ -2295,7 +2348,8 @@ class BambuThread(threading.Thread):
         try:
             cfg, info, early = get(self.pid), {}, jb["state"] == "prepare"
             w = printerfiles.job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], early=early,
-                            loaded=self._trays(), used=set(self._used), info=info, jb=jb, sent=self._sent_plate(jb)) if cfg else {}
+                            loaded=self._trays(), used=set(self._used), info=info, jb=jb, sent=self._sent_plate(jb),
+                            path=self._sent_path(jb)) if cfg else {}
             if no != self.print_no:     # the next print runs by now, perhaps the same file from another slot: read for that one
                 return
             fits = printerfiles.same_time(jb["remaining_min"], info.get("minutes"))
@@ -2307,6 +2361,7 @@ class BambuThread(threading.Thread):
                 from . import stats
                 stats.save_thumb(jb["task"] or jb["name"], jb["name"], *info["png"])
             if fits or not early:
+                self._plate = info.get("sure") or self._plate
                 self._archive(jb, cfg, info)
             self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=None,
                               weights_fils=info.get("fils") or {})
@@ -2347,9 +2402,25 @@ class BambuThread(threading.Thread):
         if sha:
             self.archived = {"task": jb["task"], "name": jb["name"], "sha": sha, "plate": info.get("plate") or jb["plate"]}
 
+    def plate_now(self) -> int:
+        """The plate of the running print, 0 when it is not known (yet)."""
+        jb = job(self.snapshot())
+        return self._plate or self._sent_plate(jb) or (jb["plate"] if jb["plate_known"] else 0)     # said at the start, its file is read later
+
+    def sent_now(self) -> tuple:
+        """(plate, path of the file) of the running print to keep over a restart, see kept_print()."""
+        return self.plate_now(), self._sent_path(job(self.snapshot()))
+
     def _sent_plate(self, jb: dict) -> int:
         """The plate PixxelSpool started this job with, 0 when it was started elsewhere."""
-        return self._sent[1] if self._sent and self._sent[0] == jb["name"] else 0
+        return self._sent[1] if self._sent and _bare(self._sent[0]) == _bare(jb["name"]) else 0
+
+    def _sent_path(self, jb: dict) -> str:
+        """Where the file of this job lies on the printer, when PixxelSpool sent it for this very print, else "": one of the same
+        name can lie in the printer's cache."""
+        s = self._sent
+        return s[4] if s and len(s) > 4 and self.print_no - s[3] == 1 and _bare(s[0]) == _bare(jb["name"]) else ""
+
     def start_print(self, remote: str, name: str, plate: int, ams_mapping: list, ams_mapping2: list,
                     level="auto", timelapse: bool = False, flow="auto", info: Optional[dict] = None, picked: Optional[dict] = None) -> dict:
         """Print a file on the printer's SD card (remote: its path there), as Bambu Studio does in the LAN (startcmd):
@@ -2375,8 +2446,15 @@ class BambuThread(threading.Thread):
         payload = startcmd.command(model, remote, name, plate, ams_mapping, ams_mapping2, level, flow, timelapse, info, nozzles)
         log.info("Printer %s: print %s, plate %d, slots %s%s", self.pid, payload["print"]["url"], plate, ams_mapping,
                  ", error %08X cleared first" % err if err else "")
-        self._sent = (name, int(plate), time.time(), self.print_no)      # the A1 does not say which plate it prints
-        return self.request(payload, 8)
+        self._sent = (name, int(plate), time.time(), self.print_no, remote)      # the A1 does not say which plate it prints
+        r = self.request(payload, 8)
+        if not r["ok"]:
+            self.not_begun()
+        return r
+
+    def not_begun(self) -> None:
+        """The print started here last was refused, or the printer never began it: one of this name that begins now may be another file."""
+        self._sent = self._sent and self._sent[:4]
 
     def read_late(self, task: str) -> bool:
         """The print is over and its file was never read: the file is still on the printer, which is no longer busy.
@@ -2389,7 +2467,7 @@ class BambuThread(threading.Thread):
         info: dict = {}
         try:
             w = printerfiles.job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], loaded=self._trays(), used=set(self._used), info=info, jb=jb,
-                            sent=self._sent_plate(jb))
+                            sent=self._sent_plate(jb), path=self._sent_path(jb))
         except Exception as e:
             log.info("Print file %s (after the print): %s", jb["name"], e)
             return False
@@ -2415,9 +2493,9 @@ class BambuThread(threading.Thread):
         try:
             with db.session() as conn:
                 # #192: matched by the file name (the shown name may be the user's own); older prints only have the name
-                rows = conn.execute("SELECT ts, detail, minutes FROM prints WHERE (file = ? OR (file IS NULL AND name = ?)) "
+                rows = conn.execute("SELECT ts, detail, minutes FROM prints WHERE (file IN (?, ?, ?, ?) OR (file IS NULL AND name = ?)) "
                                     "AND state = 'finish' AND grams > 0 AND (printer = ? OR printer IS NULL) ORDER BY ts DESC LIMIT 10",
-                                    (jb["name"], jb["name"], name_of(self.pid) or None)).fetchall()
+                                    (jb["name"], b := _bare(jb["name"]), b + ".gcode.3mf", b + ".3mf", jb["name"], name_of(self.pid) or None)).fetchall()
                 for r in rows:
                     if not printerfiles.same_time(self.total_min, r["minutes"]):
                         continue

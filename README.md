@@ -287,7 +287,7 @@ firmware 0.5.7 and the PixxelScale neo 0.9.4 or newer.
 - **Password** (**Options › System › Password**, needed for advanced control): each device stays signed in for 30 days,
   a recovery code is shown once, and passkeys can be added on the HTTPS address. Forgot it? Home Assistant: in the app's
   configuration, Windows/Mac: tray or menu bar icon › **Reset password**, Pi: `cd ~/pixxelspool && .venv/bin/python -m
-  filament_tool.auth reset`.
+  filament_tool.auth reset`, Docker: `docker exec pixxelspool python -m filament_tool.auth reset`.
 - **Remote access:** in Home Assistant through Home Assistant. Otherwise via [Tailscale](https://tailscale.com): install
   it where PixxelSpool runs (Pi: `./install.sh --remote`), turn it on under **Options › System › Remote access** and
   open the shown `https://….ts.net` address on your phone. Never forward a port to PixxelSpool, and set a password.
@@ -306,7 +306,6 @@ the reader. To start, an inexpensive USB reader is enough.
 | ACS ACR122U | USB | tested | [Amazon](https://www.amazon.de/dp/B00GYPIZG6) |
 | PN532 board with USB-C ("PN532 V2.0 USB-C") | USB (serial) | tested | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
 | ACS ACR1552U | USB | should work | – |
-| After a power cut during an update PixxelSpool no longer starts on the Pi | Your data is safe. Bring the earlier version back: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Installed with git: `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.4.1-beta.3` (the version that ran before), then restart. For updates from 1.5 on PixxelSpool does this itself. |
 | PN532 module V3 (Elechouse, Hailege …) | GPIO (I2C), Pi only | tested | – |
 
 The links are examples (Amazon Germany) of what we tested, without affiliate codes. Not suitable: readers that "type"
@@ -363,7 +362,8 @@ is enough as a weight.
 
 - **Updates:** PixxelSpool shows new versions in the bell. **Home Assistant:** **Settings › Apps**. **Windows/Mac:**
   install the new download over the old one. **Docker:** `docker compose pull && docker compose up -d`. **Pi:** under
-  **Options › About** (with backup and rollback) or `cd ~/pixxelspool && git pull && ./install.sh`.
+  **Options › About** (with backup and rollback) or
+  `cd ~/pixxelspool && git fetch && git checkout -B main origin/main && ./install.sh`.
 - **Back to an earlier version:** **Pi:** under **Options › About**. **Windows/Mac:** install the earlier download over the new
   one. **Docker:** put its number as the tag into `docker-compose.yml`, e.g. `:1.4.1-beta.3` instead of `:latest`. From 1.5
   back to 1.4 your data stays. **Home Assistant:** restore its backup from before the update, what came later is missing then.
@@ -384,9 +384,9 @@ is enough as a weight.
 On its own, PixxelSpool only goes online to look on GitHub for new versions of PixxelSpool and of the printer firmware (can
 be turned off) and to load printer error texts from Bambu Lab. Push messages and remote access use the internet when you turn
 them on. So that it is known how many
-people use PixxelSpool, every installation downloads a tiny file from GitHub once per version, and GitHub counts the
-downloads. Nothing from your storage is sent, and as with every
-download GitHub sees the IP address. You can switch it off under **Options › About › Privacy**.
+people use PixxelSpool, it asks whether it may count you. Then it downloads a tiny file from GitHub once per version, and
+GitHub counts the downloads. Nothing from your storage is sent, and as with every
+download GitHub sees the IP address. You can switch it off at any time under **Options › About › Privacy**.
 
 <details>
 <summary><b>Troubleshooting</b></summary>
@@ -395,12 +395,14 @@ download GitHub sees the IP address. You can switch it off under **Options › A
 | --- | --- |
 | Page not reachable | Same Wi-Fi? Try the IP address (shown by `install.sh` and the tray/menu bar icon). Windows/Mac: firewall, computer on. |
 | `pixxelspool.local` not found | Some Wi-Fi systems rename the Pi to `pixxelspool-2.local`; `sudo systemctl restart avahi-daemon` usually helps. |
+| After a power cut or with a full card during an update PixxelSpool no longer starts on the Pi | Your data is safe. If the card is full, make room first. Bring the earlier version back: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Installed with git: finish the update with `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.5.0` (the version it was updating to), then restart. For updates from 1.5 on PixxelSpool does this itself. |
+| PixxelSpool no longer starts, and `journalctl --user-unit pixxelspool` (Docker: `docker logs pixxelspool`) says `malformed` or `not a database` | The database is damaged, often by a failing memory card. Put the newest nightly backup in its place, on the Pi with `cd ~/pixxelspool && mv data/inventory.db data/inventory.damaged.db && rm -f data/inventory.db-journal && cp "$(ls data/backups/inventory-????-??-??.db | tail -n 1)" data/inventory.db && systemctl --user restart pixxelspool`. With Docker, do the same with the files in `data` and restart the container. Then replace the card. |
 | PN532 on the Pi not found | Switches on I2C, rebooted after installing? `i2cdetect -y 1` must show `24`. |
 | USB reader not found | Replug it. Windows: ACS driver if needed. Pi: `pcsc_scan`. PN532 USB-C: switches on HSU/UART. Home Assistant: port chosen in the options? |
 | Tag not readable | Hold the Bambu Lab logo steadily on the reader. If nothing happens, turn the spool a quarter. Other brands need an NFC sticker. |
 | Printer "Not reachable" | Switched on, same network, current IP, current access code? Then **Connect again**. Mac: allow local network access. |
 
-Logs: **Options › System › Log** (secrets redacted), on the Pi also `journalctl --user -u pixxelspool -f`.
+Logs: **Options › System › Log** (secrets redacted), on the Pi also `journalctl --user-unit pixxelspool -f`.
 
 </details>
 

@@ -103,7 +103,7 @@ function pfull(p) {
   const skip = can && active && p.ctl?.skip && !p.calibration && ["running", "pause"].includes(p.state) ? `<button type="button" class="pctlmore" data-pskip="${esc(p.id)}">${SKIP_ICO}<span class="pgl">${esc(L("Skip objects"))}</span><span class="chev">›</span></button>` : "";     // belongs to this print, so it stands above speed and control
   const ln = layerNoteRow(p), ctl = can || d3 || ln ? `<div class="pgroup pctlgroup">${d3}${ln}${skip}${can ? `${active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${icon("sliders")}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button>` : ""}</div>` : "";
   // filament on its way without a print: what happens now, in place of the last job
-  const feed = p.feeding && !active ? `<div class="pjob pfeed" role="status"><i class="feedspin" aria-hidden="true"></i><div class="grow"><b>${esc(tr(p.state_text))}</b><span class="sub">${esc([tr(p.feeding.slot), tr(p.feeding.step)].filter(Boolean).join(" · "))}</span></div></div>` : "";
+  const feed = p.feeding && !active ? `<div class="pjob pfeed" role="status"><i class="feedspin" aria-hidden="true"></i><div class="grow"><b>${esc(tr(p.state_text))}</b><span class="sub">${esc([traySlot(p.feeding.slot, p.id), tr(p.feeding.step)].filter(Boolean).join(" · "))}</span></div></div>` : "";
   return `${feed ? feed + ctl : showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}">${icoSvg("x")}</button>`}</div>
     ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
@@ -129,7 +129,7 @@ function addonTile(p) {
   const side = { right: L("right"), left: L("left") };
   const ico = (k, tip) => `<span class="addon ${k}" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${ADDON_ICO[k]}</span>`;
   const icons = [pw ? ico("power", L("{0}: own power supply", pw)) : "",
-    p.switch ? ico("switch", ["Track Switch", ...p.switch.lanes.map((l, i) => `${i + 1}: ${l.slot ? tr(l.slot) + (l.nozzle ? " → " + side[l.nozzle] : "") : L("empty")}`)].join(" · ")) : ""].filter(Boolean);
+    p.switch ? ico("switch", ["Track Switch", ...p.switch.lanes.map((l, i) => `${i + 1}: ${l.slot ? traySlot(l.slot, p.id) + (l.nozzle ? " → " + side[l.nozzle] : "") : L("empty")}`)].join(" · ")) : ""].filter(Boolean);
   return icons.length ? detTile(L("Add-ons"), `<span class="addons">${icons.join("")}</span>`, { cls: "addontile" }) : "";
 }
 // advanced control window (LAN-only mode with developer mode): moves by 10 and 1 mm and Home, as in Bambu Studio;
@@ -202,7 +202,7 @@ async function pickPrinterPic(p) {
     try { blob = await shrinkPicture(f); } catch (e) { return toast(L("Please choose a picture (PNG, JPEG or WebP)")); }
     const r = await fetch(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } }).catch(() => null);
     if (!r) return toast(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?"));
-    if (!r.ok) { let m = ""; try { const d = await r.json(); m = d.error || d.detail; } catch (e) {} return toast(tr(m) || L("Could not save")); }
+    if (!r.ok) { const d = await r.json().catch(() => ({})); return toast(d.error || d.detail ? failText(r, d) : L("Could not save")); }
     await loadBambuCfg(); loadPrinter(); toast(L("Picture saved"));
   };
   inp.click();

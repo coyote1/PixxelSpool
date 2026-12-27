@@ -36,6 +36,32 @@ ok("rewrite shorter", stickers.write(stickers.ndef("http://a/#spool=1"), t.read,
 ok("locked", stickers.write(n, (x := NTAG(lock=0x10)).read, x.put) == "locked")
 ok("format", stickers.write(n, (x := NTAG(cc=0)).read, x.put) == "format")
 ok("size", stickers.write(n, (x := NTAG(size=2)).read, x.put) == "size")
+
+# a maker's data further back: a link that is long enough to reach it is not written, a shorter one leaves it as it is
+long, short = stickers.ndef("https://filament.my-home.example/pixxelspool/#spool=123"), stickers.ndef("http://192.0.2.100:8000/#spool=12")
+for name, first in (("nothing", bytes(4)), ("empty", b"\x03\x00\xFE\x00"), ("new", b"\x01\x03\xA0\x0C\x34\x03\x00\xFE"), ("a link", stickers.ndef("https://maker.example/"))):
+    x = NTAG()
+    x.m[4:4 + len(first) // 4] = [first[i:i + 4] for i in range(0, len(first), 4)]
+    x.m[16:18] = [b"\x36\xEE\xEE\xEE", b"\xEE\x00\x01\x02"]
+    was = list(x.m)
+    ok(f"maker's data behind {name} stays", stickers.write(long, x.read, x.put) == "used" and x.m == was, x.m[4:19])
+    ok(f"short link before it, {name}", stickers.write(short, x.read, x.put) == "ok" and x.m[16:18] == was[16:18])
+x = NTAG()
+ok("long, short, long again", [stickers.write(d, x.read, x.put) for d in (long, short, long)] == ["ok"] * 3)
+for torn in range(1, len(long) // 4 + 2):       # lifted after so many pages: written the next time
+    x, n_put = NTAG(), 0
+
+    def put(p, d):
+        global n_put
+        n_put += 1
+        if n_put > torn:
+            raise RuntimeError("lifted")
+        x.put(p, d)
+    try:
+        stickers.write(long, x.read, put)
+    except RuntimeError:
+        pass
+    ok(f"lifted after {torn} pages", stickers.write(long, x.read, x.put) == "ok", x.m[4:19])
 with db.session() as c:
     pid = c.execute("SELECT id FROM products WHERE bambu_no IS NOT NULL LIMIT 1").fetchone()["id"]
     pid2 = c.execute("SELECT id FROM products WHERE id != ? LIMIT 1", (pid,)).fetchone()["id"]
@@ -72,13 +98,24 @@ scans.on_tag(tag(A), "r1")
 ok("scan opens the color", scans.last_scan["kind"] == "sample" and "fresh" not in scans.last_scan)
 ok("clock", clocks._scan_view(scans.last_scan)["k"] in ("spool", "empty"))
 
-# another color takes the sticker
+# another color takes the sticker, but not without a question
+stickers.expect("color", pid2, U + f"color={pid2}")
+scans.on_tag(tag(A), "r0")
+with db.session() as c:
+    ok("asked first", (scans.last_scan["kind"], scans.last_scan["product"]["id"], scans.last_scan["uid"]) == ("sample", pid, A)
+       and scans.last_scan.get("msg") and stickers.of_color(c, pid) and not stickers.of_color(c, pid2), scans.last_scan)
+    ok("released", scanning.release_sticker(c, A) == (A, None))
 stickers.expect("color", pid2, U + f"color={pid2}")
 scans.on_tag(tag(A), "r0")
 ok("moved to another color", scans.last_scan["product"]["id"] == pid2)
 ok("old firmware", stickers.for_wireless(O, A) == {} and events[-1]["state"] == "old")
 
 # spool
+stickers.expect("spool", sid, U + f"spool={sid}")
+scans.on_tag(tag(A), "r1")
+ok("a sample stays one until asked", scans.last_scan["kind"] == "sample" and scans.last_scan.get("msg"), scans.last_scan)
+with db.session() as c:
+    scanning.release_sticker(c, A)
 stickers.expect("spool", sid, U + f"spool={sid}")
 scans.on_tag(tag(A), "r1")
 ok("linked to the spool", scans.last_scan["kind"] == "linked" and scans.last_scan["spool"]["id"] == sid, scans.last_scan)
@@ -266,6 +303,12 @@ with db.session() as c:
     c.execute("DELETE FROM stickers WHERE uid=?", (C,))
 spools.spool_sticker_add(Request2, sid, {})
 r = readers.wreader_scan(Request, {"uid": D})
+ok("beside another spool's Bambu tag: it stays there until asked", "write" not in r and scans.last_scan.get("msg") and scans.last_scan["uid"] == D
+   and scans.last_scan["spool"]["id"] == bid, scans.last_scan)
+with db.session() as c:
+    scanning.release_sticker(c, D)
+spools.spool_sticker_add(Request2, sid, {})
+r = readers.wreader_scan(Request, {"uid": D})
 ok("moves to another spool", r["kind"] == "linked" and scans.last_scan["spool"]["id"] == sid, r)
 with db.session() as c:
     ok("not there any more", c.execute("SELECT COUNT(*) n FROM stickers WHERE spool_id=?", (bid,)).fetchone()["n"] == 0)
@@ -299,7 +342,24 @@ def took(name, call, uid, what, ref):
 
 on = lambda i: [x["uid"] for x in spools.spool_stickers(Request2, i)["stickers"]]
 took("a new one", spools.spool_sticker_add, X, "spool", sid)
+# everything that went by the sticker goes by its new spool: the next AMS slot, the scale it hangs on, the link asked for before
+went.clear()
+off, moved = [], []
+scans.machines.not_waiting = lambda i: off.append(i)
+scales.sticker_moved = lambda u: moved.append(u)
+spools.spool_sticker_add(Request2, sid, {"uid": X})      # "Write again", then another one lies there
+took("another one instead", spools.spool_sticker_add, Y, "spool", sid)
+r = readers.wreader_scan(Request, {"uid": X})
+ok("the one before is not written any more", r["kind"] == "plain" and "write" not in r, r)
+ok("the AMS slot is for its spool", went and set(went) == {sid} and moved == [Y] and not off, (went, moved, off))
+took("back", spools.spool_sticker_add, X, "spool", sid)
+spools.spool_sticker_add(Request2, sid, {"uid": X})
+spools.spool_sticker_remove(Request2, sid, X)
+r = readers.wreader_scan(Request, {"uid": X})
+ok("unlinked: not written any more", r["kind"] == "plain" and "write" not in r, r)
+took("a new one again", spools.spool_sticker_add, X, "spool", sid)
 took("a Bambu spool takes it over", spools.spool_sticker_add, X, "spool", bid)
+ok("... the AMS reads that one itself", off == [sid], off)
 ok("... not on the other one any more", (on(sid), on(bid)) == ([], [X]), (on(sid), on(bid)))
 took("a second one there", spools.spool_sticker_add, Y, "spool", bid)
 ok("... both", on(bid) == [X, Y], on(bid))
@@ -314,6 +374,27 @@ ok("... off the spool", on(sid) == [] and Y in [x["uid"] for x in catalog.color_
 took("and back", spools.spool_sticker_add, Y, "spool", sid)
 ok("... off the sample", Y not in [x["uid"] for x in catalog.color_stickers(Request2, pid)["stickers"]])
 ok("no number: refused, nothing changed", refused(spools.spool_sticker_add, Request2, sid, {"take": "NFC-1"}) and on(sid) == [Y], on(sid))
+# a link that still waits for its sticker, and the sticker goes: nothing is written on it any more
+place = lambda u: readers.wreader_scan(Request, {"uid": u})
+spools.spool_sticker_add(Request2, sid, {"uid": Y})     # "Write again", but the other one lies there: "Use it here"
+spools.spool_sticker_add(Request2, sid, {"take": X})
+r = place(Y)
+ok("replaced by another one: no link of that spool on it", r["kind"] == "plain" and "write" not in r, r)
+ok("... it is on the new one", "write" in place(X) and on(sid) == [X], on(sid))
+stickers._jobs.clear()
+spools.spool_sticker_add(Request2, sid, {"uid": X})
+spools.spool_sticker_remove(Request2, sid, X)
+ok("unlinked meanwhile: no link", "write" not in place(X))
+for what, api, undo in (("beside a Bambu tag", spools.spool_sticker_add, lambda: spools.spool_sticker_remove(Request2, bid, X)), ("color sample", catalog.color_sticker_add, lambda: catalog.color_sticker_remove(Request2, pid, X))):
+    ref = pid if api is catalog.color_sticker_add else bid
+    api(Request2, ref, {"take": X})
+    ok(what + ": written", "write" in place(X))
+    stickers._jobs.clear()
+    api(Request2, ref, {"uid": X})
+    undo()
+    ok(what + ", unlinked: no link", "write" not in place(X))
+spools.spool_sticker_add(Request2, sid, {"take": Y})
+stickers._jobs.clear()
 spools.spool_sticker_remove(Request2, sid, Y)
 E1 = "04AABBCCDDEE02"
 spools.spool_sticker_add(Request2, bid, {})

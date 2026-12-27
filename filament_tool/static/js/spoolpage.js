@@ -197,7 +197,11 @@ async function pageLoad() {
   try { a = await api(`api/spools/${c.id}${ams ? "/ams" : ""}`); } catch (e) { return; }
   if (spoolPage !== c || !mine()) return;
   if (ams) { c.data = a; c.s = a.spool; } else c.s = a;
-  if (c.step === "wait" && c.s.ams_slot && (c.s.ams_slot !== was || c.s.ams_slot === c.slot?.name)) return pageIn();
+  if (ams && c.s.ams_slot && (c.s.ams_slot !== was || c.step === "wait" && c.s.ams_slot === c.slot?.name)) return pageIn();
+  // the next slot is for another spool by now (its sticker was scanned, or it was chosen on another device), or this one is used up:
+  // put in now, it would be booked as that one
+  if (c.step === "wait" && c.s.status === "empty") return pageStep("spool");
+  if (c.step === "wait" && !a.chip && a.waiting === 0) { pageStep("ams"); return toast(L("No spool noticed in the AMS.")); }
   if (c.slot) c.slot = c.data?.trays.find((t) => t.entity === c.slot.entity && t.printer === c.slot.printer) || c.slot;
   drawSpoolPage();
 }

@@ -524,6 +524,23 @@ const barRoom = (() => {
   addEventListener("resize", () => fit());
   return fit;
 })();
+// the order was corrected while its delivery is scanned (here or on another device): a color taken out of it, or fewer
+// spools of one, have not come in. of: how many the order had of the color so far
+function delivFollow(d, order) {
+  if (!order?.items?.length) return false;
+  let changed = false;
+  d.items = d.items.filter((it) => {
+    const n = order.items.reduce((a, x) => a + (+x.id === it.id ? x.qty || 1 : 0), 0), by = n - (it.of ?? n);
+    if (it.of !== n) changed = true;
+    it.of = n;
+    if (!by && n) return true;
+    if (d.last === it.id) delete d.last;
+    it.from = (it.from ?? it.want) + by;
+    it.want = d.parcel ? Math.min(it.want, it.from) : it.want + by;     // more of it: not in this parcel
+    return n > 0 && it.want > 0;
+  });
+  return changed;
+}
 function drawDelivery() {
   let bar = $("#delivbar");
   if (deliv && !overview) return;      // a reader event came before the first data (it threw at overview.slots)
@@ -634,7 +651,7 @@ function shareList() {
     ...lines.map(({ p, n }) => `${n}× ${p.line} ${cname(p)}${p.bambu_no ? " (" + p.bambu_no + ")" : ""}${p.refill ? " – " + L("Refill") : ""}`), "",
     Lp(lines.reduce((a, x) => a + x.n, 0), "{0} spool in total", "{0} spools in total")].join("\n");
   const { wrap, close } = winFrame("sharedlg", `<h3>${L("Share list")}</h3>
-    <textarea readonly rows="${Math.min(16, lines.length + 4)}">${esc(txt)}</textarea>
+    <textarea readonly aria-label="${esc(L("Shopping list"))}" rows="${Math.min(16, lines.length + 4)}">${esc(txt)}</textarea>
     <div class="actions" style="justify-content:flex-end"><button data-ox>${L("Close")}</button>${navigator.share ? `<button data-sshare>${L("Share")}</button>` : ""}<button class="primary" data-scopy>${L("Copy")}</button></div>`);
   const ta = wrap.querySelector("textarea");
   wrap.onclick = async (e) => {
@@ -863,6 +880,11 @@ function drawInsights() {
   }));
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
   oe.querySelectorAll("[data-arrgo]").forEach((b) => (b.onclick = () => { showView("storage"); highlight(b.dataset.arrgo); }));
+  // only here, with the shopping list as new as the order: with the old one, spools that are not here would show as just recognized
+  if (deliv?.order && delivFollow(deliv, overview?.settings?.orders?.find((o) => o.id === deliv.order))) {
+    if (!deliv.items.length) deliv = null;
+    setPref("deliv", JSON.stringify(deliv));
+  }
   drawDelivery();
   oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.oedit;

@@ -520,7 +520,7 @@ def _look_events(clocks: list) -> None:
 
 # ---------------------------------------------------------------- notices of PixxelSpool (bell): printer, air, stock
 
-GROUPS = {"attention": ("printer:hms:", "job:job:", "print:queue:"),
+GROUPS = {"attention": ("printer:hms:", "print:hms:", "job:job:", "print:queue:"),      # print:hms: with the messages of the printer switched off (watcher.py)
           "air": ("climate:hum:", "climate:amshum:", "dry:dryerdone:", "care:desiccant:", "room:room:"),
           "stock": ("stock:low:", "minstock:mingrp:")}
 NOTES_S = 5             # how often the unread notices are looked at
@@ -593,7 +593,7 @@ def _plain(text: str, most: int = 60) -> str:
 def _note_view(kind: str, key: str, args: list, level: str, link: str) -> Optional[dict]:
     """A notice as a view of the clock: a symbol (or the spool in its color) and a short word."""
     num = lambda v: str(round(v)) if isinstance(v, (int, float)) else str(v or "")
-    if kind == "printer":
+    if kind == "printer" or key.startswith("hms:"):
         # what is wrong in words, running through (the code stays in the bell: nobody reads "0300" on a clock)
         text = _plain(args[1]) if len(args) > 1 and args[1] else ""
         return {"k": "error" if level == "bad" else "warn", "t": text or word("error")}

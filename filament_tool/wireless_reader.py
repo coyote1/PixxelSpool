@@ -336,7 +336,7 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
         st["off_told"] = st["last_seen"]
         st.pop("charging", None)
     ota = st.get("ota_until", 0) > time.time() and not st.get("ota_sent")
-    if st.get("ota_until") and st["fw"] == latest(reader):      # updated: done
+    if st.get("ota_until") and "esphome" in st["fw"] and not fw_outdated(st["fw"], latest(reader)):      # updated: done
         st.pop("ota_until", None); st.pop("ota_sent", None)
         st["ota_result"] = ("ok", time.time())
         log.info("wireless reader %s: firmware updated to %s", rid, st["fw"])
@@ -390,9 +390,9 @@ def request_update(rid: str) -> None:
     if not ota_capable(st.get("fw") or r.get("fw", "")):
         raise ValueError("This reader can only be updated over the USB cable")
     # the new firmware is built and published after the release: until then the installer page still has the old
-    # one, and the reader would only install that again
+    # one, and the reader would only install that again. A newer one than this PixxelSpool knows is as good
     pub = _published_version("manifest-scale.json" if r.get("kind") == "scale" else "manifest.json")
-    if pub and pub != latest(r):
+    if pub and fw_outdated(pub, latest(r)):
         raise ValueError("The new reader firmware is still being published. Try again in a few minutes.")
     st.update(ota_until=time.time() + OTA_SECONDS, ota_sent=False, ota_at=time.time())
     st.pop("ota_result", None)

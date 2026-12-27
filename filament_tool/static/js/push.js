@@ -6,6 +6,10 @@ const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["takeoff", 
 // the same in groups, as the options show them
 const PUSH_GROUPS = [["Prints", ["print", "takeoff", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry"]], ["Orders", ["invoice", "budget", "parts"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+// the secret of another device (access code, token): for "new-password" iOS offers a strong password of its own instead of the keyboard.
+// Elsewhere it stays, it keeps the browser from filling in the password of the app
+const PW_OTHER = isIOS() ? "off" : "new-password";
+for (const id of ["#bbCode", "#haToken"]) $(id).autocomplete = PW_OTHER;
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 // Options › Alerts: the last messages of the printers, each one can be switched off (notices.messages). The list has a
 // window of its own, the options only say how many are switched off
@@ -182,7 +186,7 @@ function drawOffsite() {
       ${row(L("Network share"), `<input id="ofShare" value="${esc(o.share)}" placeholder="${esc(L("e.g. FRITZ.NAS or backup"))}">`, "smbonly")}
       ${row(L("Folder (optional)"), `<input id="ofPath" value="${esc(o.path)}" placeholder="pixxelspool">`)}
       ${row(L("User"), `<input id="ofUser" value="${esc(o.user)}" autocomplete="off">`)}
-      ${row(L("Password"), `<input id="ofPass" type="password" autocomplete="new-password" placeholder="${esc(o.has_password ? L("unchanged") : "")}">`)}
+      ${row(L("Password"), `<input id="ofPass" type="password" autocomplete="${PW_OTHER}" placeholder="${esc(o.has_password ? L("unchanged") : "")}">`)}
       <div class="optnote" id="ofFtpWarn" hidden><div class="notecard">${PLAN_ICO.spool}<span>${L("FTP sends the password and the backup unencrypted through the network. Better use FTPS or a network share (SMB).")}</span></div></div>
       <div class="optrow"><span>${L("Keep")}</span><span><input id="ofKeep" type="number" inputmode="numeric" min="1" max="365" value="${o.keep || 14}"> ${L("backups")}</span></div>
       <div class="optrow"><span>${L("Protect the backups with a password")}<small class="ohint">${L("Without this password the backups can't be restored.")}</small></span><label class="tgl"><input type="checkbox" role="switch" id="ofLock" ${o.encrypt ? "checked" : ""} aria-label="${esc(L("Protect the backups with a password"))}"><span class="tglui" aria-hidden="true"></span></label></div>

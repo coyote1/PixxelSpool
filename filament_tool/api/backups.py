@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, brands, creditbook, db, host, insights, jsonfile, live, logic, offsite, queries, scales, scanning, settings, stats, zips
+from .. import auth, bambu, brands, creditbook, db, host, insights, jsonfile, live, logic, offsite, planned, printqueue, queries, scales, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -130,6 +130,8 @@ def _backup_zip(ha: int) -> str:
             src.backup(dst)
         finally:
             dst.close(); src.close()
+        if why := db.damaged(tmpdb):        # it could never be restored, and before a reset this file is all that is left
+            raise logic.InventoryError(why)
         fd, tmpzip = tempfile.mkstemp(suffix=".zip"); os.close(fd)
         _fill_backup_zip(tmpzip, tmpdb, ha)
         return tmpzip
@@ -261,12 +263,16 @@ _PLAIN = (("products", "hex", "#0-9A-Fa-f"), ("spools", "received_at", "-0-9:. T
 _CRED_FILES = ("homeassistant.json", "bambu.json", "job_names.json")
 
 
-def _only_plain(chk: sqlite3.Connection) -> None:
-    """A prepared file could bring HTML into these columns and into those for numbers (SQLite takes text there, too); the pages
-    show them as they are. Which columns are for numbers says the database in use, not the file."""
+def _numbers() -> set:
+    """(table, column) of all columns for numbers. That says the database in use, not the file of a backup."""
     with db.session() as conn:
         tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'")]
-        numbers = {(t.lower(), r[1].lower()) for t in tables for r in conn.execute(f'PRAGMA table_info("{t}")') if r[2].upper().startswith(("INT", "REAL"))}
+        return {(t.lower(), r[1].lower()) for t in tables for r in conn.execute(f'PRAGMA table_info("{t}")') if r[2].upper().startswith(("INT", "REAL"))}
+
+
+def _only_plain(chk: sqlite3.Connection, numbers: set) -> None:
+    """A prepared file could bring HTML into these columns and into those for numbers (SQLite takes text there, too); the pages
+    show them as they are."""
     signs = {(t, c): chars for t, c, chars in _PLAIN}
     for t in {t for t, _ in numbers}:
         for r in chk.execute(f'PRAGMA table_xinfo("{t}")').fetchall():      # (xinfo: also the computed ones)
@@ -328,10 +334,44 @@ def _check_restored() -> None:
             to_json(part)
 
 
+_restoring = threading.Lock()        # one after the other: started twice, or on two devices, they would mix two states
+
+
 def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
+    with _restoring:
+        try:
+            return _put_back(files, remove, pdfs)
+        except sqlite3.DatabaseError as e:      # the one in use, not that of the backup: too damaged even to be copied or written over
+            if type(e) is not sqlite3.DatabaseError and "no such table" not in str(e):
+                raise
+            logging.getLogger("backup").warning("The database replaced by the backup is unreadable and is put aside: %s", e)
+        db.put_aside()
+        try:
+            db.init()
+            return _put_back(files, remove, pdfs, anew=True)
+        except BaseException:
+            db.put_aside(back=True)
+            raise
+
+
+def _of_now(read, instead):
+    """Something of the state that is about to be replaced. It may be damaged, which is a reason to restore a backup, not one
+    to refuse it: `instead` then."""
+    try:
+        with db.session() as conn:
+            return read(conn)
+    except sqlite3.OperationalError:        # locked
+        raise
+    except sqlite3.DatabaseError as e:
+        logging.getLogger("backup").warning("The database replaced by the backup is damaged: %s", e)
+        return instead
+
+
+def _put_back(files: dict, remove: tuple, pdfs, anew: bool = False) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first.
     pdfs: the open ZIP with the shop invoices; they are taken out one at a time, after everything else was accepted.
-    remove: files of _CRED_FILES that did not exist in the state restored (OPT-4, "before restore" copies)."""
+    remove: files of _CRED_FILES that did not exist in the state restored (OPT-4, "before restore" copies).
+    anew: the database in use has just been begun anew (db.put_aside)."""
     from .. import __version__
     if "inventory.db" not in files:
         raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
@@ -359,9 +399,11 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         pre = db.backup("before-restore")
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
-        keys = auth.passkeys_keep()
-        with db.session() as conn:
-            ids_was, top = stats.print_ids(conn)
+        keys = _of_now(lambda _: auth.passkeys_keep(), [])
+        unknown = (None, stats.top_thumb())
+        ids_was, top = unknown if anew else _of_now(stats.print_ids, unknown)
+        numbers = _numbers()
+        gone = _of_now(printqueue.planned, [])      # those of the backup lose their time below, and nothing else would say so
         inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added"), o["invoice"].get("pdf")) for o in settings.load().get("orders") or []
                           if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
         inv_was = inv_of()
@@ -370,7 +412,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
         chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
         try:
-            _only_plain(chk)
+            _only_plain(chk, numbers)
         except sqlite3.DatabaseError:           # a column that cannot be written: not made by PixxelSpool
             chk.close()
             raise logic.InventoryError("The database in the backup is incomplete or damaged")
@@ -411,7 +453,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             if db.disk_full(e):
                 raise logic.InventoryError(db.FULL)
             raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
-        stats.drop_thumbs(ids_was, ids)
+        if ids_was is not None:
+            stats.drop_thumbs(ids_was, ids)
         auth.passkeys_put(keys)
         if "job_names.json" in files:
             jsonfile.write(db.DATA_DIR / "job_names.json", files["job_names.json"])
@@ -440,6 +483,10 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         elif ids_in:
             bambu.remember_ids(ids_in)
         settings.note_version(__version__)
+        for e in gone:
+            planned._not_started(e, "Backup restored")
+        if gone:
+            planned._tell()
     except (ValueError, RecursionError):
         raise logic.InventoryError("The settings in the backup are damaged")
     finally:

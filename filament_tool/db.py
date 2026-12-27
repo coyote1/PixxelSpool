@@ -28,7 +28,7 @@ DB_PATH = DATA_DIR / DB_NAME
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
                "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "layer_notes.json", "printer_seen.json", "printer_ids.json", "printer_certs.json",
-               "settings.damaged.json", "homeassistant.json.bak", "sent-files.json",
+               "settings.damaged.json", "inventory.damaged.db", "inventory.damaged.db-journal", "homeassistant.json.bak", "sent-files.json",
                "ha_links.json", "habuttons.json", "taps.json",      # pairing keys of Home Assistant
                # COD-1/OPT-1: a running stock check, the bulk inventory and its undo list
                "audit.json", "batch.json", "batch-undo.json")
@@ -594,9 +594,9 @@ def backup(reason: str, series: bool = True) -> Path:
     return target
 
 
-def copy_to(target: Path) -> None:
+def copy_to(target: Path, sound: bool = False) -> None:
     """A consistent copy of the database, the settings next to it. Under its name only when complete: a full disk
-    leaves no empty file that looks like a backup."""
+    leaves no empty file that looks like a backup. sound: nor when the database is damaged."""
     tmp = target.with_name(target.name + ".tmp")
     try:
         src, dst = connect(), sqlite3.connect(str(tmp))
@@ -604,10 +604,39 @@ def copy_to(target: Path) -> None:
             src.backup(dst)
         finally:
             dst.close(); src.close()
+        if sound and (why := damaged(tmp)):
+            raise ValueError(why)
         tmp.replace(target)
     finally:
         tmp.unlink(missing_ok=True)
     _keep_settings(target)
+
+
+DAMAGED = "The database in the backup is incomplete or damaged"
+
+
+def damaged(copy: Path) -> str:
+    """Why this copy of the database could not be restored, "" when it can: a damaged database is copied without an error."""
+    conn = sqlite3.connect(str(copy))
+    try:
+        return "" if conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok" else DAMAGED
+    except sqlite3.DatabaseError:
+        return DAMAGED
+    finally:
+        conn.close()
+
+
+def put_aside(back: bool = False) -> None:
+    """A database too damaged to be copied or written over: the file is kept as inventory.damaged.db, so that init() begins a
+    new one. back: it returns to its place."""
+    aside = DB_PATH.with_name("inventory.damaged.db")
+    src, dst = (aside, DB_PATH) if back else (DB_PATH, aside)
+    for end in ("-journal", ""):        # what SQLite left beside it belongs to it, not to the new one
+        a, b = src.with_name(src.name + end), dst.with_name(dst.name + end)
+        if a.exists():
+            os.replace(a, b)
+        elif end:
+            b.unlink(missing_ok=True)
 
 
 def _keep_settings(target: Path) -> None:
@@ -968,7 +997,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.executemany("UPDATE notices SET title = ? WHERE title = ?", [(new, old) for old, new in NOTICE_TEXTS.items()])
     for t in ("seats", "energy"):       # the print that runs during the update: its id goes without the file's ending (bambu._bare)
         for end in (".gcode.3mf", ".3mf"):
-            conn.execute(f"UPDATE {t} SET task = substr(task, 1, length(task) - ?) WHERE task LIKE 'local:%_' || ?", (len(end), end))
+            conn.execute(f"UPDATE {t} SET task = substr(task, 1, length(task) - ?) WHERE task LIKE 'local:%:_%' || ?", (len(end), end))
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(products)")}
     for name, typ in [("name_en", "TEXT"), ("name_de", "TEXT"), ("variant_id", "TEXT"),
                       ("material_id", "TEXT"), ("colors", "TEXT"), ("kind", "TEXT"),
@@ -1058,8 +1087,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE seats ADD COLUMN name TEXT")
     if "cut" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # its skipped objects and from which layer on (watcher.cut)
         conn.execute("ALTER TABLE seats ADD COLUMN cut TEXT")
-    if "slots" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which slots it prints from: some printers say it only at the start (bambu.kept_slots)
+    if "slots" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which slots it prints from: some printers say it only at the start (bambu.kept_print)
         conn.execute("ALTER TABLE seats ADD COLUMN slots TEXT")
+    if "plate" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which plate of its file: the A1 does not say it (bambu.kept_print)
+        conn.execute("ALTER TABLE seats ADD COLUMN plate INTEGER")
+    if "file" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:     # where the file PixxelSpool sent for it lies on the printer (bambu.kept_print)
+        conn.execute("ALTER TABLE seats ADD COLUMN file TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     if "spool_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(stickers)")}:

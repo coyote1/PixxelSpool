@@ -217,7 +217,7 @@ push.set_kinds([])
 put(50)
 report(p, layer_num=50)
 told()
-ok("a push without a kind switched on, at once", [(s[0], s[1], s[4]) for s in sent] == [("🔔 Layer 50 reached", "Vase", "high")] and sent[0][2] == "/#go=view%3Aprinterview", sent)
+ok("a push without a kind switched on, at once", [(s[0], s[1], s[4]) for s in sent] == [("🔔 Layer 50 reached", "Vase", "high")] and sent[0][2] == "/#go=printer%3A" + p.pid, sent)
 notices.add("print", "finish:9", "Print finished: {0}", ["Vase"], "ok")
 ok("the others stay off", len(sent) == 1)
 from filament_tool import hapush

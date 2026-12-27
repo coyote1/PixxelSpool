@@ -232,7 +232,7 @@ const QRC = {};
 const qrKey = (k) => `${QRTO()}|${D.addr}|${D.logo ? 1 : 0}|${k}`;
 const qrId = (it) => ["slot", "spool"].includes(QRTO()) || MODE === "colors" ? it.id : it.pid;
 function qrOf(it) { return QRC[qrKey(qrId(it))] || ""; }
-let qrJob = null;
+let qrJob = null, qrLost = "";      // qrLost: why codes did not come
 async function loadQrs(items) {
   if (!S.qr) return;
   const need = [...new Set(items.map(qrId))].filter((k) => k != null && k !== "" && QRC[qrKey(k)] == null);
@@ -247,10 +247,11 @@ async function loadQrs(items) {
         const u = new URL("labels/qr", location.href);
         u.search = new URLSearchParams({ target: to, ids: part.join(","), logo, addr });
         const r = await fetch(u, { cache: "no-store", credentials: "same-origin" });
+        if (r.redirected) { qrLost = "Please sign in first"; throw new Error(); }      // signed out meanwhile
         if (!r.ok) throw new Error(r.status);
         const got = await r.json();
         part.forEach((k) => (QRC[keyOf(k)] = got[k] || ""));
-      } catch (e) { part.forEach((k) => (QRC[keyOf(k)] = "")); }   // no endless retries: the label just has no code
+      } catch (e) { qrLost ||= "PixxelSpool is not reachable. Is it running, and is this device in the same network?"; part.forEach((k) => (QRC[keyOf(k)] = "")); }   // no endless retries: the label just has no code
     }
   })();
   document.body.classList.add("loading");
@@ -339,9 +340,9 @@ function drawSide() {
   const lg = $side.querySelector("#logo");
   if (lg) lg.onchange = () => refetch("logo", lg.checked ? 1 : 0);
   const pr = $side.querySelector("#print");
-  if (pr) pr.onclick = async () => { pr.disabled = true; await makeAll(); pr.disabled = false; print(); };
+  if (pr) pr.onclick = async () => { pr.disabled = true; try { await makeAll(); } catch (e) { return alert(e.message); } finally { pr.disabled = false; } print(); };
   const cp = $side.querySelector("#copy");
-  if (cp) cp.onclick = () => { copyText(shareUrl()); cp.textContent = T("Link copied"); };
+  if (cp) cp.onclick = async () => { cp.textContent = T(await copyText(shareUrl()) ? "Link copied" : "The browser didn't allow copying."); };
   $side.querySelector("#reset").onclick = () => { S = { ...DEF }; upd(true); };
 }
 // new QR codes come from the server: fetch them in the background instead of reloading the page
@@ -365,11 +366,13 @@ const tick = () => document.documentElement.style.setProperty("--tick", `url("da
 const stay = (box) => { const at = document.activeElement, m = at && box.contains(at) ? (at.id ? `#${CSS.escape(at.id)}` : [...at.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("")) : ""; return () => { if (m) box.querySelector(m)?.focus({ preventScroll: true }); }; };
 function upd(side) { save(); GEN = false; if (side) { const back = stay($side); drawSide(); back(); } drawPages(); }
 const chosen = () => D.items.filter((x) => SEL.has(x.id));
-// all chosen labels with their QR codes, before printing or making the PDF
+// all chosen labels with their QR codes, before printing or making the PDF: never without the codes that did not come
 async function makeAll() {
   for (const k in QRC) if (!QRC[k]) delete QRC[k];      // codes that did not come (the network was away) are asked for again
+  qrLost = "";
   if (!GEN) { GEN = true; drawPages(); }
   await loadQrs(chosen());
+  if (qrLost) throw new Error(T(qrLost));
 }
 // this page with the current settings (and chosen spools), for Safari: it does not share the Home Screen app's storage
 function shareUrl() {
@@ -377,12 +380,12 @@ function shareUrl() {
   if (MODE === "spools" && SEL.size === 1) u.searchParams.set("spool", [...SEL][0]);
   return u.href + "#s=" + encodeURIComponent(JSON.stringify(S));
 }
-function copyText(t) {   // navigator.clipboard needs https, PixxelSpool often runs on plain http at home
-  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(() => {}); return; }
+async function copyText(t) {   // navigator.clipboard needs https, PixxelSpool often runs on plain http at home, and a frame may refuse it
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
   const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.position = "fixed"; a.style.opacity = "0";
   document.body.append(a); a.select(); a.setSelectionRange(0, t.length);
-  try { document.execCommand("copy"); } catch (e) {}
-  a.remove();
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  a.remove(); return ok;
 }
 
 // ---------------------------------------------------------------- shared parts
@@ -524,7 +527,7 @@ function drawPages() {
     $info.textContent = (items.length ? [T("Preview of the first label"), n, `${lw} × ${lh} mm`, qrInfo] : [T("Example"), tick]).filter(Boolean).join(" · ");
     const gb = $pages.querySelector("#gen");
     gb.onmousedown = (e) => { if (document.activeElement?.matches("input")) e.preventDefault(); };      // a size being typed: taking it over draws this button anew
-    gb.onclick = () => { if (document.activeElement?.matches("input")) document.activeElement.blur(); makeAll(); };
+    gb.onclick = () => { if (document.activeElement?.matches("input")) document.activeElement.blur(); makeAll().catch((e) => alert(e.message)); };
   } else if (S.media === "a4") {
     pageStyle(`@page { size: ${LETTER() ? "letter" : "A4"} portrait; margin: ${S.margin}mm; }`);
     const r = a4Pages(items, cell);

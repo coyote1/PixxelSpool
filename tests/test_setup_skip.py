@@ -11,6 +11,7 @@ ok("it is passed on", re.search(r"function wizGo\(d, skip\)", s) and "wizStep(d,
 ok("a step left out is not checked", re.search(r"d > 0 && !skip && st\.check", s))
 n = (Path(ROOT) / "filament_tool" / "static" / "js" / "news.js").read_text(encoding="utf-8")
 ok("the step kept for a page loaded again stays while the setup is open", 'if (!wiz.open) try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep")' in n)
+ok("also loaded again twice at the step for the phone, where the setup counts as done already", "if (wiz.open && (!wiz.again || wiz.tour)) wizKeep(wiz.i);" in s)
 
 # a wrong access code: the printer answers "not authorized", which paho reports as 135. No word of developer mode, reading does without
 from paho.mqtt import client as mqtt

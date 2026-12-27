@@ -132,10 +132,13 @@ const WIZ = [
 // ---- the phone step: "only at home" is just the QR code; "also on the go" leads through Tailscale (install, sign in,
 // address), each part opens when the one before is done, then the phone
 function setWizPhone(v) { wiz.phone = v; wiz.phoneLink = null; wiz.phoneErr = ""; drawWizPhone(); loadPhoneLink(); if (v === "away") loadRemote(); }
+// The phone opens the address (or the app on its home screen) while the setup still stands at this step here. All that is
+// left is the summary, so the setup counts as done from now on: otherwise the phone began with "Welcome", step 1
+const wizPhoneReady = async () => { if (!SET().setup_done) await api("api/setup/done", { method: "POST" }).catch(() => {}); };
 async function loadPhoneLink(addr = "") {
   const v = wiz.phone;
   if (v === "away" && !addr && (hostKind() === "docker" || !remoteSt?.https)) return;
-  try { const r = await api("api/phone" + (v === "home" ? "?home=true" : addr ? "?addr=" + encodeURIComponent(addr) : "")); if (wiz.phone === v) { wiz.phoneLink = r; wiz.phoneErr = ""; } } catch (e) { if (wiz.phone === v) wiz.phoneErr = tr(e.message); }
+  try { const r = await api("api/phone" + (v === "home" ? "?home=true" : addr ? "?addr=" + encodeURIComponent(addr) : "")); await wizPhoneReady(); if (wiz.phone === v) { wiz.phoneLink = r; wiz.phoneErr = ""; } } catch (e) { if (wiz.phone === v) wiz.phoneErr = tr(e.message); }
   drawWizPhone();
 }
 const linkify = (t) => esc(t).replace(/https:\/\/[^\s”“,]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
@@ -217,10 +220,11 @@ function drawWizard() {
   body.scrollTop = 0; wizMore(); setTimeout(wizMore, 600);
   wizSlide(body, wiz.dir);
   drawWizTheme();
-  if (wiz.open && !wiz.again) wizKeep(wiz.i);
+  if (wiz.open && (!wiz.again || wiz.tour)) wizKeep(wiz.i);
 }
 // a page loaded again in the middle of the first setup goes on at the same step (refresh in news.js reads it)
-function wizKeep(i) { try { if (i == null) sessionStorage.removeItem("wizStep"); else sessionStorage.setItem("wizStep", String(i)); } catch (e) {} }
+// wizFirst: it is the first setup, also when it counts as done from the step for the phone on. The tour still follows then
+function wizKeep(i) { try { for (const [k, v] of [["wizStep", String(i)], ["wizFirst", "1"]]) if (i == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
 // the new step comes in from its side, one part after the other; the old one leaves first (wizStep)
 function wizSlide(body, dir) {
   const parts = [...body.children].flatMap((x) => x.matches(".wizintro, .wizwelcome, .wizdone") ? [...x.children] : x).filter((x) => x.offsetWidth);
@@ -243,6 +247,7 @@ function drawWizTheme() {
 $("#wiztheme").onclick = () => switchTheme(() => { setTheme(isDark() ? "light" : "dark"); drawWizTheme(); });
 function openWizard(step = 0) {
   wiz.again = !!SET().setup_done;       // once more with the own data: it can be left at any time
+  wiz.tour = !wiz.again; try { wiz.tour ||= step > 0 && !!sessionStorage.getItem("wizFirst"); } catch (e) {}
   $("#wizclose").hidden = !wiz.again;
   if (hostKind() === "haapp") for (let k; (k = WIZ.findIndex((x) => x.not === "haapp")) >= 0;) WIZ.splice(k, 1);
   wiz.phone = ""; wiz.phoneLink = null; wiz.phoneErr = "";
@@ -272,7 +277,7 @@ async function wizStep(d, skip) {      // skip: the step is left out, nothing of
     document.body.classList.add("hintdue");   // the AMS questions wait for the tour and its hint (busyForAsk)
     try { await st.finish(); } catch (e) { document.body.classList.remove("hintdue"); toast(e.message); return; }
     await refresh(); showView("storage"); closeWizard(true); toast(L("PixxelSpool is set up"));
-    if (wiz.again) { document.body.classList.remove("hintdue"); return; }      // knows the app already: no tour
+    if (!wiz.tour) { document.body.classList.remove("hintdue"); return; }      // knows the app already: no tour
     setTimeout(() => startTour(true), 900); return;
   }
   const to = wizSteps(), k = to.indexOf(st) + d;

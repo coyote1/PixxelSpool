@@ -70,6 +70,8 @@ def _plain_scan(tag: dict, source: str) -> None:
     with db.session() as conn:
         o = stickers.take()
         try:
+            if o and stickers.elsewhere(conn, uid, o["what"], o["id"]):
+                raise logic.InventoryError("This tag already belongs to another spool")
             if o and o["what"] == "color":
                 stickers.bind_color(conn, uid, o["id"])
                 result = {**stickers.sample(conn, uid), "fresh": True}
@@ -82,7 +84,7 @@ def _plain_scan(tag: dict, source: str) -> None:
                 if result["kind"] == "known":
                     result["sticker"] = uid         # of an empty spool: the pages ask whether it is on a new one now (stickers.js)
         except logic.InventoryError as e:
-            o, result = None, {**scanning.plain_scan(conn, tag), "msg": str(e)}
+            o, result = None, {**(stickers.sample(conn, uid) or scanning.plain_scan(conn, tag)), "msg": str(e)}
     if o:
         stickers.queue(uid, o["what"], o["id"], o["url"])
     result["uid"] = uid         # the window that waits for a sticker asks about one that is on something else (stickers.js)

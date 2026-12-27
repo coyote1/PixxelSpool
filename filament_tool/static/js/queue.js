@@ -125,7 +125,7 @@ const qProd = (id) => { const p = (products || []).find((x) => x.id === +id); re
 const qProds = (ids) => ids.map(qProd).join(", ");
 const planProblem = (p, ahead) => !p ? "" : p.code === "short" ? p.low.map((x) => L("Not enough {0}: {1} needed, {2} there.", qProd(x.product) || tr(x.label), gkg(x.need), gkg(x.have))).join(" ")
   : p.code === "prefer" ? L("The replacement color {0} is not loaded, the original color is.", qProds(p.products))
-  : p.code === "nozzle" ? L("Sliced for a {0} mm nozzle", p.size.replace(/\./g, DEC())) : p.code === "side" ? tr("The filament is in an AMS of the other nozzle")
+  : p.code === "nozzle" ? L("Sliced for a {0} mm nozzle", p.size.replace(/\./g, DEC())) : p.code === "side" ? tr("The filament is at the other nozzle")
   : ahead ? L("The loaded filament does not match. Load the right one before then.") : tr("The loaded filament does not match the print file");
 // the replacement color is not loaded: another one of the loaded spools for it
 async function planColors(en) {

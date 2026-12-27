@@ -102,13 +102,15 @@ async function spaceInfo() {
 // scrolling or opening the keyboard of a phone, Tab stays inside, Escape closes the top window only, and closing gives
 // the focus back to where it came from, also when that part was drawn anew in the meantime.
 // o.esc: what Escape does; o.key: the other keys while it is on top; o.focus: false = the window chooses itself
-const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage, .swzoom")].filter((w) => !w._gone); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
+// signed out: the password screen lies over every window, only the new recovery code stands in front of it (signin.css)
+const winBehind = (w) => { const l = document.querySelector("#login"); return !!l && !(l.dataset.mode === "recover" && l.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING); };
+const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage, .swzoom")].filter((w) => !w._gone && !winBehind(w)); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
 const winField = (el) => !!el?.matches?.("input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, select");
 const winAside = (el) => !!el?.closest?.("body > .pickmenu, #ihelpPop, #toast, #upreturn");      // lies over a window and belongs to it
 function winStops(box) {
   const radios = new Set();
   return [...box.querySelectorAll("a[href], button, input, select, textarea, summary, video[controls], [tabindex], [contenteditable=true]")].filter((x) => {
-    if (x.tabIndex < 0 || x.disabled || x.closest("[inert]") || !x.getClientRects().length || getComputedStyle(x).visibility === "hidden") return false;
+    if (x.tabIndex < 0 || x.disabled || x.closest("[inert]") || !x.getClientRects().length || getComputedStyle(x).visibility === "hidden" || x.checkVisibility?.() === false) return false;      // the last: in a closed <details>
     if (x.type !== "radio" || !x.name) return true;
     const on = [...box.querySelectorAll(`input[type=radio][name="${CSS.escape(x.name)}"]:checked`)][0];      // a group is one stop
     if (on ? on !== x : radios.has(x.name)) return false;
@@ -125,7 +127,7 @@ function winAgain(el) {
 }
 let winN = 0;
 function winOpen(wrap, box, o = {}) {
-  const from = o.from || document.activeElement; let tabbed = null;
+  const from = o.from || document.activeElement, since = performance.now(); let tabbed = null, own = false, typed = false;
   const title = box.querySelector("h2, h3") || !box.hasAttribute("aria-label") && box.querySelector("p");
   if (title) { title.id ||= `win${++winN}`; box.setAttribute("aria-labelledby", title.id); }
   box.tabIndex = -1;
@@ -134,6 +136,13 @@ function winOpen(wrap, box, o = {}) {
   const key = (e) => {
     if (!wrap.isConnected) return off();
     if (winTop() !== wrap) return;      // a window on top of this one has the keys
+    // the key that opened the window, still held or pressed twice, does not answer it as well: nobody has read it yet.
+    // Where something was typed first, by a quick hand or by a scanner that types, Enter belongs to that
+    if (e.key?.length === 1 && winField(e.target)) typed = true;
+    if (e.key === "Enter" || e.key === " " && !winField(e.target)) {
+      if (!e.repeat) own = typed || performance.now() - since >= 350;
+      if (!own) { e.preventDefault(); e.stopPropagation(); return; }
+    }
     if (e.key === "Escape" && e.target._undo?.()) { e.preventDefault(); e.stopPropagation(); return; }      // first back to what the field held
     if (e.key === "Escape") { if (!document.querySelector("body > .pickmenu")) { e.preventDefault(); e.stopPropagation(); o.esc?.(); } return; }
     if (e.key !== "Tab") return o.key?.(e);
@@ -250,8 +259,20 @@ const seenPart = (() => {
 (function winKeys() {
   const of = seenPart.of, root = document.documentElement; let raf = 0;
   if (!of || !matchMedia("(pointer: coarse)").matches) return;
+  // the setup stands still under the page Safari moves: it goes into what is left (.typing in css/wizard.css), its field in sight
+  const setup = (v) => {
+    const el = $("#wizard"), box = $("#wizbody"), at = document.activeElement, on = !el.hidden && !winTop() && v.height > 0 && Math.abs(v.scale - 1) < .01 && el.offsetHeight - v.height >= 120;
+    if (!on && !el.classList.contains("typing")) return;
+    el.classList.toggle("typing", on);
+    for (const [k, n] of [["--wt", Math.max(0, v.top - el.getBoundingClientRect().top)], ["--wh", v.height], ["--wk", KEYBAR]]) if (on) el.style.setProperty(k, `${Math.round(n)}px`); else el.style.removeProperty(k);
+    if (on && winField(at) && box.contains(at)) {
+      const f = at.getBoundingClientRect(), b = box.getBoundingClientRect(), low = f.bottom + 80 + KEYBAR - b.bottom, high = b.top + 16 - f.top;      // the next field in sight too: the arrow of the keyboard leaves out what is not
+      if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
+    }
+    wizMore();
+  };
   const set = () => {
-    raf = 0; const v = seenPart();
+    raf = 0; const v = seenPart(); setup(v);
     const wrap = winTop(), at = document.activeElement, box = wrap?.querySelector?.(":scope > .dlg");
     // Safari may have moved the page up for the field already: then nothing of the window is covered, but it is still too tall
     const full = box && v.height > 0 && Math.abs(v.scale - 1) < .01 ? wrap.offsetHeight : 0;
@@ -273,7 +294,10 @@ const seenPart = (() => {
   };
   const soon = () => { if (!raf) raf = requestAnimationFrame(set); };
   const gone = new AbortController(); addEventListener("pagehide", (e) => e.persisted || gone.abort());      // the page around it stays when this one goes
-  for (const ev of ["resize", "scroll"]) of.addEventListener(ev, soon, { signal: gone.signal }); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
+  for (const ev of ["resize", "scroll"]) of.addEventListener(ev, soon, { signal: gone.signal }); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh") || $("#wizard").classList.contains("typing")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
+  // once more when the keyboard stands: iOS scrolls the window itself after the last event, half of the field lay under the button
+  let late = 0; const again = () => { clearTimeout(late); late = setTimeout(soon, 400); };
+  of.addEventListener("resize", again, { signal: gone.signal }); addEventListener("focusin", again);
 })();
 // iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
 // there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),

@@ -329,18 +329,21 @@ const onceAtATime = (f) => { let on = false; return async (...a) => { if (on) re
 // why a request failed (d: the JSON of the answer). Without a text of the server's own there is only the browser's English
 // one, and over HTTP/2 (Tailscale, Home Assistant from outside) not even that: the message stayed empty
 function failText(res, d) {
+  if (res.status === 401 && d.login) { showLogin(); return L("Please sign in first"); }      // signed out meanwhile
   const t = d.error || d.detail || "";
   if ((res.status === 404 && t === "Not Found") || res.status === 405) return L("PixxelSpool is not responding. Please reload the page.");      // a page older than the server
   if (t && t !== "Internal Server Error") return tr(t);
   if (res.status === 413) return L("File too large");
   return res.status >= 502 && res.status <= 504 ? L("PixxelSpool is not reachable. Is it running, and is this device in the same network?") : L("Something went wrong, the log says more");
 }
+// no answer at all: the browser only says "Failed to fetch"
+const notThere = (e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); };
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); });
+    body: opts.body ? JSON.stringify(opts.body) : undefined }).catch(notThere);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
-  if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true });
+  if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true, raw: data.error });
   return data;
 }
 // a tap whose request failed and that says nothing itself: the reason, or it would look as if the tap was not noticed.

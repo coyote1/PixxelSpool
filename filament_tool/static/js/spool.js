@@ -100,6 +100,8 @@ async function editPrice(s) {
   if ((await pr)?.line) await save("");
 }
 const amsTag = (s) => !!s.tray_uid && !s.tray_uid.startsWith("NFC-");
+// almost empty: "tap Empty" only where the card has that button (in use), a stored spool keeps "Mark as empty" in its menu
+const lowHint = (s) => (amsTag(s) && !s.weighed && s.status === "in_use" ? T("lowRemain") : L("Spool almost empty"));
 const spoolNote = (s) => (s.note && s.note !== "manuell erfasst" ? s.note : "");
 function factRows(s) {
   const price = s.price ?? s.line_price, r = restOf(s);
@@ -271,7 +273,7 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
       `<span class="spno" tabindex="0" data-tip="${esc(L("Number of this spool in PixxelSpool: tells spools of the same color apart. Also on the spool label."))}">#${s.id}</span> · ${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}`)}${weighing.hole(s.id)}
     ${badges ? `<div class="dbadges">${badges}</div>` : ""}
     ${used ? `<div class="msg">${s.ran_out ? esc(L("Ran out during a print on {0}.", dateTimeShort(s.ran_out))) : L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
-      : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${amsTag(s) && !s.weighed ? T("lowRemain") : L("Spool almost empty")}</div>` : ""}
+      : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${lowHint(s)}</div>` : ""}
     ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))} <div class="actions"><button data-act="dryerstop">${L("Take out now")}</button></div></div>`
       : dryDays != null ? `<div class="msg">${L("Open for {0} days. Drying recommended.", dryDays)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
     ${hiddenNote(s)}
@@ -369,7 +371,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
       if (!lift) return;
       pick = { label: T("pickMove", `${s.line} ${cname(s)}`), swapFor: s, unlocked: lift === "unlock" ? s.slot_id : null, onPick: async (slot, force) => {
         if (lift === "unlock") await api("api/slots/lock", { method: "POST", body: { slots: [s.slot_id], for: null } });
-        showSpool(await api(`api/spools/${s.id}/move`, { method: "POST", body: { slot_id: slot, manual: true, force: !!force } }));
+        showSpool(await api(`api/spools/${s.id}/move`, { method: "POST", body: { slot_id: slot, manual: true, force: !!force, there: s.status !== "empty" } }));
         toast(T("movedTo", slot)); } };
       if (view !== "storage") showView("storage");
       return markPick();
@@ -577,6 +579,11 @@ function renderNew(el, p) {
   $("#other").onclick = () => { typed(); pick = { label: T("pickNew"), product: { ...pr, product_id: pr.id }, onPick: (sid, force) => doStore(sid, sid !== slot, force) }; if (view !== "storage") showView("storage"); markPick(); };
 }
 
+// a spool that finds no place: where the message sends to the storage settings, its button leads there
+async function noPlace(msg, title) {
+  const there = /storage settings/.test(msg);
+  if (await ask(tr(msg), { title, warn: true, ...(there ? { ok: L("Set up storage") } : { noCancel: true }) }) && there) openOpt("layouttool");
+}
 // retrofitted sticker tag (NTAG): link it to a spool without a tag
 // what went wrong stands below the buttons: on a phone the card is often too short for it
 const showErr = () => requestAnimationFrame(() => $("#panel .msg.err")?.scrollIntoView({ block: "nearest" }));
@@ -589,7 +596,7 @@ function renderPlain(el, p) {
     ${(p.unlinked || []).length ? `<p>${L("Which spool gets this tag?")}</p>
       <input id="plainq" type="search" placeholder="${esc(L("Search …"))}" value="${esc(p.q || "")}">
       <ul class="plainlist">${list.map((s) => `<li data-id="${s.id}">${sw(s)}<span class="grow">${title(s)}<span class="sub">${esc(s.slot_id ?? "–")}${s.bambu_no ? " · " + esc(s.bambu_no) : ""}</span></span><span class="chev">›</span></li>`).join("") || `<li class="sub">${L("Nothing found")}</li>`}</ul>`
-      : `<p class="sub">${L("All spools in storage already have a tag.")}</p>`}
+      : allSpools().length ? `<p class="sub">${L("All spools in storage already have a tag.")}</p>` : ""}
     <p class="sub">${L("Spool missing? Create it under Options › Storage › Add spool manually, then place the sticker again.")}</p>`;
   highlight(null);
   const qi = $("#plainq");
@@ -687,6 +694,8 @@ function showScan(r) {
   missedNew(r.tag);
   if (deliv?.missed?.length && r.tag) { deliv.missed = deliv.missed.filter((m) => m.tag.tray_uid !== r.tag.tray_uid); setPref("deliv", JSON.stringify(deliv)); }
   pick = null; markPick();
+  if (stickScanned(r)) return;
+  if (r.sticker && manStick?.uid === r.sticker && $("#manualtool").offsetWidth) return;      // the window for the refill on this very spool is open already
   // tidying up: a scanned spool stays in the list, its step comes to the top with where it goes
   if (TIDY && TIDY_OPEN && (r.kind === "known" || r.kind === "linked") && r.spool) {
     if (TIDY.mode === "empty") { tidyScanEmpty(r.spool); return; }
@@ -696,13 +705,12 @@ function showScan(r) {
     if (view !== "storage") showView("storage");
     drawStorage(); drawSortBar(); tidyShow(); return;
   }
-  if (stickScanned(r)) return;
   if (r.kind === "sample") return sampleScanned(r);
   if (view !== "storage") showView("storage");
   if (r.kind === "known") showSpool(r.spool, r.tag, r.msg ? () => esc(tr(r.msg)) : "", "known");
   else if (r.kind === "linked") showSpool(r.spool, r.tag, () => esc(T("linked")), "linkedNote");
   else if (r.kind === "new") { panel = { kind: "new", tag: r.tag, product: r.product, ...r.proposal }; render(); }
-  else if (r.kind === "duplicate") { panel = null; render(); ask(tr(r.msg), { title: title(r.product), noCancel: true, warn: true }); }
+  else if (r.kind === "duplicate") { panel = null; render(); noPlace(r.msg, title(r.product)); }
   else if (r.kind === "unmapped") { panel = { kind: "unmapped", tag: r.tag, candidates: r.candidates }; render(); }
   else if (r.kind === "plain") { panel = { kind: "plain", tag: r.tag, unlinked: r.unlinked, msg: r.msg ? tr(r.msg) : "" }; render(); }
   if (r.scale && (r.kind === "known" || r.kind === "linked") && r.spool.status !== "empty") weighing.scanned(r.scale, r.spool);

@@ -265,7 +265,7 @@ function bindAudit() {
   q("[data-aelse]", (b) => {
     const sp = allSpools().find((x) => x.id === +b.dataset.aelse); if (!sp) return;
     pick = { label: L("Tap the slot where {0} lies", `${sp.line} ${cname(sp)}`), product: sp, onPick: async (slot, force) => {
-      await api(`api/spools/${sp.id}/move`, { method: "POST", body: { slot_id: slot, manual: true, force: !!force } });
+      await api(`api/spools/${sp.id}/move`, { method: "POST", body: { slot_id: slot, manual: true, force: !!force, there: true } });
       audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: sp.id, found_at: slot } });
       toast(L("Booked to {0}", slot)); await refresh(); openOpt("audittool"); drawAudit(); } };
     showView("storage"); markPick();

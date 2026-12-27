@@ -52,6 +52,10 @@ class LapseError(Exception):
     pass
 
 
+class _SizeError(LapseError):
+    """The file has, or may soon have, another size than in the list."""
+
+
 class _Stopped(LapseError):
     """Nobody wants to see it any more (stop())."""
 
@@ -144,7 +148,7 @@ def _pull(f, path: str, target: Path, size: int, step=None) -> None:
     with open(target, "wb") as out:
         def take(chunk: bytes) -> None:
             if out.tell() + len(chunk) > size:      # it grew since the list was read
-                raise LapseError("This video is still being recorded. Try again later.")
+                raise _SizeError("This video is still being recorded. Try again later.")
             out.write(chunk)
             if step:
                 step(out.tell())
@@ -340,7 +344,7 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
 # ---------------------------------------------------------------- fetching
 
 def state(i: str) -> dict:
-    if (DIR / f"{i}.mp4").exists():
+    if video(i):
         return {"state": "ready"}
     with _lock:
         return dict(_jobs.get(i) or {"state": "none"})
@@ -395,12 +399,12 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
             _urgent[pid] -= 1
         waits = False
         if raw.stat().st_size < v["size"]:
-            raise LapseError("The connection to the printer broke off.")
+            raise _SizeError("The connection to the printer broke off.")
         try:
             as_is = plays(raw)
         except _av().error.FFmpegError as e:
             log.info("Timelapse of %s: %s", bambu.name_of(pid), type(e).__name__)
-            raise LapseError("This video is damaged or not finished yet.")
+            raise _SizeError("This video is damaged or not finished yet.")
         if as_is:
             raw.replace(out)
         else:
@@ -414,7 +418,7 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
                     raise
                 except Exception as e:
                     log.info("Timelapse of %s: %s", bambu.name_of(pid), type(e).__name__)
-                    raise LapseError("This video is damaged or not finished yet.")
+                    raise _SizeError("This video is damaged or not finished yet.")
                 finally:
                     tmp.unlink(missing_ok=True)
         if not (DIR / f"{i}.jpg").exists():
@@ -429,6 +433,10 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
     except Exception as e:
         text = str(e) if isinstance(e, LapseError) else "The video could not be fetched from the printer."
         log.info("Timelapse of %s: %s %s", bambu.name_of(pid), type(e).__name__, e)
+        if isinstance(e, _SizeError):     # trying again needs a new list, it names the size to fetch
+            with _lock:
+                if pid in _lists:
+                    _lists[pid] = {**_lists[pid], "at": 0.0}
         say(state="error", error=text)
     finally:
         raw.unlink(missing_ok=True)
@@ -649,16 +657,23 @@ def _tidy(keep: str = "") -> None:
             total -= size
 
 
+def _last() -> set:
+    """The videos here that are no longer on their printer: there is no other copy."""
+    pids = {f.stem for f in DIR.glob("*.json") if _pid_ok(f.stem)} if DIR.exists() else set()
+    return {i for p in pids for v in _known(p)["videos"] if v.get("gone") and (DIR / f"{(i := vid(p, v))}.mp4").exists()}
+
+
 def usage() -> dict:
+    """last: how many of them are no longer on a printer (clear() leaves those)"""
     fs = [f.stat().st_size for f in DIR.glob("*.mp4")] if DIR.exists() else []
-    return {"count": len(fs), "bytes": sum(fs)}
+    return {"count": len(fs), "bytes": sum(fs), "last": len(_last())}
 
 
 def clear() -> int:
-    """Delete the fetched videos (they stay on the printers)."""
-    n = 0
+    """Delete the fetched videos that are still on the printers."""
+    n, last = 0, _last()
     for f in DIR.glob("*") if DIR.exists() else []:
-        if f.suffix in (".mp4", ".jpg"):
+        if f.suffix in (".mp4", ".jpg") and f.stem not in last:
             n += f.suffix == ".mp4"
             _drop(f)
     return n
@@ -731,9 +746,9 @@ def match(videos: list, prints: list, many: bool = False) -> dict:
                 continue
             mins = p["minutes"] or 0
             if -3 <= left <= (mins * 1.25 + 30 if mins else 24 * 60):
-                hits.append((left, p["id"]))
+                hits.append(((left < 0, abs(left)), p["id"]))
         if hits:
-            hits.sort()                 # the first print that ended after the recording began
+            hits.sort()                 # the first print that ended after the recording began; one just before it only if there is no other
             d, pid = hits[0]
             if many:
                 out[v["id"]] = pid

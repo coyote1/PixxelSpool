@@ -5,7 +5,7 @@ import zipfile
 
 from helper import begin, clear, done, mock_printer, new_spool, ok, printer, put_in, report, tray, unit
 from filament_tool import archive, bambu, db, queries
-from filament_tool.api import ams, queue, signin
+from filament_tool.api import ams, printfiles, queue, signin
 
 begin(archive=True)
 signin.adv_why = lambda: ""
@@ -38,6 +38,46 @@ ok("sliced for the left nozzle", pick(left) == {1: 0}, pick(left))
 ok("sliced for the right nozzle", pick(right) == {1: 4}, pick(right))
 ok("only the other nozzle has it: a person decides", pick(right, bits="1") is None, pick(right, bits="1"))
 ok("the AMS feeds both nozzles", pick(right, left="1E01", right="1E01") == {1: 0}, pick(right, left="1E01", right="1E01"))
+
+# by hand, in the window: it knows the nozzle of each slot and of the filament (offSide in printagain.js). It chose the first slot with the colour
+def seen(sha, **k):
+    pick(sha, **k)
+    plan = printfiles.archive_plan(sha)
+    return [s.get("side") for s in plan["printers"][0]["slots"]], [f.get("side") for f in plan["plates"][0]["filaments"]]
+
+
+ok("window: sliced for the left nozzle", seen(left) == ([1, 2], [1]), seen(left))
+ok("window: sliced for the right nozzle", seen(right) == ([1, 2], [2]), seen(right))
+ok("window: the AMS feeds both", not any(seen(right, left="1E01", right="1E01")[0]), seen(right, left="1E01", right="1E01"))
+
+# the external holders: the left one feeds the left nozzle, the right one the right nozzle. The first with the colour was taken
+def hold(sha, black=("254", "255"), one=False, **dev):
+    vs = [tray(i, color="000000FF" if i in black else "FFFFFFFF") for i in (("255",) if one else ("254", "255"))]
+    t = mock_printer("h", {"print": {"gcode_state": "IDLE", "fun2": "20", "ams": {"ams": []}, "vir_slot": vs,
+                                     "device": {"nozzle": {"info": [{"id": n, "diameter": 0.4, "type": "HS01"} for n in ((0,) if one else (0, 1))]}, **dev}}})
+    t.state.update(trays=bambu.ha_trays(t.raw), ams_known=True)
+    return queue.pick_slots({"sha": sha, "plate": 1}, "h")[0]
+
+
+ok("both holders: the left one", hold(left) == {1: 254}, hold(left))
+ok("both holders: the right one", hold(right) == {1: 255}, hold(right))
+ok("only at the other nozzle: a person decides", hold(right, black=("254",)) is None and hold(left, black=("255",)) is None)
+ok("with a Filament Track Switch either", hold(right, black=("254",), fila_switch={"in": [-1, -1], "out": [14, 14]}) == {1: 254})
+ok("a single holder feeds the only nozzle", hold(left, one=True) == {1: 255}, hold(left, one=True))
+
+# both nozzles hold filament all the time: the slot shown as in use (also to Home Assistant and the clock) is that of the one in use
+def in_use(right_, left_, **ext):
+    p = {"ams": {"tray_now": "255", "ams": [{"id": u, "tray": [{"id": "0"}]} for u in ("0", "1")]}, "vir_slot": [{"id": "254"}, {"id": "255"}],
+         "device": {"extruder": {"info": [{"id": 0, "snow": right_}, {"id": 1, "snow": left_}], **ext}}}
+    return [t["name"] for t in bambu.trays({"print": p}) if t["active"]]
+
+
+A1, A2 = "AMS 1 · Slot 1", "AMS 2 · Slot 1"
+ok("the right one prints", in_use(256, 0, state=2) == [A2], in_use(256, 0, state=2))
+ok("the left one prints", in_use(256, 0, state=2 | 1 << 4) == [A1], in_use(256, 0, state=2 | 1 << 4))
+ok("the left one changes its filament", in_use(256, 65535, state=2 | 1 << 4) == [], in_use(256, 65535, state=2 | 1 << 4))
+ok("the left one prints from its holder", in_use(256, 65024, state=2 | 1 << 4) == ["External spool"], in_use(256, 65024, state=2 | 1 << 4))
+ok("nobody says which one", in_use(256, 0) == [A1, A2], in_use(256, 0))
 
 # the nozzle does not suit the filament
 bambu.model_name = lambda s: "P1S"

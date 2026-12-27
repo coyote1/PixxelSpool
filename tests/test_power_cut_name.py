@@ -82,4 +82,12 @@ with db.session(write=True) as c:
     db._migrate(c)
     got = [r[0] for t in ("seats", "energy") for r in c.execute(f"SELECT task FROM {t} WHERE printer IN ('t8', 't9') ORDER BY printer")]
 ok("stored under its new id", got == ["7.gcode.3mf", "local::x_1", "local::x_1"], got)
+# every start does that again: a print is found under its id after it, whatever its file is called
+for name in ("x.gcode.3mf", "x.3mf.gcode.3mf", "x.3mf.3mf", "x.gcode", ".3mf"):
+    task = bambu._task_id({**ID, "subtask_name": name})
+    with db.session(write=True) as c:
+        c.execute("INSERT OR REPLACE INTO seats (printer, task, data, log, name, cut, slots) VALUES ('t9', ?, '{}', '[]', ?, '{}', '[0]')", (task, name))
+        db._migrate(c)
+        got = c.execute("SELECT task FROM seats WHERE printer = 't9'").fetchone()[0]
+    ok(f"{name}: its slots are known after a restart", got == task, (got, task))
 done()

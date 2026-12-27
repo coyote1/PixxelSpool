@@ -26,7 +26,7 @@ $("#smFile").onchange = (ev) => {
   const f = ev.target.files[0]; ev.target.value = "";
   if (!f) return;
   smLoaded(f.arrayBuffer().then(async (buf) => {
-    const res = await fetch("api/spoolman/file", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: buf });
+    const res = await fetch("api/spoolman/file", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: buf }).catch(notThere);
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(failText(res, d));
     return d;

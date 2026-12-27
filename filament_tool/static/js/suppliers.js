@@ -138,7 +138,8 @@ async function shopDialog(ed = null) {
       <p class="sub">${esc(L("Help us read it: send the receipt with name and address blacked out."))} <a href="mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">${esc(L("Send in the receipt"))}</a></p>`;
   };
   const rcRead = async (buf, q = "") => {
-    const res = await fetch("api/orders/shop/read" + q, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf }), d = await res.json();
+    const res = await fetch("api/orders/shop/read" + q, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf }).catch(notThere), d = await res.json();
+    if (res.status === 401 && d.login) { showLogin(); return new Promise(() => {}); }
     if (!res.ok) throw Object.assign(new Error(d.detail || d.error || ""), { status: res.status });
     return d;
   };
@@ -149,8 +150,8 @@ async function shopDialog(ed = null) {
       rc = await rcRead(buf);
     } catch (e) {
       rc = null;
-      if (e.status !== 413) return unknown(false);
-      pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); toast(tr(e.message)); return;      // too large to keep as well
+      if (e.status !== 413 && !e.api) return unknown(false);
+      pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); toast(tr(e.message)); return;      // too large to keep as well, or PixxelSpool is not there
     }
     if (rc.known && rc.known.id !== ed?.id) {
       const k = rc.known, v = await invKnown(k, L("Use it anyway"));

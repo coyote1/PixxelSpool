@@ -134,4 +134,11 @@ frame = (JS / "dialogs.js").read_text(encoding="utf-8")
 frame = frame[frame.index("function winFrame("):]
 early = re.search(r'addEventListener\("click", \(e\) => \{ if \(wrap\._gone \|\| e\.detail && performance\.now\(\) - w\.at < (\d+)\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\)', frame)
 ok("a double tap on Empty does not answer the question it opens, unread", early is not None and 250 <= int(early[1]) <= 500, early)
+
+# 701 to 1400 px: the open search field lies over the tabs. Left with the hits still open (Tab, a click into the page, the keyboard of a
+# tablet put away) it stayed there but became see-through: the tabs showed in it and did not react
+top = (JS.parent / "css" / "topbar.css").read_text(encoding="utf-8")
+wide = re.findall(r"header \.search:is\(([^{]*)\) \{\s*--sw: var\(--grp", top)
+solid = re.findall(r"header \.search(?::is\((.*)\)|(:focus-within)) input \{ background-color: var\(--card\); \}", top)
+ok("the search field is solid for as long as it lies over the tabs", len(wide) == 1 and [x or y for x, y in solid] == wide, (wide, solid))
 done()

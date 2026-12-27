@@ -1,6 +1,6 @@
 // Short messages, colors, dates, weights and temperatures
 // also when the list or window around the ⓘ scrolls, not only the page
-addEventListener("scroll", (e) => { if (ihelpAt && (e.target === document || !ihelpAt.isConnected || e.target.contains(ihelpAt))) ihelpClose(); }, { capture: true, passive: true });
+addEventListener("scroll", (e) => { if (ihelpAt && (e.target === document || !ihelpAt.isConnected || e.target.contains(ihelpAt))) if (ihelpAt.isConnected && performance.now() < ihelpKeys) ihelpPlace(); else ihelpClose(); }, { capture: true, passive: true });
 
 function toast(text, action = null, ms = 0) {   // action: { label, run } adds a button (e.g. "Undo") and keeps it longer, a list adds several; ms: how long
   const acts = [action || []].flat();

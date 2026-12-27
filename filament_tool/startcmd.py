@@ -136,11 +136,11 @@ def answer(reply, state: dict, info: dict) -> Optional[list]:
 
 def command(model: str, remote: str, name: str, number: int, ams_mapping: list, ams_mapping2: list, level: str, flow: str,
             timelapse: bool, info: dict, nozzles: Optional[list] = None) -> dict:
-    """The command itself. The A1 and P1 series take the file as file:///sdcard/…, the others (X1, H2 …) as ftp:///…"""
+    """The command itself. The A and P1 series take the file as file:///sdcard/…, the others (X1, H2 …) as ftp:///…"""
     two = model.startswith(TWO)
     both = len({f["side"] for f in info.get("fils") or []}) > 1
     out = {"command": "project_file", "param": f"Metadata/plate_{int(number)}.gcode",
-           "url": ("file:///sdcard" if model.startswith(("A1", "P1")) else "ftp://") + remote, "file": remote,
+           "url": ("file:///sdcard" if model.startswith(("A1", "A2", "P1")) else "ftp://") + remote, "file": remote,
            "subtask_name": name, "project_id": "0", "profile_id": "0", "task_id": "0", "subtask_id": "0", "md5": "",
            "bed_type": info.get("bed") or "auto", "timelapse": bool(timelapse), "vibration_cali": True, "layer_inspect": True,
            "bed_leveling": level == "on", "auto_bed_leveling": MODES[level],

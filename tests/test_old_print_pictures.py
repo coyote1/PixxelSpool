@@ -31,6 +31,11 @@ for path in ("/api/prints/list?limit=100", "/api/stats"):
     ok(f"{path}: none where there is none", got[2] is False and got[3] is False, got)
     wrong = [i for i, t in got.items() if t != (c.get(f"/api/prints/{i}/thumb").status_code == 200)]
     ok(f"{path}: what is promised is there", not wrong, wrong)
+part = file("Set", **{"Metadata/plate_1.png": PNG, "Metadata/plate_1.gcode": ";", "Metadata/plate_2.gcode": ";"})
+with db.session(write=True) as conn:
+    conn.execute("INSERT INTO prints (id, task, name, file, state, grams, archive, plate) VALUES (99, '1099|p', 'Set', 'Set', 'finish', 10, ?, 2)", (part,))
+ok("a plate without a picture beside one with: none is promised", shown("/api/prints/list?limit=100")[99] is False
+   and c.get("/api/prints/99/thumb").status_code == 404)
 archive.remove(with_pic)
 ok("its file is gone: no picture any more", shown("/api/prints/list?limit=100")[1] is False)
 done()

@@ -65,7 +65,7 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "QR code opens", "The .local name keeps working when the router gives PixxelSpool a new IP address.",
                "Direct access is switched off in Home Assistant: a phone can't open these QR codes. Switch on “Direct access” in the app's configuration in Home Assistant.",
                "Printing does not work in the Home Screen app. Copy the link and open it in Safari to print.",
-               "Copy link", "Link copied", "Storage slots", "Spools",
+               "Copy link", "Link copied", "The browser didn't allow copying.", "Storage slots", "Spools",
                "Labels to stick on your spools. The QR code opens the spool in PixxelSpool.", "Print on", "Label printer",
                "A4 sheet", "Continuous tape: the first number is the tape width, the second the length of one label.",
                "Material", "Brand", "Color name", "Color dot", "Article number", "Hex code", "Storage slot", "Filament left",
@@ -81,7 +81,8 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size.",
                "Generate labels ({0})", "Preview of the first label", "Example", "Back to the preview", "1 slot selected",
                "{0} slots selected", "Tick the slots you want labels for.", "Reserve",
-               "A PDF with the A4 pages, to print or keep.", "Spool number", "Box {0} · {1} spools"]
+               "A PDF with the A4 pages, to print or keep.", "Spool number", "Box {0} · {1} spools",
+               "Please sign in first", "PixxelSpool is not reachable. Is it running, and is this device in the same network?"]
 
 
 def label_bases(request: Request, addr_choice: str):
@@ -242,6 +243,9 @@ async def events(request: Request):
 
     # new devices are only for those who may set them up, not for the key of the Home Assistant integration
     key = access.ha_key_ok(request) and not access.sidebar_signed_in(request)
+
+    if not key and len(access.page_names) < 50:
+        access.page_names.add(access.host_name(request))
 
     async def stream():
         try:

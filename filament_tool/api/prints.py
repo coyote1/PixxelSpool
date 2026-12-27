@@ -109,7 +109,7 @@ def thumbs_backfill() -> None:
                     data = printerfiles.download_print_file(cfg, path=path)
                     z = zipfile.ZipFile(data)
                     m = bambu.model_name(cfg.get("serial") or "")
-                    sha = archive.keep(data, path, "Bambu Lab " + m if m else "") if keep else None
+                    sha = archive.keep(data, path, "Bambu Lab " + m if m else "") if keep and archive.printable(z) else None      # not a project without its G-code
                 except printerfiles.NotYet:
                     missing += [byid[i] for i, (p, _) in hits.items() if p == path]
                     continue
@@ -318,5 +318,6 @@ def print_restore(print_id: int):
             row = stats.print_from_backups(print_id)
             if not row or not stats.restore_print(conn, print_id, row):
                 raise logic.InventoryError("Print not found")
+        stats.fill_costs(conn)      # the price of its spools may have changed meanwhile
     broadcast({"type": "changed"})
     return {"ok": True}

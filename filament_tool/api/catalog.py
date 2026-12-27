@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from starlette.requests import Request
 
-from .. import brands, db, logic, queries, scanning, stickers
+from .. import brands, db, logic, queries, scanning, stats, stickers
 from ..live import broadcast
 from ..web import Body, Router
-from . import pages
+from . import machines, pages
 
 router = Router()
 
@@ -23,6 +23,7 @@ def brands_list():
 def brands_line(payload: dict = Body()):
     with db.session() as conn:
         ln = brands.save_line(conn, payload)
+        stats.fill_costs(conn)
     broadcast({"type": "changed"})
     return ln
 
@@ -107,7 +108,10 @@ def prices_get():
 def prices_put(payload: dict = Body()):
     with db.session() as conn:
         brands.set_prices(conn, payload.get("items") or [])
-        return brands.price_list(conn)
+        stats.fill_costs(conn)
+        out = brands.price_list(conn)
+    broadcast({"type": "changed"})      # what the prints of today cost, too
+    return out
 
 
 @router.get("/api/prices/last/{product_id}")
@@ -165,8 +169,9 @@ def color_sticker_add(request: Request, product_id: int, payload: dict = Body({}
     d = _color_stickers(request, product_id)
     if payload.get("take"):
         with db.session() as conn:
-            take = scanning.release_sticker(conn, payload["take"])
+            take, was = scanning.release_sticker(conn, payload["take"])
             stickers.bind_color(conn, take, product_id)
+        machines.sticker_moved(take, was)
         broadcast({"type": "changed"})
         return stickers.again(take, {**d, "stickers": [{"uid": take}]}, "color", product_id)
     return stickers.again(payload["uid"], d, "color", product_id) if payload.get("uid") else stickers.expect("color", product_id, d["url"])

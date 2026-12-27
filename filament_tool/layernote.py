@@ -120,7 +120,7 @@ def look(pid: str) -> bool:
         if there:       # told first: if that fails, the next look does it again. The id keeps it to one message
             name, pn = jobnames.of_job(j) or bambu.name_of(pid), live.printer_label(pid)
             tpl = "Layer {2} reached on {1}: {0}" if pn else "Layer {2} reached: {0}"
-            notices.add("print", f"layer:{n['id']}", tpl, [name, pn, n["layer"]], "info", "view:printerview", printer=pid)
+            notices.add("print", f"layer:{n['id']}", tpl, [name, pn, n["layer"]], "info", "printer:" + pid, printer=pid)
         with _lock:
             if _notes.get(pid) is n:        # not one set meanwhile
                 try:

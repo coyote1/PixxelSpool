@@ -24,7 +24,7 @@ NIGHT = (22, 7)
 KEY = "plancheck:"
 # why it did not start: the short reason for the notice of planned.py
 WHY = {"short": "Not enough filament", "color": "The loaded filament does not match the print file",
-       "side": "The filament is in an AMS of the other nozzle", "prefer": "The replacement color is not loaded"}
+       "side": "The filament is at the other nozzle", "prefer": "The replacement color is not loaded"}
 _since: dict = {}        # key of a notice -> since when there is a reason for it
 _gone: dict = {}         # key of a notice -> since when there is none any more
 _last: dict = {"sig": None, "at": 0.0}

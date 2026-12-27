@@ -1,4 +1,4 @@
-"""Camera image of the Bambu printer as small JPEG frames: X1/H2 series over RTSPS on port 322, A1/P1 series (#190)
+"""Camera image of the Bambu printer as small JPEG frames: X1/H2 series over RTSPS on port 322, A and P1 series (#190)
 as single JPEG pictures over TLS on port 6000 (about one per second, passed on as they come, no PyAV needed).
 
 Only runs while someone is watching: every call to latest() keeps the stream alive, after IDLE seconds without
@@ -48,8 +48,12 @@ def __getattr__(name: str):
     return av
 
 
-JPEG_MODELS = ("A1", "A1 mini", "P1P", "P1S")      # #190: camera on TLS port 6000, single JPEG pictures
+JPEG_MODELS = ("A1", "A1 mini", "A2L", "P1P", "P1S")      # #190: camera on TLS port 6000, single JPEG pictures
 JPEG_PORT = 6000
+
+
+def _hung_up():
+    raise ConnectionError("The printer closed the camera connection (access code right? LAN mode on?)")
 
 
 def jpeg_camera(cfg: Optional[dict]) -> bool:
@@ -112,9 +116,12 @@ class Camera:
                 return self._set("error", "PyAV missing (pip install av)")
             try:
                 (self._stream_jpeg if jpeg else self._stream)(cfg, mode)
+                if time.time() - self._seen < IDLE and self.get_mode() == mode and self.get_cfg() == cfg:
+                    _hung_up()      # the printer hung up without an error: not asked again at once, over and over
             except Exception as e:  # connection error: wait a little and retry
                 msg = str(e).replace(cfg["code"], "***")
                 self._set("error", msg[:160] or type(e).__name__)
+                self.frame = self.frame_hd = None       # an old picture would pass for one of now, as long as someone looks
                 log.info("Camera: %s", msg)
                 time.sleep(5)
         self._set("off")
@@ -204,7 +211,7 @@ class Camera:
                 while len(buf) < n:
                     chunk = s.recv(min(65536, n - len(buf)))
                     if not chunk:
-                        raise ConnectionError("The printer closed the camera connection (access code right? LAN mode on?)")
+                        _hung_up()
                     buf += chunk
                 return bytes(buf)
 

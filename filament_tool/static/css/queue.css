@@ -22,7 +22,7 @@
 .qpr.free i { background: var(--good); } .qpr.busy i { background: var(--accent); } .qpr.off i { background: var(--line); }
 .qlist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
 .qrow { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 12px; border: 1px solid transparent; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
-.qrow.qwait :is(.qthumb, .qname, .qmeta) { opacity: .65; }
+.qrow.qwait :is(.qthumb, .qname) { opacity: .65; }
 .qrow.qdragging { opacity: .4; }
 .qrow.qdragging { border-style: dashed; border-color: var(--accent); }
 .qrow.fliplift { position: relative; z-index: 2; box-shadow: 0 12px 30px 4px rgba(0,0,0,.22); }

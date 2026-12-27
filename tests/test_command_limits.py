@@ -58,7 +58,7 @@ for model, raw, part, top in (("A1", a1, "nozzle", 300), ("A1", a1, "bed", 100),
     ok(f"{model} {part}: not above", [ctl(action="temp", part=part, nozzle=0, value=v) for v in (top + 1, -1, 1e9)] == [OUT] * 3 and len(sent) == 1, sent)
     shown = {h["part"]: h["max"] for h in bambu.printer_view(t.snapshot(), model)["ctl"]["heat"]}
     ok(f"{model} {part}: the page knows it", shown[part] == top, shown)
-ok("A1 mini, X1E", (bambu.heat_max("A1 mini"), bambu.heat_max("X1E")) == ({"nozzle": 300, "bed": 80, "chamber": 65}, {"nozzle": 320, "bed": 120, "chamber": 60}))
+ok("A1 mini, X1E", (bambu.heat_max("A1 mini"), bambu.heat_max("X1E")) == ({"nozzle": 300, "bed": 80}, {"nozzle": 320, "bed": 110, "chamber": 60}))
 t, sent = printer("A1", a1())
 ok("no heated chamber", ctl(action="temp", part="chamber", value=40) != "" and not sent, sent)
 raw = h2c()

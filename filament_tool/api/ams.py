@@ -25,10 +25,10 @@ def current_job(pid: str) -> Optional[dict]:
             "name": jobnames.shown(j.get("name")), "file": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
 
 
-def line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) -> list:
+def line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None, kind: Optional[str] = None) -> list:
     """What speaks against a Bambu Lab line (entry of bambu_linien.json) on these nozzles and this printer model.
     The nozzle rules only apply when every candidate nozzle is affected (unknown which one prints). slot: the AMS
-    rules too (None = where the spool goes is not known yet)."""
+    rules too (None = where the spool goes is not known yet), kind: which AMS that is, as far as known (bambu.unit_kind)."""
     every = lambda test: bool(cand) and all(test(n) for n in cand)
     issues = []
     if li.get("n02") in ("no", "norec") and every(lambda n: n.get("diameter") is not None and abs(n["diameter"] - 0.2) < 0.01):
@@ -43,7 +43,7 @@ def line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) ->
             issues.append({"code": "ams", "level": "no"})
         elif ams == "ht" and not slot.startswith("AMS HT"):
             issues.append({"code": "ht", "level": "no"})
-        elif ams in ("nolite", "glow", "limited") and model in bambu.AMS_LITE:
+        elif ams in ("nolite", "glow", "limited") and (kind or ("lite" if model in bambu.AMS_LITE else "")) == "lite":
             issues.append({"code": "lite", "level": "no"})
     return issues
 
@@ -68,7 +68,7 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
         li = info.get(line or "")
         if not li:
             continue
-        issues = line_issues(li, noz.get(slot) or noz.get("*") or [], model, slot)
+        issues = line_issues(li, noz.get(slot) or noz.get("*") or [], model, slot, tr.get("kind"))
         if issues:
             color = ((sp.get("name_de") if settings.lang() == "de" else sp.get("name_en")) or sp.get("color_name")) if sp else (tr.get("match") or {}).get("color")
             out.append({"slot": slot, "line": line, "color": color or "",
@@ -137,6 +137,7 @@ def job_view(pid: str) -> Optional[dict]:
     prog = (job.get("progress") or 0) if active else 0
     trays = view(pid)
     by_name = {t["name"]: t for t in trays}
+    sides, gid = bambu.slot_sides(printers[pid].snapshot()) if pid in printers else {}, lambda t: int(t["entity"].split(":", 1)[1])
     tight = 1 + settings.load().get("tight_pct", 15) / 100
     laid = live.watch.laid(pid, job.get("task") or job.get("file"), prog) if live.watch else prog
     left = lambda grams: round(grams * (1 - min(max(laid, 0), 100) / 100), 1)
@@ -168,7 +169,7 @@ def job_view(pid: str) -> Optional[dict]:
             if state in ("tight", "short") and t.get("ams"):
                 # filament backup: same filament in another AMS slot takes over, minus what the job needs from it itself
                 for o in trays:
-                    if o is t or not o.get("ams") or not same_filament(t, o):
+                    if o is t or not o.get("ams") or not same_filament(t, o) or sides and bambu.apart(sides, gid(t), gid(o)):
                         continue
                     oh = have_of(o)
                     if oh is None:
@@ -291,9 +292,10 @@ def ams_assign_list(entity: str, printer: str = ""):
     tray = next((t for t in view() if t.get("entity") == entity and (not printer or t["printer"] == printer)), None)
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
-    # refilled during a print: the AMS reads the chip only later, so a Bambu spool from the reserve is the likely one
+    # refilled during a print: the AMS reads the chip only later, so a Bambu spool from the reserve is the likely one.
+    # The external holder reads no chip at any time: the same question as without a print
     pid = tray.get("printer") or "p1"
-    printing = machines.direct(pid) and ((printers[pid].state.get("job") or {}).get("state") or "") in machines.ACTIVE_JOB
+    printing = tray["name"].startswith("AMS ") and machines.direct(pid) and ((printers[pid].state.get("job") or {}).get("state") or "") in machines.ACTIVE_JOB
     with db.session() as conn:
         return {"tray": tray, "printing": bool(printing), "spools": amsmatch.assign_candidates(conn, tray, refill=bool(printing))}
 
@@ -372,7 +374,10 @@ def spool_into_slot(spool_id: int, payload: dict = Body()):
         raise logic.InventoryError("Only a spool without a Bambu tag in an AMS slot can be assigned")
     if _chip(sp):       # the AMS says itself where it is
         return {"seconds": machines.SCAN_FOR_AMS}
+    other = machines.recent_plain["spool_id"] not in (None, spool_id)
     machines.may_go_in(spool_id)
+    if other:       # a page that waits for that one says so
+        broadcast({"type": "changed"})
     return {"seconds": machines.SCAN_FOR_AMS}
 
 

@@ -9,8 +9,10 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import unicodedata
 import zipfile
 from datetime import date, datetime, timedelta
 from typing import Optional
@@ -89,7 +91,8 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
                 f = 1 if real else yield_of(conn, sp["line_id"])
                 if f != 1:
                     d["per"] = f
-                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f, late)
+                # taken off during the print and marked as empty: it stays so, but this share is gone when it comes back
+                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f, late or bool(d.get("until")))
             else:   # amounts changed by hand: give back what was booked before
                 s = get_spool(conn, d["spool_id"])
                 if s["remain_pct"] is not None:      # marked as empty: it stays so, but has this much when it comes back
@@ -317,11 +320,14 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     return True
 
 
-def fill_costs(conn: sqlite3.Connection) -> int:
+def fill_costs(conn: sqlite3.Connection, spool: Optional[int] = None) -> int:
     """Prints recorded before their spools had a price (e.g. delivery prices entered later, free spools at 0):
-    compute the missing cost from the stored detail as soon as every spool used has a price. Returns the count."""
+    compute the missing cost from the stored detail as soon as every spool used has a price. Called wherever a price is
+    entered or changed, so the history, "Today", Home Assistant and the export agree with the statistics. Returns the count.
+    spool: only its price changed, so only its prints are looked at (thousands of prints take a small computer half a second)."""
     n = 0
-    for r in conn.execute("SELECT id, detail FROM prints WHERE cost IS NULL AND grams > 0").fetchall():
+    mine, arg = (" AND detail LIKE ?", (f'%"spool_id": {int(spool)}%',)) if spool else ("", ())      # 5 finds 51 as well, that does no harm
+    for r in conn.execute("SELECT id, detail FROM prints WHERE cost IS NULL AND grams > 0" + mine, arg).fetchall():
         try:
             detail = json.loads(r["detail"] or "[]")
         except ValueError:
@@ -339,16 +345,16 @@ def fill_costs(conn: sqlite3.Connection) -> int:
         else:
             # only if its amounts were not corrected at this moment
             n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(total, 2), json.dumps(detail), r["id"], r["detail"])).rowcount
-    return n + _paid_costs(conn)
+    return n + _paid_costs(conn, spool, mine, arg)
 
 
-def _paid_costs(conn: sqlite3.Connection) -> int:
+def _paid_costs(conn: sqlite3.Connection, spool: Optional[int], mine: str, arg: tuple) -> int:
     """The price really paid for a spool came or changed after its prints (an invoice, a delivery price): their cost
     follows it. Spools without a price of their own keep the cost of the day, at the usual price of their line."""
     paid, n = {}, 0
-    for s in conn.execute(SPOOL_SELECT + " WHERE s.price IS NOT NULL"):
+    for s in conn.execute(SPOOL_SELECT + " WHERE s.price IS NOT NULL" + (" AND s.id = ?" if spool else ""), (spool,) if spool else ()):
         paid[s["id"]] = float(s["price"]) / _net(dict(s))
-    for r in conn.execute("SELECT id, cost, detail FROM prints WHERE cost IS NOT NULL AND grams > 0").fetchall() if paid else ():
+    for r in conn.execute("SELECT id, cost, detail FROM prints WHERE cost IS NOT NULL AND grams > 0" + mine, arg).fetchall() if paid else ():
         try:
             detail = json.loads(r["detail"] or "[]")
         except ValueError:
@@ -360,6 +366,24 @@ def _paid_costs(conn: sqlite3.Connection) -> int:
             d["cost"] = c
         n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(sum(new), 2), json.dumps(detail), r["id"], r["detail"])).rowcount
     return n
+
+
+def price_gone(conn: sqlite3.Connection, spools: list) -> None:
+    """These spools lost their own price (taken back, or the line price chosen instead): their prints cost what the line
+    costs, or it is not known. Else a price typed by mistake would stay in them."""
+    now = {i: per_gram(conn, i) for i in spools}
+    for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%spool_id%'").fetchall() if now else ():
+        try:
+            detail = json.loads(r["detail"] or "[]")
+        except ValueError:
+            continue
+        mine = [d for d in detail if d.get("spool_id") in now and (d.get("grams") or 0) > 0]
+        for d in mine:
+            pg = now[d["spool_id"]]
+            d["cost"] = round(d["grams"] * pg, 2) if pg is not None else None
+        if mine:
+            costs = [d.get("cost") for d in detail]
+            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (None if None in costs else round(sum(costs), 2), json.dumps(detail), r["id"]))
 
 
 def _named(conn: sqlite3.Connection, detail: list) -> list:
@@ -472,6 +496,11 @@ def _print(conn: sqlite3.Connection, r) -> dict:
     return p
 
 
+def _whole(text) -> str:
+    """In small letters, for the search. The name of a file from a Mac can hold its "ü" in two parts, typed it is one."""
+    return unicodedata.normalize("NFC", str(text or "")).lower()
+
+
 def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60,
             star: bool = False, tags: Optional[list] = None) -> dict:
     """The history (Jobs › Prints): recorded prints, newest first, in parts of limit, with the sums of all that match.
@@ -487,7 +516,7 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
     mark, named = marks.every(conn), marks.tags(conn)
     if star or tags:
         rows = [r for r in rows if marks.fits(mark.get(marks.key_of(r)), star, tags or [])]
-    first, words = _first_printer(), str(q or "").lower().split()
+    first, words = _first_printer(), _whole(q).split()
     proj = str(q or "").strip()
     if len(proj) > 2 and proj[0] == proj[-1] == '"' and any(r["project"] == proj[1:-1] for r in rows):    # Statistics > Projects leads here with exactly this project
         rows, words = [r for r in rows if r["project"] == proj[1:-1]], []
@@ -501,8 +530,8 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
                 fil = [text.get(d.get("spool_id")) or " ".join(str(d.get(k) or "") for k in ("brand", "line", "color_name", "name_en", "name_de")) for d in json.loads(r["detail"] or "[]")]
             except (ValueError, AttributeError):
                 fil = []
-            t = " ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil,
-                          *(tag.get(i, "") for i in (mark.get(marks.key_of(r)) or {"tags": []})["tags"])]).lower()
+            t = _whole(" ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil,
+                          *(tag.get(i, "") for i in (mark.get(marks.key_of(r)) or {"tags": []})["tags"])]))
             return all(x in t for x in words)
         rows = [r for r in rows if hit(r)]
     cost = [r["cost"] for r in rows if r["cost"] is not None]
@@ -683,6 +712,25 @@ def save_thumb(task: str, name: str, big: Optional[bytes], small: Optional[bytes
         pass
 
 
+def own_thumb(print_id: int, task: str) -> None:
+    """A recorded print from the SD card or the LAN ("local:…") gets a picture of its own: the next one of this name, another plate
+    or another file, has the same key. From its file in the print archive; without one the picture kept under the job."""
+    from . import archive, printerfiles
+    key = _tkey("t", task)
+    try:
+        with db.session() as conn:
+            r = conn.execute("SELECT archive, plate FROM prints WHERE id = ?", (print_id,)).fetchone()
+        f = archive.path(r["archive"]) if r and r["archive"] else None
+        if f:       # the job may be that of two printers at once, each with a file of its own
+            with zipfile.ZipFile(f) as z:
+                return save_thumb("", "", *printerfiles.plate_pngs(z, r["plate"]), print_id=print_id)
+        for end in ("-s.png", ".png"):
+            if (THUMBS / f"{key}{end}").exists():
+                os.replace(THUMBS / f"{key}{end}", THUMBS / f"p-{print_id}{end}")
+    except (OSError, ValueError, zipfile.BadZipFile, sqlite3.Error):        # a picture is never worth holding up the watcher
+        pass
+
+
 def print_ids(conn: sqlite3.Connection) -> tuple:
     """(which print has which id, removed ones in the trash included; the highest id given out so far)."""
     rows = [dict(r) for r in conn.execute("SELECT id, task, ts FROM prints")]
@@ -690,6 +738,11 @@ def print_ids(conn: sqlite3.Connection) -> tuple:
     ids = {r["id"]: _tasked(r.get("task")) or r.get("ts") for r in rows}
     seq = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'prints'").fetchone()
     return ids, max([seq[0] if seq else 0, *ids])
+
+
+def top_thumb() -> int:
+    """The highest id of a print with a picture (p-<id>.png)."""
+    return max((int(m[1]) for f in THUMBS.glob("p-*.png") if (m := re.match(r"p-(\d+)", f.name))), default=0)
 
 
 def drop_thumbs(before: dict, after: dict) -> None:
@@ -703,9 +756,11 @@ def drop_thumbs(before: dict, after: dict) -> None:
 
 def thumb_file(row: dict, small: bool = True):
     """The picture of a recorded print (row: task, name, file), the small one if there is one; None if there is none."""
+    from . import bambu
     task = _tasked(row.get("task"))
+    file = row.get("file") or ""
     for key in ("p-%d" % row["id"] if row.get("id") else "", _tkey("t", task) if task else "",
-                _tkey("n", row.get("file") or "") if row.get("file") else ""):
+                _tkey("n", file) if file else "", _tkey("n", bambu._bare(file)) if file else ""):
         if not key:
             continue
         for p in ((THUMBS / f"{key}-s.png", THUMBS / f"{key}.png") if small else (THUMBS / f"{key}.png",)):
@@ -733,7 +788,8 @@ def _in_file(sha: str, plate: int) -> bool:
     from . import archive
     try:
         with zipfile.ZipFile(archive.path(sha)) as z:
-            return bool({f"Metadata/plate_{plate}.png", "Metadata/plate_1.png"} & set(z.namelist()))
+            names = set(z.namelist())       # as printerfiles.plate_pngs: a plate of this file does not show the picture of another
+            return f"Metadata/plate_{plate}.png" in names or "Metadata/plate_1.png" in names and f"Metadata/plate_{plate}.gcode" not in names
     except (OSError, ValueError, TypeError, AttributeError, EOFError, zipfile.BadZipFile):
         return False
 

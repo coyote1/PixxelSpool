@@ -139,7 +139,7 @@ async function editOrderDialog(o, balance) {
 const invPlace = (s) => s.place === "in_use" ? L("In the AMS") : s.place === "empty" ? L("Empty") : s.place || "";
 async function invRead(file, order = "", paid = null) {
   const buf = await file.arrayBuffer(), q = String(new URLSearchParams({ ...(order ? { order } : {}), ...(paid != null ? { paid } : {}) }));
-  const res = await fetch(`api/invoice/read${q ? "?" + q : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
+  const res = await fetch(`api/invoice/read${q ? "?" + q : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf }).catch(notThere);
   const d = await res.json().catch(() => ({}));
   if (res.status === 401 && d.login) { showLogin(); return new Promise(() => {}); }
   if (!res.ok) { const err = new Error(failText(res, d)); err.unreadable = INV_UNREADABLE.has(d.error || d.detail); err.buf = buf; throw err; }
@@ -150,7 +150,7 @@ const moneyIn = (v, cur) => money(v).replace(CUR(), () => cur);
 async function invForeign(f, name = "") {
   const v = await ask(`${name ? `<p class="dlgfile">${esc(name)}</p>` : ""}<p>${esc(L("How much was {0} in {1}? Your bank or card statement says it. All prices are converted with it.", moneyIn(f.amount, f.currency), CUR()))}</p>`,
     { title: L("Invoice in {0}", f.currency), block: true, ok: L("Continue"), input: { inputmode: "decimal", money: true, suffix: CUR(), value: priceStr(f.paid), placeholder: f.about ? `≈ ${priceStr(f.about)}` : "" },
-      before: () => numOf($("#dlginput").value) > 0, failed: () => { toast(L("Please enter a price like 19.99")); $("#dlginput").focus(); } });
+      before: () => { const n = numOf($("#dlginput").value); return n > 0 && n < 1e10; }, failed: () => { toast(L("Please enter a price like 19.99")); $("#dlginput").focus(); } });
   return v === null ? null : numOf(v);
 }
 // a PDF that is no invoice PixxelSpool can read: it can still go with an order, as an unread invoice
@@ -158,7 +158,7 @@ const INV_UNREADABLE = new Set(["This invoice is not from the Bambu Lab store. P
   "PixxelSpool cannot read this invoice of the Bambu Lab store", "PixxelSpool cannot read this PDF", "No lines found on this invoice",
   "This invoice was imported already"]);       // (one shop order recorded as two: the second one can keep the PDF too)
 async function invoiceAttachUnread(order, buf) {
-  const res = await fetch(`api/orders/${encodeURIComponent(order)}/invoice`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
+  const res = await fetch(`api/orders/${encodeURIComponent(order)}/invoice`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf }).catch(notThere);
   const d = await res.json().catch(() => ({}));
   if (!res.ok) { toast(failText(res, d)); return false; }
   toast(L("PDF attached to the order"));

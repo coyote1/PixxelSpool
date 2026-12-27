@@ -63,10 +63,14 @@ async function printAgain(sha, pre = {}) {
   const lineMat = (l) => { const w = String(l || "").replace(/\+/g, " ").split(/\s+/).filter(Boolean); return w.slice(Math.max(0, w.findIndex((x) => tidyMat(x)))).join(" "); };
   // another material altogether: its temperatures are fixed in the file, so it cannot be chosen (archive.wrong_material)
   const wrongMat = (fe, s) => { const w = (x) => String(x || "").toUpperCase().split(/[-\s]+/).filter(Boolean)[0]; return !!s && !!w(fe.type) && !!w(s.type) && w(fe.type) !== w(s.type); };
+  // two nozzles: the slot feeds the other one than the filament was sliced for (archive.auto_pick)
+  const offSide = (fe, s) => !!(fe.side && s?.side && fe.side !== s.side);
   const slotOpts = (p, fe) => {
     const opt = (s, off) => `<option value="${s.gid}"${off ? " disabled" : String(st.slots[fe.id]) === String(s.gid) ? " selected" : ""}>${esc(traySlot(s.name, p.id))} · ${esc(slotName(p, s))}${!off && !sameType(fe.type, s.type) ? " – " + esc(L("other material")) : ""}</option>`;
     const no = p.slots.filter((s) => wrongMat(fe, s));
-    return p.slots.filter((s) => !no.includes(s)).map((s) => opt(s)).join("") + (no.length ? `<optgroup label="${esc(L("Other material: slice again in Bambu Studio"))}">${no.map((s) => opt(s, true)).join("")}</optgroup>` : "");
+    const far = p.slots.filter((s) => !no.includes(s) && offSide(fe, s));
+    return p.slots.filter((s) => !no.includes(s) && !far.includes(s)).map((s) => opt(s)).join("")
+      + (far.length ? `<optgroup label="${esc(L("The filament is at the other nozzle"))}">${far.map((s) => opt(s)).join("")}</optgroup>` : "") + (no.length ? `<optgroup label="${esc(L("Other material: slice again in Bambu Studio"))}">${no.map((s) => opt(s, true)).join("")}</optgroup>` : "");
   };
   // RM: the default slot of each filament: (a) the spool of the last print of this file, when it is in this printer's
   // AMS; (b) else a loaded slot of the same material with the closest color (CIEDE2000), one with the product used last
@@ -96,16 +100,16 @@ async function printAgain(sha, pre = {}) {
     for (const fe of fils) if ((pre.prefer || {})[fe.id]) last[fe.id] = { product_id: +pre.prefer[fe.id], spool_id: null };
     const slots = (p?.slots || []).map((s) => ({ ...s, sp: traySpool(p, s) }));
     for (const fe of fils) {
-      const pp = +(pre.prefer || {})[fe.id], s = pp && slots.find((x) => x.sp?.product_id === pp && !taken.has(x.gid));
+      const pp = +(pre.prefer || {})[fe.id], s = pp && slots.find((x) => x.sp?.product_id === pp && !taken.has(x.gid) && !offSide(fe, x));
       if (s) { out[fe.id] = s.gid; why[fe.id] = "pick"; taken.set(s.gid, fe.color); }
     }
     for (const fe of fils) {
       if (fe.id in out) continue;
-      const s = last[fe.id] && slots.find((x) => x.sp?.id === last[fe.id].spool_id);
+      const s = last[fe.id] && slots.find((x) => x.sp?.id === last[fe.id].spool_id && !offSide(fe, x));
       if (s) { out[fe.id] = s.gid; why[fe.id] = "last"; if (!taken.has(s.gid)) taken.set(s.gid, fe.color); }
     }
     for (const fe of fils) if (!(fe.id in out)) for (const s of slots) {
-      const d = sameType(fe.type, s.type) ? dist(fe.color, s.color) : 99;
+      const d = sameType(fe.type, s.type) && !offSide(fe, s) ? dist(fe.color, s.color) : 99;
       if (d <= RP_TOL) pairs.push([(last[fe.id] && s.sp && s.sp.product_id === last[fe.id].product_id ? -1 : d) + (s.sp ? 0 : 0.01)    // a tie: the slot with a known spool
         - (fe.fid && s.fid === fe.fid ? 0.5 : 0), fe, s]);      // and the same filament line as in the file
     }
@@ -150,6 +154,7 @@ async function printAgain(sha, pre = {}) {
   const rpHint = (fe) => rpUnknown(fe) + rpPlace(fe) + rpLeft(fe);
   const rpPlace = (fe) => {
     if (st.slots[fe.id] !== "") return st.why?.[fe.id] === "last" && String(st.auto?.[fe.id]) === String(st.slots[fe.id]) ? `<p class="sub rphint">${esc(L("Same spool as last time"))}</p>` : "";
+    if (prn()?.slots.some((s) => offSide(fe, s) && sameType(fe.type, s.type) && dist(fe.color, s.color) <= RP_TOL)) return `<p class="rphint warnc"><span>${inIcon("alert")} ${esc(L("The filament is at the other nozzle"))}</span></p>`;
     const lt = st.last[fe.id], sp = inStore(fe, lt);
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);
     return `<p class="rphint warnc"><span>${inIcon("alert")} ${esc(L("Not in the AMS"))} · ${esc(!sp ? L("Not in stock.") : sp.ams_slot ? L("{0} is in {1}. Put it into the AMS of this printer.", `${sp.line} ${cname(sp)}`, amsWhere(sp))
@@ -163,17 +168,19 @@ async function printAgain(sha, pre = {}) {
   const msg = dlg.querySelector("[data-rpmsg]"), say = (t, err) => { msg.textContent = t || ""; msg.hidden = !t; msg.className = err ? "msg err" : "sub dnote"; msg.setAttribute("role", err ? "alert" : "status"); if (t) msg.scrollIntoView({ block: "nearest" }); };
   // ARC-3: sent while the dialog stays open; a failure stays in it with everything chosen, for another try
   const send = async () => {
-    const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map();
+    const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map(), far = [];
     for (const fe of fils) {
       const s = slotOf(p, st.slots[fe.id]); if (!s) continue;
       if (!sameType(fe.type, s.type)) other.push(`${fe.type} → ${traySlot(s.name, p.id)} (${s.type})`);
+      if (offSide(fe, s)) far.push(traySlot(s.name, p.id));
       twice.set(s.gid, [...(twice.get(s.gid) || []), fe]);
     }
     const shared = [...twice].filter(([, fs]) => new Set(fs.map((fe) => fe.color)).size > 1).map(([gid]) => traySlot(slotOf(p, gid).name, p.id));
-    if (other.length || shared.length) {
+    if (other.length || shared.length || far.length) {
       const sep = ", ", oth = other.join(sep), shr = shared.join(sep);
       const t = [other.length ? L("Another material than the print file asks for: {0}.", oth) : "",
-        shared.length ? L("Several colors print from one slot: {0}.", shr) : ""].filter(Boolean).join(" ");
+        shared.length ? L("Several colors print from one slot: {0}.", shr) : "",
+        far.length ? `${L("The filament is at the other nozzle")}: ${far.join(sep)}.` : ""].filter(Boolean).join(" ");
       const was = sig;
       if (!await askConfirm(t, { title: L("Start the print anyway?"), ok: L("Start print"), warn: true })) return false;
       if (sig !== was) { say(L("The AMS changed in the meantime. Check the slots, then start again."), true); return false; }      // what was confirmed is not what would be sent

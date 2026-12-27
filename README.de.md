@@ -292,7 +292,8 @@ kabellose Leser mindestens Firmware 0.5.7 und die PixxelScale neo 0.9.4.
 - **Kennwort** (**Optionen › System › Kennwort**, nötig für die erweiterte Steuerung): Jedes Gerät bleibt 30 Tage
   angemeldet, ein Wiederherstellungscode wird einmal angezeigt, und über die HTTPS-Adresse kannst du Passkeys
   hinzufügen. Vergessen? Home Assistant: in der Konfiguration der App, Windows/Mac: Symbol neben der Uhr bzw. in der
-  Menüleiste › **Kennwort zurücksetzen**, Pi: `cd ~/pixxelspool && .venv/bin/python -m filament_tool.auth reset`.
+  Menüleiste › **Kennwort zurücksetzen**, Pi: `cd ~/pixxelspool && .venv/bin/python -m filament_tool.auth reset`,
+  Docker: `docker exec pixxelspool python -m filament_tool.auth reset`.
 - **Fernzugriff:** in Home Assistant über Home Assistant. Sonst über [Tailscale](https://tailscale.com): Installier es
   dort, wo PixxelSpool läuft (Pi: `./install.sh --remote`), schalt es unter **Optionen › System › Fernzugriff** ein und
   öffne die angezeigte `https://….ts.net`-Adresse auf dem Handy. Leite nie einen Port zu PixxelSpool weiter, und setz
@@ -373,8 +374,8 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
 
 - **Updates:** PixxelSpool zeigt neue Versionen in der Glocke. **Home Assistant:** **Einstellungen › Apps**.
   **Windows/Mac:** den neuen Download über den alten installieren. **Docker:** `docker compose pull && docker compose up
-  -d`. **Pi:** unter **Optionen › Über** (mit Sicherung und Rückweg) oder `cd ~/pixxelspool && git pull &&
-  ./install.sh`.
+  -d`. **Pi:** unter **Optionen › Über** (mit Sicherung und Rückweg) oder
+  `cd ~/pixxelspool && git fetch && git checkout -B main origin/main && ./install.sh`.
 - **Zurück zu einer früheren Version:** **Pi:** unter **Optionen › Über**. **Windows/Mac:** den früheren Download über den
   neuen installieren. **Docker:** ihre Nummer als Tag in `docker-compose.yml` eintragen, z. B. `:1.4.1-beta.3` statt `:latest`.
   Von 1.5 zurück auf 1.4 bleiben deine Daten erhalten. **Home Assistant:** dessen Sicherung von vor dem Update zurückspielen,
@@ -396,9 +397,9 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
 
 Von selbst geht PixxelSpool nur online, um auf GitHub nach neuen Versionen von PixxelSpool und der Drucker-Firmware zu
 sehen (abschaltbar) und um Fehlertexte der Drucker von Bambu Lab zu laden. Push-Nachrichten und Fernzugriff nutzen das
-Internet, wenn du sie einschaltest. Damit bekannt ist, wie viele PixxelSpool nutzen, lädt jede Installation einmal pro
-Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Aus deinem Lager wird nichts gesendet,
-GitHub sieht wie bei jedem Download die IP-Adresse. Abschalten kannst du es unter
+Internet, wenn du sie einschaltest. Damit bekannt ist, wie viele PixxelSpool nutzen, fragt es dich, ob es dich mitzählen darf.
+Dann lädt es einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Aus deinem Lager wird nichts
+gesendet, GitHub sieht wie bei jedem Download die IP-Adresse. Abschalten kannst du es jederzeit unter
 **Optionen › Über › Datenschutz**.
 
 <details>
@@ -408,14 +409,15 @@ GitHub sieht wie bei jedem Download die IP-Adresse. Abschalten kannst du es unte
 | --- | --- |
 | Seite nicht erreichbar | Gleiches WLAN? Probier die IP-Adresse (zeigt `install.sh` und das Symbol neben der Uhr bzw. in der Menüleiste). Windows/Mac: Firewall, Computer an. |
 | `pixxelspool.local` nicht gefunden | Manche WLAN-Systeme benennen den Pi in `pixxelspool-2.local` um; `sudo systemctl restart avahi-daemon` hilft meistens. |
-| Nach einem Stromausfall während eines Updates startet PixxelSpool auf dem Pi nicht mehr | Deine Daten sind heil. Die frühere Version zurückholen: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Mit git installiert: `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.4.1-beta.3` (die Version, die vorher lief), dann neu starten. Bei Updates von 1.5 aus macht PixxelSpool das selbst. |
+| Nach einem Stromausfall oder mit voller Karte während eines Updates startet PixxelSpool auf dem Pi nicht mehr | Deine Daten sind heil. Ist die Karte voll, erst Platz schaffen. Die frühere Version zurückholen: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Mit git installiert: das Update mit `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.5.0` abschließen (die Version, auf die aktualisiert wurde), dann neu starten. Bei Updates von 1.5 aus macht PixxelSpool das selbst. |
+| PixxelSpool startet nicht mehr, und in `journalctl --user-unit pixxelspool` (Docker: `docker logs pixxelspool`) steht `malformed` oder `not a database` | Die Datenbank ist beschädigt, oft durch eine sterbende Speicherkarte. Setz die neueste nächtliche Sicherung an ihre Stelle, auf dem Pi mit `cd ~/pixxelspool && mv data/inventory.db data/inventory.damaged.db && rm -f data/inventory.db-journal && cp "$(ls data/backups/inventory-????-??-??.db | tail -n 1)" data/inventory.db && systemctl --user restart pixxelspool`. Mit Docker machst du dasselbe mit den Dateien in `data` und startest den Container neu. Tausch danach die Karte. |
 | PN532 am Pi nicht gefunden | Schalter auf I2C, nach der Installation neu gestartet? `i2cdetect -y 1` muss `24` zeigen. |
 | USB-Leser nicht gefunden | Neu einstecken. Windows: bei Bedarf ACS-Treiber. Pi: `pcsc_scan`. PN532 USB-C: Schalter auf HSU/UART. Home Assistant: Anschluss in den Optionen gewählt? |
 | Tag nicht lesbar | Das Bambu-Lab-Logo ruhig auf den Leser halten. Passiert nichts, dreh die Rolle um eine Vierteldrehung. Andere Marken brauchen einen NFC-Aufkleber. |
 | Drucker „Nicht erreichbar“ | Eingeschaltet, gleiches Netz, aktuelle IP, aktueller Zugangscode? Dann **Erneut verbinden**. Mac: Zugriff aufs lokale Netzwerk erlauben. |
 
 Protokoll: **Optionen › System › Protokoll** (Geheimnisse geschwärzt), auf dem Pi auch
-`journalctl --user -u pixxelspool -f`.
+`journalctl --user-unit pixxelspool -f`.
 
 </details>
 

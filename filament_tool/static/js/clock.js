@@ -49,7 +49,7 @@ function addNgClock(id = "", addr = "") {
   const sh = ordSheet(r0 ? r0.name : L("Pixel clock with AWTRIX NG"), esc(L("The clock keeps AWTRIX NG and all its apps. PixxelSpool shows short messages in between, such as a scanned spool, and adds two apps: print progress and the climate of the room.")),
     `${id || addr ? "" : `<div class="optcard wrcard ngfind"><div class="wrfind" role="status"></div></div>`}<div class="kpis ordkpis oa-kpis">${field("ngHost", L("Address of the clock"), `value="${esc(addr || r0?.host || "")}" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="192.168.1.20"`, "odate")}
       ${field("ngUser", L("User name"), `value="${esc(r0?.user || "")}" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${esc(L("optional"))}"`)}
-      ${field("ngPass", L("Password"), `type="password" autocomplete="new-password" placeholder="${esc(r0?.auth ? L("unchanged if empty") : "")}"`)}</div>
+      ${field("ngPass", L("Password"), `type="password" autocomplete="${PW_OTHER}" placeholder="${esc(r0?.auth ? L("unchanged if empty") : "")}"`)}</div>
     <p class="sub">${esc(L("The clock shows its address when it starts. Its name in the network works too, such as awtrixng-a1b2c3.local."))} ${esc(L("User name and password only if the clock asks for them."))}</p>
     <p class="sub">${esc(L("AWTRIX NG is free for private use; its license does not allow commercial use."))}</p>`,
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ngok>${r0 ? L("Save") : L("Add")}</button>`, "ordsmall");

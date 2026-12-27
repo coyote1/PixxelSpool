@@ -142,6 +142,13 @@ async function camRead(img, src, signal) {
     }
   }
 }
+// An <img> tells nobody that its stream ended after the first picture (the camera failed for a while, the server started anew): it went on
+// showing the last one as if it were one of now, for up to 9 minutes. So the server is asked
+setInterval(() => { if (!document.hidden) document.querySelectorAll(".pcam.live img, .ctlcam.live img").forEach(async (img) => {
+  const src = img.src, t = /[?&]t=(\d+)/.exec(src)?.[1]; if (!t || Date.now() - t < 8000) return;       // just asked for: perhaps not begun yet
+  const c = await api(`api/camera?t=${t}`).catch(() => null);
+  if (img.src === src && (c?.open === false || c && !img.naturalWidth)) img.onerror();      // (no width: a damaged picture, no later one replaces it)
+}); }, 10000);
 // the large window asks for the printer's full resolution, the preview gets a smaller picture (camera.py)
 const camSharp = (box) => cam.bigBox === box || (cam.pipBox === box && pipAt.w > 640);      // the small window, too, once it is made large
 const camSrc = (box) => `api/camera/stream?printer=${encodeURIComponent(box._s.pid)}${camSharp(box) ? "&hd=1" : ""}&t=${Date.now()}`;

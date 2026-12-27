@@ -410,7 +410,7 @@ async function dryDialog(key) {
     <div class="optrow"><span>${esc(L("Temperature"))}</span>${ceStep(`data-drytemp aria-label="${esc(L("Temperature"))}"`, inT(val(mat).temp), inT(45), inT(ht ? 85 : 65), "", TSYM())}</div>
     <div class="optrow"><span>${esc(L("Duration"))}</span>${ceStep(`data-dryhours aria-label="${esc(L("Duration"))}"`, val(mat).hours, 1, 24, "", "h")}</div></div>
     <p class="sub dryhint" role="status">${esc(why())}</p></div>`,
-    { block: true, title: L("Dry {0}", tr(u)), ok: L("Start drying") });
+    { block: true, title: L("Dry {0}", tr(u)), ok: L("Start drying"), before: () => start() });
   const w = [...document.querySelectorAll(".drydlg")].pop(); ceSteppers(w);
   const fill = () => {
     const m = w.querySelector("[data-drymat]").value = own || (gentle ? low : mat), v = val(m);
@@ -419,13 +419,16 @@ async function dryDialog(key) {
   };
   w.querySelector("[data-drymat]").onchange = (e) => { own = e.target.value; fill(); };
   w.querySelector("[data-drymode]").onclick = (e) => { const b = e.target.closest("[data-gentle]"); if (b && !!b.dataset.gentle !== gentle) { gentle = !gentle; fill(); } };
-  if (!await done) return;
-  const hrs = +w.querySelector("[data-dryhours]").value;
-  if (!(hrs >= 1 && hrs <= 24)) return toast(L("Please enter 1 to 24 hours"));     // DRU-6: the field allows more
-  try {
-    await ctl(pid, "dry", { ams, filament: w.querySelector("[data-drymat]").value, temp: outT(w.querySelector("[data-drytemp]").value), hours: hrs });
-    toast(L("The AMS starts drying."));
-  } catch (err) { toast(tr(err.message)); }
+  // what cannot be started keeps the window open, with what was entered
+  const start = async () => {
+    const h = w.querySelector("[data-dryhours]"), hrs = +h.value;
+    if (!(hrs >= 1 && hrs <= 24)) { toast(L("Please enter 1 to 24 hours")); h.focus(); return false; }     // DRU-6: the field allows more
+    try {
+      await ctl(pid, "dry", { ams, filament: w.querySelector("[data-drymat]").value, temp: outT(w.querySelector("[data-drytemp]").value), hours: hrs });
+      toast(L("The AMS starts drying.")); return true;
+    } catch (err) { toast(tr(err.message)); return false; }
+  };
+  await done;
 }
 // the printer's control (temperatures, fans, air duct; when it doesn't print also the X/Y axes and the extruder)
 const SPEED_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/></svg>';
@@ -436,7 +439,7 @@ function ctlView(p, camOn) {
   const c = p.ctl, active = PACTIVE.includes(p.state) || calSent[p.id] > Date.now(), calNow = active && (p.calibration || !PACTIVE.includes(p.state));
   // tiles like the printer card: the temperature big, the target below with − and + (or typed in)
   const heat = c.heat.filter((h) => h.cur != null).map((h) => `<div class="dtile ctltile${h.tar > 0 ? " heating" : ""}"><span class="dlab">${esc(tr(h.label))}</span><b>${Math.round(tconv(h.cur))}°</b>
-    <span class="ctlstep"><button type="button" data-tstep="-5" aria-label="−5">−</button><input type="number" inputmode="numeric" min="0" max="${inT(h.max)}" step="5" value="${h.tar > 0 ? inT(h.tar) : ""}" placeholder="${esc(L("Off").length > 5 ? "0°" : L("Off"))}" data-ctltemp="${h.part}" data-nozzle="${h.nozzle ?? 0}" aria-label="${esc(tr(h.label))}"><button type="button" data-tstep="5" aria-label="+5">+</button></span></div>`).join("");
+    <span class="ctlstep"><button type="button" data-tstep="-5" aria-label="−5">−</button><input type="number" inputmode="numeric" min="0" max="${inT(h.max)}" step="5" value="${h.tar > 0 ? inT(h.tar) : ""}" placeholder="${esc(L("off").length > 5 ? "0°" : L("Off"))}" data-ctltemp="${h.part}" data-nozzle="${h.nozzle ?? 0}" aria-label="${esc(tr(h.label))}"><button type="button" data-tstep="5" aria-label="+5">+</button></span></div>`).join("");
   const air = c.air_modes.length ? `<div class="seg on-always ctlseg" role="group">${c.air_modes.map((m) => `<button type="button" data-ctlair="${m.id}" class="${m.id === c.air_mode ? "on" : ""}">${esc(tr(m.name))}</button>`).join("")}</div>` : "";
   const fanName = (f) => esc({ 1: L("Part cooling fan"), 2: L("Auxiliary fan"), 3: L("Chamber fan") }[f.id] || f.name);
   const fans = c.fans.map((f) => `<label class="dtile ctltile"><span class="dlab">${fanName(f)}</span><b><output>${f.pct}</output> %</b>
@@ -444,7 +447,7 @@ function ctlView(p, camOn) {
   // X and Y on a round pad as in Bambu Studio: inner ring 1 mm, outer ring 10 mm, Home in the middle
   const jb = (ax, s, rot, pos) => `<button type="button" class="j${pos}" data-pmove="${s}" data-axis="${ax}" data-printer="${esc(p.id)}" ${p.home_z ? "" : "disabled"} title="${ax} ${s > 0 ? "+" : "−"}${Math.abs(s)} mm" aria-label="${ax} ${s > 0 ? "+" : "−"}${Math.abs(s)} mm"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${rot}deg)"><path d="${MOVE_ICO[Math.abs(s) === 10 ? "up2" : "up"]}"/></svg></button>`;
   const zb = (s, ico) => `<button type="button" data-pmove="${s}" data-axis="Z" data-printer="${esc(p.id)}" ${p.home_z ? "" : "disabled"} title="${esc(L(s < 0 ? "Up {0} mm" : "Down {0} mm", Math.abs(s)))}" aria-label="${esc(L(s < 0 ? "Up {0} mm" : "Down {0} mm", Math.abs(s)))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MOVE_ICO[ico]}"/></svg><small>${Math.abs(s)}</small></button>`;
-  const bed = `<div class="zcol"><span class="dlab">${esc(L(p.slinger ? "Z axis" : "Bed"))}</span>${zb(-10, "up2")}${zb(-1, "up")}${zb(1, "dn")}${zb(10, "dn2")}</div>`;
+  const bed = p.slinger === null ? "" : `<div class="zcol"><span class="dlab">${esc(L(p.slinger ? "Z axis" : "Bed"))}</span>${zb(-10, "up2")}${zb(-1, "up")}${zb(1, "dn")}${zb(10, "dn2")}</div>`;
   const axes = active ? "" : `<div class="ctlmove"><div class="jog">${jb("Y", 10, 0, "t2")}${jb("Y", 1, 0, "t1")}${jb("Y", -1, 180, "b1")}${jb("Y", -10, 180, "b2")}${jb("X", -10, -90, "l2")}${jb("X", -1, -90, "l1")}${jb("X", 1, 90, "r1")}${jb("X", 10, 90, "r2")}
     <button type="button" class="jhome${p.home_z ? "" : " need"}" data-phome="${esc(p.id)}" title="${esc(L(p.home_z ? "Home all axes" : "Please press Home first."))}" aria-label="${esc(L("Home all axes"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg><span>${esc(L("Home"))}</span></button></div>${bed}</div>`;
   const ext = active ? "" : c.heat.filter((h) => h.part === "nozzle").map((h) => {

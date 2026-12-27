@@ -52,4 +52,10 @@ r = c.post("/api/spoolman/commit", json={"token": got["token"], "choices": {str(
 with db.session() as conn:
     prices = [x[0] for x in conn.execute("SELECT price FROM lines WHERE brand LIKE 'Maker %' ORDER BY brand")]
 ok("a price below zero or beyond all bounds is left out", prices == [20.0, None, None], (r.status_code, prices))
+# what is left on a spool stays what Spoolman says, to the gram
+rows = [{"id": 900 + i, "filament": {"name": "Left", "material": "PLA", "weight": 1000, "vendor": {"name": "Own"}}, "remaining_weight": g} for i, g in enumerate((554, 4, 998, 1000, 0))]
+r = c.post("/api/spoolman/file", data=json.dumps(rows).encode()).json()
+ok("the preview: grams and whole percent", [(x["remain_g"], x["remain_pct"]) for x in r["rows"]] == [(554, 55), (4, 0), (998, 99), (1000, 100), (0, 0)], r)
+got = c.post("/api/spoolman/commit", json={"token": r["token"], "choices": {str(x["sid"]): "custom" for x in r["rows"]}, "where": "reserve"}).json()
+ok("imported: as many grams", [round((x["weight_g"] or x["net_g"] or 1000) * x["remain_pct"] / 100, 1) for x in got["spools"]] == [554, 4, 998, 1000, 0], got)
 done()

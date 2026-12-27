@@ -48,6 +48,7 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 #wizbody.less { --fadet: 28px; } #wizbody.more { --fadeb: 36px; }
 #wizbody.more, #wizbody.less { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fadet), #000 calc(100% - var(--fadeb)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 var(--fadet), #000 calc(100% - var(--fadeb)), transparent); }
+#wizbody #bbOut { scroll-margin-bottom: 40px; }      /* above the fade at the edge */
 #wizbody > .tool, #wizbody .tool { margin: 0 0 12px; background: transparent; border: 0; padding: 0; max-width: none; }
 /* the head of a step: sign, large title, one or two lines, all in the middle */
 .wizintro { padding: 0 0 20px; text-align: center; }
@@ -122,6 +123,9 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
   .wizwelcome .hero { width: 116px; height: 116px; border-radius: 27px; }
   .wizwelcome h1 { font-size: 32px; }
 }
+/* the keyboard of a phone is open: the setup fills what is left of the page (winKeys in js/dialogs.js), without dots and "Next" */
+#wizard.typing { align-items: flex-start; padding-block: var(--wt) 0; } #wizard.typing .wizbox { height: var(--wh); } #wizard.typing :is(.wizfoot, .wiznext) { display: none; }
+#wizard.typing > .wizbox > #wizbody { padding-bottom: calc(20px + var(--wk)); }
 @media (prefers-reduced-motion: reduce) { .wizbox, .wizwelcome .hero, .wizdone .check, .wizdone .check svg { animation: none; } }
 
 .pricefield { position: relative; }

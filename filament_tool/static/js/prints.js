@@ -251,6 +251,9 @@ function usageEditor(det, p, list, done, cancelled) {
     if (e.target.closest("[data-uadd]")) rowsEl.insertAdjacentHTML("beforeend", row());
     if (e.target.closest("[data-ucancel]")) { box.remove(); cancelled?.(); }
     if (e.target.closest("[data-usave]")) {
+      // "-5" or "1e" is a slip of the finger, not "no filament": saved, it would take the amounts of the print away without a word
+      const bad = [...rowsEl.querySelectorAll("input")].find((i) => i.validity.badInput || +i.value < 0);
+      if (bad) { toast(L("Please enter a number")); return bad.focus(); }
       const rows = [...rowsEl.querySelectorAll(".urow")].map((r) => ({ spool_id: r.querySelector("select").value || null, grams: gramsOf(r.querySelector("input")) })).filter((r) => r.grams > 0);
       if (rows.some((r) => !r.spool_id) && !await askConfirm(L("Some amounts have no spool: they count for the grams, but without a price."))) return;
       try { await api(`api/prints/${p.id}/usage`, { method: "PUT", body: { rows } }); } catch (err) { toast(tr(err.message)); return; }

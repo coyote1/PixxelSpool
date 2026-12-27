@@ -104,13 +104,15 @@ def archive_thumb(sha: str, plate: int = 0, big: int = 0):
 def archive_toolpath(sha: str, plate: int = 0, gz: int = 0, detail: str = "std"):
     """The 3D preview of a plate (toolpath.py); gz=1: gzip-compressed as kept, the browser unpacks it; detail: std,
     ext or max – how much of the infill and inner walls of a big print it keeps (each kept apart)."""
-    from .. import toolpath
+    from .. import threemf, toolpath
     m = _archived(sha)
     try:
         data = toolpath.cached(archive.path(sha), plate or (m["plates"][0]["plate"] if m.get("plates") else 1), detail)
     except (KeyError, OSError):
         raise logic.InventoryError("The print file has no paths for this plate")
-    except (zipfile.BadZipFile, zlib.error, EOFError, ValueError):      # ARC-9: damaged inside (the directory alone was fine); ValueError: threemf.TooLarge
+    except threemf.TooLarge:
+        raise logic.InventoryError("The file is too large.")
+    except (zipfile.BadZipFile, zlib.error, EOFError, ValueError, OverflowError):      # ARC-9: damaged inside (the directory alone was fine)
         raise logic.InventoryError("The print file is damaged")
     return Response(data if gz else gzip.decompress(data), media_type="application/octet-stream",
                     headers={"Cache-Control": "no-cache"})
@@ -173,13 +175,14 @@ def loaded(pid: str) -> list:
     # what is left in each slot, so the dialog warns before the start when it may not be enough
     view = {x["name"]: x for x in ams.view(pid)} if slots else {}
     slots = [s for s in slots if (view.get(s["name"]) or {}).get("type") != "Empty"]        # a PixxelScale there knows better than the printer
+    sides = bambu.slot_sides(printers[pid].snapshot())
     for s in slots:
         v = view.get(s["name"])
         if v:
             s.update(have_g=ams.tray_left(v), slack=ams.tray_slack(v), low=ams.tray_low(v), weighed=bool((v.get("spool") or {}).get("weighed")),
                      product_id=(v.get("spool") or {}).get("product_id"),
                      same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
-                           and ams.same_filament(v, view[o["name"]])])
+                           and ams.same_filament(v, view[o["name"]]) and not bambu.apart(sides, s["gid"], o["gid"])])
     return slots
 
 
@@ -209,6 +212,8 @@ def archive_plan(sha: str):
         elif not bambu.startable(t):
             why = str(logic.InventoryError("The printer has not reported its state yet"))
         slots = loaded(pid) if t and not why else []
+        if slots and (sides := bambu.slot_sides(t.snapshot())):       # two nozzles: which one each slot feeds
+            slots = [{**x, "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)} for x in slots]
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
                     "mark": planned.window_mark(pid),        # what it printed last: "the build plate is empty" counts until the next print
                     "auto": startcmd.knows_auto(bambu.model_name(cfg.get("serial") or "")),
@@ -233,11 +238,13 @@ def archive_plan(sha: str):
                                         "name_en": sp["name_en"], "name_de": sp["name_de"], "status": sp["status"]})
         # RM-6: a filament with its Bambu filament id (kept since 1.2): the product of that line with the closest color,
         # so a file never printed still finds the same product (Bambu color number) in the AMS or the storage
-        plates = []
+        plates, two = [], any(x.get("side") for pr in out for x in pr["slots"])
         for p in m.get("plates") or []:
             fils = []
+            cut = startcmd.plate(archive.path(sha), p["plate"]) if two else {"dynamic": True}      # dynamic: the printer may take either nozzle
+            side = {} if cut["dynamic"] else {f["id"]: f["side"] for f in cut["fils"]}
             for fe in p.get("filaments") or []:
-                fe = dict(fe)
+                fe = {**fe, **({"side": side[fe["id"]]} if side.get(fe["id"]) else {})}
                 if fe.get("fid"):
                     best = min(((archive._cdist(fe["color"], r["hex"]), r) for r in conn.execute(
                         "SELECT p.id, p.bambu_no, p.hex, p.color_name, p.name_en, p.name_de, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "
@@ -470,7 +477,7 @@ async def _archive_blob(blob: bytes, name: str) -> dict:
         raise logic.InventoryError("The file is too large.")
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, ValueError):     # (RuntimeError: packed with a ZIP password)
         raise logic.InventoryError("This is not a valid 3MF file.")
-    if not info["plates"]:
+    if not info["plates"] or not info["code"]:
         raise logic.InventoryError("This file is not sliced yet: in Bambu Studio choose File › Export › Export plate sliced file and load the .gcode.3mf.")
     mine = await asyncio.to_thread(lambda: hashlib.sha256(blob).hexdigest())
     known = archive.path(mine) is not None
