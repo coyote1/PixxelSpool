@@ -5268,5 +5268,6 @@
  "This sticker already belongs to {0}. Use it here from now on?": "Cet autocollant appartient déjà à {0}. L’utiliser ici désormais ?",
  "This is another sticker. Use it here from now on?": "C’est un autre autocollant. L’utiliser ici désormais ?",
  "The one used so far is unlinked.": "L’ancien sera dissocié.",
- "Use it here": "Utiliser ici"
+ "Use it here": "Utiliser ici",
+ "Put a spool on the reader, and PixxelSpool shows you its slot. Without a reader you add it by hand.": "Pose une bobine sur le lecteur et PixxelSpool t’indique son emplacement. Sans lecteur, tu l’ajoutes à la main."
 }

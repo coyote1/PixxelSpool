@@ -112,6 +112,9 @@ function drawStorage() {
   ordMenu(asList || !CABS().length);   // every device: the order suggestion works without a mouse, dragging only with one
   $("#today").hidden = !$("#today .tchip");
   $("#cabs").hidden = asList;
+  // a storage without any spool says how to begin (not while a slot is chosen or the storage is being arranged)
+  const bare = !allSpools().length && !pick && !tidyMode(); $("#nospools").hidden = !bare;
+  if (bare) patchHtml($("#nospools"), blankCard("shelf", L("No spools in stock."), L("Put a spool on the reader, and PixxelSpool shows you its slot. Without a reader you add it by hand."), "", "", `<button type="button" class="primary" data-optgo="manualtool">${L("Add spool manually")}</button>`));
   $("#ovhead").hidden = asList || !overview.slots.some((s) => s.kind === "overflow");
   const cabs = CABS();
   // phones: one "View" menu instead of "Select" and the grid/list and front/back switches (they need a row of their own there)
