@@ -125,7 +125,7 @@ function winAgain(el) {
 }
 let winN = 0;
 function winOpen(wrap, box, o = {}) {
-  const from = o.from || document.activeElement; let tabbed = null;
+  const from = o.from || document.activeElement, since = performance.now(); let tabbed = null, own = false;
   const title = box.querySelector("h2, h3") || !box.hasAttribute("aria-label") && box.querySelector("p");
   if (title) { title.id ||= `win${++winN}`; box.setAttribute("aria-labelledby", title.id); }
   box.tabIndex = -1;
@@ -134,6 +134,11 @@ function winOpen(wrap, box, o = {}) {
   const key = (e) => {
     if (!wrap.isConnected) return off();
     if (winTop() !== wrap) return;      // a window on top of this one has the keys
+    // the key that opened the window, still held or pressed twice, does not answer it as well: nobody has read it yet
+    if (e.key === "Enter" || e.key === " " && !winField(e.target)) {
+      if (!e.repeat) own = performance.now() - since >= 350;
+      if (!own) { e.preventDefault(); e.stopPropagation(); return; }
+    }
     if (e.key === "Escape" && e.target._undo?.()) { e.preventDefault(); e.stopPropagation(); return; }      // first back to what the field held
     if (e.key === "Escape") { if (!document.querySelector("body > .pickmenu")) { e.preventDefault(); e.stopPropagation(); o.esc?.(); } return; }
     if (e.key !== "Tab") return o.key?.(e);
