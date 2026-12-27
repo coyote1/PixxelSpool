@@ -75,7 +75,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **The bell** sorts by today, yesterday and earlier. What came several times on one day is one entry.
 - **Texts in all languages** read through: one word for each thing and clearer sentences, above all in Spanish, French and Dutch.
 - **With the keyboard:** arrow keys move through the storage, Tab stays inside an open window, and closing it brings you back to where you were.
-- **Easier to read and to use:** more contrast in texts and buttons, larger touch targets, and announcements for screen readers. *Increase contrast* on your device works here too, *Reduce transparency* in Chrome and Edge.
+- **Easier to read and to use:** more contrast in texts and buttons, larger touch targets, and announcements for screen readers. *Increase contrast* on your device works here too, *Reduce transparency* in Chrome and Edge. With high contrast on Windows the colors of your spools stay.
 - **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were. An empty storage tells you how to begin.
 - **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
 - **Options sorted anew:** labels have a place of their own, all warnings about filament stand together, and under “Sounds” there are only sounds. The search also finds other words for the same thing, such as “dark mode” or “volume”.
@@ -181,7 +181,6 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Making the print archive smaller:** if the server does not answer, nothing is deleted.
 - **Tapped twice:** a quick second tap no longer saves, books or prints anything twice, even on a slow server. Nor does it answer a question that has only just opened.
 - **Enter in windows:** with Cancel or another button selected, Enter now does what that button does. Until now it always confirmed in windows with an input field, also when resetting. Holding Enter a little too long no longer answers the next question as well.
-- **Easier to read and to tap:** the temperatures of what is heating stand out in light mode, small buttons on the phone take a tap more easily, and with high contrast on Windows the colors of your spools stay.
 - **Settings:** two sensors, hints or sounds chosen quickly one after the other are both kept, a switch goes back when its change was refused, and a network backup that was refused at first is on once it is put right.
 - **Windows on phone and computer:** marking text beyond the edge no longer closes the window, and a zoomed one can be moved with one finger. With the keyboard open, the list of the search ends above it.
 - **“•••” menus** are no longer cut off by the window they open in, and Escape closes the menu before the window.

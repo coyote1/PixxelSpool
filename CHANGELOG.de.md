@@ -75,7 +75,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
 - **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.
 - **Mit der Tastatur:** Pfeiltasten gehen durchs Lager, Tab bleibt im offenen Fenster, und nach dem Schließen bist du wieder an derselben Stelle.
-- **Besser lesbar und bedienbar:** mehr Kontrast bei Texten und Knöpfen, größere Flächen für den Finger und Ansagen für Bildschirmleser. „Kontrast erhöhen“ am Gerät wirkt auch hier, „Transparenz reduzieren“ in Chrome und Edge.
+- **Besser lesbar und bedienbar:** mehr Kontrast bei Texten und Knöpfen, größere Flächen für den Finger und Ansagen für Bildschirmleser. „Kontrast erhöhen“ am Gerät wirkt auch hier, „Transparenz reduzieren“ in Chrome und Edge. Mit hohem Kontrast unter Windows bleiben die Farben deiner Rollen sichtbar.
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst. Ein leeres Lager sagt dir, wie du anfängst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
 - **Optionen neu sortiert:** Etiketten haben einen eigenen Platz, alle Warnungen zum Filament stehen zusammen, und unter „Töne“ geht es nur noch um Töne. Die Suche findet auch andere Wörter für dasselbe, zum Beispiel „Dunkelmodus“ oder „Lautstärke“.
@@ -180,7 +180,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Kaputte Zahlen** in einer Druckdatei oder von einem Sensor verhindern nicht mehr, dass Druckarchiv oder Seite laden.
 - **Druckarchiv verkleinern:** Antwortet der Server nicht, wird nichts gelöscht.
 - **Doppelt getippt:** Ein schneller zweiter Tipp speichert, bucht oder druckt nichts mehr zweimal, auch wenn der Server langsam ist. Er beantwortet auch keine Rückfrage, die gerade erst aufgegangen ist.
-- **Eingabetaste in Fenstern:** Steht die Auswahl auf „Abbrechen“ oder einem anderen Knopf, macht die Eingabetaste jetzt genau das. Bisher bestätigte sie in Fenstern mit Eingabefeld immer, auch beim Zurücksetzen.
+- **Eingabetaste in Fenstern:** Steht die Auswahl auf „Abbrechen“ oder einem anderen Knopf, macht die Eingabetaste jetzt genau das. Bisher bestätigte sie in Fenstern mit Eingabefeld immer, auch beim Zurücksetzen. Wer sie etwas zu lang hält, bestätigt damit nicht mehr gleich die nächste Rückfrage.
 - **Einstellungen:** Zwei schnell nacheinander gewählte Fühler, Hinweise oder Töne bleiben beide erhalten, ein Schalter springt zurück, wenn seine Änderung abgelehnt wurde, und eine zuerst abgelehnte Netzwerksicherung ist nach der Berichtigung auch an.
 - **Fenster auf Handy und Computer:** Text über den Rand hinaus markieren schließt das Fenster nicht mehr, und ein vergrößertes lässt sich mit einem Finger bewegen. Bei offener Tastatur endet die Liste der Suche darüber.
 - **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
