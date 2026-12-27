@@ -31,7 +31,7 @@ function drawJob() {
   const all = (printerData?.printers || []).filter((p) => PACTIVE.includes(p.state) && !withAmounts.has(p.id));
   const running = all.filter((p) => !p.two_d && !p.calibration), twoD = all.filter((p) => p.two_d || p.calibration);    // laser and cutting jobs and calibrations use no filament that counts
   if (twoD.length && !running.length && !withAmounts.size) {
-    jp.innerHTML = `${twoD.map((p) => `<h3>${esc(p.calibration ? `${p.printer_name ? p.printer_name + ": " : ""}${L("Calibrating")}${p.remaining_min ? " · " + L("{0} left", fmtMin(p.remaining_min)) : ""}` : L("Job running: {0}", p.name || L("Job")))}</h3>`).join("")}`;
+    jp.innerHTML = `${twoD.map((p) => `<h3>${esc(p.calibration ? `${p.printer_name ? p.printer_name + ": " : ""}${L("Calibrating")}${p.remaining_min ? " · " + fmtLeft(p) : ""}` : L("Job running: {0}", p.name || L("Job")))}</h3>`).join("")}`;
     jp.classList.remove("warn"); el.hidden = true; lastJobAlert = []; return;
   }
   if (running.length && !withAmounts.size) {     // prints run, but the amounts from their print files are missing (file not readable on the printer)
@@ -459,7 +459,7 @@ function ctlView(p, camOn) {
     .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
   // the calibration is one run: its steps are chosen with check marks (the switches above apply at once), the button right
   // below them in the same card starts it
-  const run = calNow ? `<div class="optcard calrun" role="status"><b>${esc(L("Calibrating"))}</b>${p.calibration && p.remaining_min ? `<span>${esc(L("{0} left", fmtMin(p.remaining_min)))}</span>` : ""}</div>` : "";
+  const run = calNow ? `<div class="optcard calrun" role="status"><b>${esc(L("Calibrating"))}</b>${p.calibration && p.remaining_min ? `<span>${esc(fmtLeft(p))}</span>` : ""}</div>` : "";
   const cal = active || !(c.calib || []).length ? "" : `<div class="optcard calcard"><p class="calask">${esc(L("What should the printer calibrate?"))}</p>${c.calib.map((s) => `<label class="calrow"><input type="checkbox" data-calstep="${s}"${s === "bed_hot" ? "" : " checked"}><span>${esc(L(CALIB[s][0]))}<small class="ohint">${esc(L(CALIB[s][1]))}</small></span></label>`).join("")}
     <button type="button" class="primary ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button></div>`;
   const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";

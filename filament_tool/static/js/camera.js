@@ -54,6 +54,8 @@ function pcheck(pid) {
       <span class="jobst"><i aria-hidden="true">${ST[r.state][0]}</i> ${ST[r.state][1]}</span></li>`;
   }).join("")}</ul>`;
 }
+// the printer always reports the time of a calibration with every step, even if only one was chosen
+const fmtLeft = (p) => L(p.calibration ? "up to {0} left" : "{0} left", fmtMin(p.remaining_min));
 function fmtMin(m) {
   if (m == null) return "";
   m = Math.round(m); const h = Math.floor(m / 60);

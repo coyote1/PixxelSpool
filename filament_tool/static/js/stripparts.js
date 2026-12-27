@@ -31,7 +31,7 @@ function srRing(p) {
     <circle class="srar" cx="20" cy="20" r="18" pathLength="100" style="stroke-dashoffset:${100 - n};opacity:${n ? 1 : 0}"/></svg><span class="srin">${pic}</span>${loud === "bad" || loud === "warn" ? `<i class="srbadge ${loud}"></i>` : ""}</span>`;
 }
 // what stands below its name and is read out
-const srState = (p) => srBusy(p) && p.state !== "pause" && p.remaining_min ? `${L("Ends")} ${fmtTime(new Date(Date.now() + p.remaining_min * 60000))}` : printerState(p);
+const srState = (p) => srBusy(p) && p.state !== "pause" && p.remaining_min && !p.calibration ? `${L("Ends")} ${fmtTime(new Date(Date.now() + p.remaining_min * 60000))}` : printerState(p);
 const srLabel = (p) => [`${srName(p)}: ${srRuns(p) ? `${Math.floor(p.progress)} %, ` : ""}${srState(p)}`, p.connected && loudMsgs(p).length ? Lp(loudMsgs(p).length, "{0} message", "{0} messages") : ""].filter(Boolean).join(" · ");
 
 // ---- colors of the slots
@@ -80,7 +80,7 @@ function scJob(p) {
   const low = (overview?.jobs || []).some((j) => j.printer === p.id && j.active && j.rows.some((r) => r.state === "tight" || r.state === "short"));
   const name = p.calibration ? L("Calibration") : p.name || L("Print job");
   return srRuns(p) ? `<div class="scjob"><div class="scname">${esc(name)}</div><div class="scline${p.state === "pause" ? " warn" : ""}"><i style="width:${Math.max(0, Math.min(100, p.progress)).toFixed(1)}%"></i></div>
-      <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? L("{0} left", fmtMin(p.remaining_min)) : "")}</span></div>${low ? `<p class="scwarn">${inIcon("alert")} ${esc(L("Filament running low"))}</p>` : ""}</div>` : "";
+      <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? fmtLeft(p) : "")}</span></div>${low ? `<p class="scwarn">${inIcon("alert")} ${esc(L("Filament running low"))}</p>` : ""}</div>` : "";
 }
 // messages of the printer: the first two, all of them with their links are in the details
 const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).slice(0, 2).map((m) => `<button type="button" class="scmsg ${esc(m.level)}" data-scfull>${icoSvg(m.level === "info" ? "info" : "alert")}<span>${esc(m.text || L("Bambu Lab has no description for this code. Check the printer or the wiki."))}</span></button>${pmAnswers(p, m)}`).join("");
