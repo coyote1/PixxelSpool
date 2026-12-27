@@ -1,7 +1,8 @@
 """The camera of printers that send video: small and full pictures, only while someone watches, and no access code in an error."""
-import io, time
-from helper import DATA, begin, done, ok, printer
-from filament_tool import bambu, camera
+import asyncio, io, time, types
+from pathlib import Path
+from helper import DATA, Client, begin, done, ok, printer
+from filament_tool import bambu, camera, main
 
 av = camera.av
 if av is None:
@@ -70,4 +71,25 @@ cam._stream = lambda cfg, mode: broken("x")
 time.sleep(.2)
 ok("the camera fails: no old picture for one of now", control._still("p1", .5) is None and cam.frame_hd is None and cam.last_error, cam.info())
 
+
+# a page's stream: the browser says nothing when it ends, the server knows (camera.js asks every ten seconds)
+cam._stream = lambda cfg, mode: time.sleep(.2)
+req = types.SimpleNamespace()
+control.access.still_allowed = lambda r: True
+cam.wait = lambda seq, timeout=5, hd=False: (seq + 1, b"\xff\xd8x")
+c = Client(main.app)
+shown = control.camera_stream(req, "p1", t="77").body_iterator
+pull = lambda: asyncio.run(shown.__anext__())
+ok("its first picture is there", b"\xff\xd8x" in pull())
+ok("the stream runs", c.get("/api/camera?printer=p1&t=77").json().get("open") is True)
+ok("one of before a restart does not", c.get("/api/camera?printer=p1&t=78").json().get("open") is False)
+control.access.still_allowed = lambda r: False
+control.time = types.SimpleNamespace(time=lambda: time.time() + 9, sleep=time.sleep)
+try:
+    pull()
+except StopAsyncIteration:
+    pass
+ok("it ended: the page is told", c.get("/api/camera?printer=p1&t=77").json().get("open") is False and not control._streams[0], control._streams)
+page = (Path(control.__file__).parents[1] / "static" / "js" / "camera.js").read_text(encoding="utf-8")
+ok("the page asks and starts it again", "api/camera?t=" in page and "c?.open === false" in page)
 done()

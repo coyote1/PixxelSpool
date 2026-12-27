@@ -21,6 +21,7 @@ router = Router()
 # ------------------------------------------------------------ camera (opt-in, Options › Printer)
 MAX_STREAMS = 24         # live pictures at once, of all printers: each one keeps a thread busy (web.THREADS)
 _streams, _streams_lock = [0], threading.Lock()
+_shown: list = []        # the names the pages gave the streams that are open (t=…)
 cameras: dict = {}       # printer id -> camera.Camera, created on first use
 
 
@@ -47,8 +48,9 @@ push.picture = lambda pid: _still(pid, 5)       # the push through Home Assistan
 
 
 @router.get("/api/camera")
-def camera_info(printer: str = ""):
-    return {**_cam(printer_id(printer)).info(), "mode": settings.load().get("camera", "off")}
+def camera_info(printer: str = "", t: str = ""):
+    """t: the name of a stream the page shows: "open" says whether it still runs. An <img> does not notice its end."""
+    return {**_cam(printer_id(printer)).info(), "mode": settings.load().get("camera", "off"), **({"open": t in _shown} if t else {})}
 
 
 @router.get("/api/camera/snapshot")
@@ -61,7 +63,7 @@ def camera_snapshot(printer: str = ""):
 
 
 @router.get("/api/camera/stream")
-def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0):
+def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0, t: str = ""):
     """MJPEG stream for an <img>. Ends after 10 minutes; the page reconnects. hd=1: full resolution (large window).
     raw=1: the same bytes with a neutral type, read by the page itself in Home Assistant's sidebar. Home Assistant cuts
     the boundary off a multipart type, and Safari refuses to hand a multipart answer to a script."""
@@ -76,11 +78,13 @@ def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0
     def gen():
         with _streams_lock:         # counted here: a generator that never starts never ends either
             _streams[0] += 1
+            _shown.append(t)
         try:
             yield from pictures()
         finally:
             with _streams_lock:
                 _streams[0] -= 1
+                _shown.remove(t)
 
     def pictures():
         start = last = asked = time.time()
