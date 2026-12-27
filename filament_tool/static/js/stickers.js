@@ -7,7 +7,7 @@ async function openStickers(what, id, p) {
   if (stickSheet) return;       // a double click
   stickSheet = me;
   const sh = me.sh = ordSheet(L(what === "color" ? "Color sample with NFC" : "NFC sticker"), "", `<div id="stickbox"></div>`, "", "stickdlg");
-  const off = () => me.wait && navigator.sendBeacon("api/linktag/cancel");      // left or loaded again while it waits: the next sticker is not for it any more
+  const off = () => me.wait && navigator.sendBeacon("api/linktag/cancel", new Blob(["{}"], { type: "application/json" }));      // left or loaded again while it waits: the next sticker is not for it any more
   addEventListener("pagehide", off);
   sh.then(() => { removeEventListener("pagehide", off); clearTimeout(me.t); if (me.wait) api("api/linktag/cancel", { method: "POST" }).catch(() => {}); if (stickSheet === me) stickSheet = null; });
   sh.wrap.addEventListener("click", (e) => {
