@@ -26,7 +26,8 @@ HA_ENTITIES = ("queue", "spools", "storage", "free_slots", "shopping", "used_tod
                "status", "progress", "time_left", "next_print", "current_spool", "ams_slots", "external_spools", "ready",
                "not_enough_filament", "start_next", "light", "camera", "print_picture",
                "pause_resume", "stop", "home", "bed", "speed",
-               "event_print_finished", "event_print_failed", "event_queue_ready", "event_not_enough_filament",
+               "event_print_started", "event_print_paused", "event_print_resumed", "event_print_finished", "event_print_failed",
+               "event_queue_ready", "event_not_enough_filament",
                "event_spool_low", "event_spool_empty", "event_below_min")
 # off until someone switches them on ("ha_extra"), also on installations from before they existed: a full storage
 # easily makes a hundred sensors

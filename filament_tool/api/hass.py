@@ -246,7 +246,7 @@ def ha_state(request: Request):
         short = [{"slot": r["slot"], "need_g": r["need_g"], "have_g": r["have_g"], "spool": (_ha_spool(r.get("spool"), lang) or {}).get("name")}
                  for r in job.get("rows") or [] if r.get("state") == "short"] if job.get("active") else []
         devices.append({"id": pid, "name": qp["name"], "model": qp["model"], "connected": bool(c.get("connected")),
-                         "state": st_now, "progress": c.get("progress"),
+                         "state": st_now, "calibration": cal, "progress": c.get("progress"),
                          "remaining_min": c.get("remaining_min"), "job": (("" if st_now == "idle" else push._tr("Calibrating")) if cal else c.get("name")) or None, "layer": c.get("layer"), "layers": c.get("layers"),
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
