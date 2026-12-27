@@ -129,6 +129,9 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. What concerns a print or the filament still is, and so is fire. With the module on, no print can be started any more, not from the start window either.
 - **Temperatures set by hand** only go as high as your printer model allows.
 - **A2L:** up and down, back and forth go the right way, and fans, camera and AMS lite are right.
+- **Camera:** after an outage or a restart the live picture comes back by itself, and you see the reason. Until now an old picture could stand there for minutes as if it were live.
+- **Timelapses:** the video of a print started right after another one is shown at the right print. When you delete the fetched videos, those no longer on a printer stay, and “Try again” works once the recording is finished.
+- **Prints of the same name** from the SD card or the network each keep their own picture.
 - **Printer models PixxelSpool does not know yet:** temperatures stay careful, up and down are missing, and a file for another model does not start there by itself.
 - **Switching off the plug** also asks right after a print was started.
 - **Wrong access code:** setting up a printer now says exactly that.

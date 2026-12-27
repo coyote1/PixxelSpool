@@ -129,6 +129,9 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Gemeldet wird, was einen Druck oder das Filament betrifft, und Feuer. Mit aufgesetztem Modul lässt sich kein Druck mehr starten, auch nicht aus dem Startfenster.
 - **Temperaturen von Hand** gehen nur noch so hoch, wie es das Modell deines Druckers erlaubt.
 - **A2L:** Hoch und runter, vor und zurück gehen in die richtige Richtung, und Lüfter, Kamera und AMS lite stimmen.
+- **Kamera:** Nach einem Ausfall oder Neustart kommt das Livebild von selbst zurück, und du siehst den Grund. Bisher konnte minutenlang ein altes Bild dastehen, als wäre es live.
+- **Zeitraffer:** Das Video eines Drucks, der gleich nach einem anderen begann, steht beim richtigen Druck. Löschst du die geholten Videos, bleiben die erhalten, die auf keinem Drucker mehr liegen, und „Erneut versuchen“ klappt, sobald die Aufnahme fertig ist.
+- **Drucke mit gleichem Namen** von der SD-Karte oder aus dem Netzwerk behalten jeder ihr eigenes Bild.
 - **Druckermodelle, die PixxelSpool noch nicht kennt:** Die Temperaturen bleiben vorsichtig, hoch und runter fehlen, und eine Datei für ein anderes Modell startet dort nicht von selbst.
 - **Steckdose ausschalten** fragt auch direkt nach dem Start eines Drucks nach.
 - **Falscher Zugangscode:** Beim Einrichten eines Druckers steht jetzt genau das da.
