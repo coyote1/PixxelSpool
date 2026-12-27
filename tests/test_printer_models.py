@@ -39,6 +39,13 @@ def went(sent) -> list:
 
 
 for m, (noz, bed, chamber, arch, jpeg) in STUDIO.items():
+    raw = h2c()
+    raw["device"]["ctc"] = {"info": {"temp": 30}}      # also those without a heater there may name the temperature
+    t, sent = printer(m, raw)
+    top = {h["part"]: h["max"] for h in bambu.printer_view(t.snapshot(), m)["ctl"]["heat"]}
+    ok(f"{m}: how hot", top == {"nozzle": noz, "bed": bed, **({"chamber": chamber} if chamber else {})}, top)
+    ok(f"{m}: not hotter", all(ctl(action="temp", part=k, nozzle=0, value=v + 1) for k, v in top.items()) and not sent, sent)
+    ok(f"{m}: chamber", (ctl(action="temp", part="chamber", value=40) == "") == bool(chamber) == bool(sent), sent)
     for kind, more in (("G-code", {"fun": "0"}), ("newer command", {"fun": "4000000000"})):
         t, sent = printer(m, a1(**more))
         for axis, s in (("Z", -10), ("Z", 10), ("Y", 10), ("X", 10)):
@@ -49,6 +56,12 @@ for m, (noz, bed, chamber, arch, jpeg) in STUDIO.items():
     ok(f"{m}: camera", camera.jpeg_camera({"serial": SERIAL[m]}) == bool(jpeg))
     url = startcmd.command(m, "/a.3mf", "a", 1, [0], [], "on", "on", False, {})["print"]["url"]
     ok(f"{m}: where its file lies", url == ("file:///sdcard/a.3mf" if jpeg else "ftp:///a.3mf"), url)
+
+# a model that is not known yet: what every one stands
+t, sent = printer("new", h2c())
+v = bambu.printer_view(t.snapshot(), "")
+top = {h["part"]: h["max"] for h in v["ctl"]["heat"]}
+ok("unknown: as careful as the most careful", top == {k: min(x[i] for x in STUDIO.values()) for i, k in enumerate(("nozzle", "bed"))}, top)
 
 # the AMS lite says 100 % whatever is left, also on the A2L; a real AMS there measures
 LITE = {"id": "0", "humidity_raw": "0", "temp": "0", "tray": [tray(0, uuid="A" * 32)]}

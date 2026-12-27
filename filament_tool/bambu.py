@@ -1032,10 +1032,10 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
             for e in sorted(ext, key=lambda e: -int(e.get("id", 0)))] or \
            [{"part": "nozzle", "nozzle": 0, "label": "Nozzle", "cur": _f(p.get("nozzle_temper")), "tar": _f(p.get("nozzle_target_temper"))}]
     heat.append({"part": "bed", "label": "Bed", "cur": _f(p.get("bed_temper")), "tar": _f(p.get("bed_target_temper"))})
-    if dev.get("ctc"):
+    top = heat_max(printer)
+    if dev.get("ctc") and "chamber" in top:       # others name the temperature there as well
         cur, tar = _temp(((dev.get("ctc") or {}).get("info") or {}).get("temp"))
         heat.append({"part": "chamber", "label": "Chamber", "cur": cur, "tar": tar})
-    top = heat_max(printer)
     for h in heat:
         h["max"] = top[h["part"]]
     names = {1: "Part cooling fan", 2: "Auxiliary fan", 3: "Chamber fan"}
@@ -1247,10 +1247,16 @@ def calib_steps(p: dict, printer: str) -> list:
     return steps
 
 
+# how hot each model goes and whether it heats its chamber, from Bambu Studio's resources/printers/*.json (the ranges of the
+# temperatures there): nozzle, bed, chamber (None: it only measures it, or not even that)
+HEAT = {"X1 Carbon": (300, 120, None), "X1": (300, 120, None), "X1E": (320, 110, 60), "P1P": (300, 100, None), "P1S": (300, 100, None),
+        "P2S": (300, 110, None), "P3C": (300, 110, None), "A1 mini": (300, 80, None), "A1": (300, 100, None), "A2L": (300, 80, None),
+        "X2D": (300, 120, 65), "H2D": (350, 120, 65), "H2D Pro": (350, 120, 65), "H2C": (350, 120, 65), "H2S": (350, 120, 65), "H3C": (350, 120, 65)}
+
+
 def heat_max(printer: str) -> dict:
-    """How hot the heaters of this model may be set, after Bambu Lab's data sheets; a model not listed: as the H2 series."""
-    return {"nozzle": {"X1E": 320}.get(printer, 300 if printer in ("X1 Carbon", "X1", "P1P", "P1S", "A1", "A1 mini") else 350),
-            "bed": {"A1 mini": 80, "A1": 100, "P1P": 100, "P1S": 100}.get(printer, 120), "chamber": 60 if printer == "X1E" else 65}
+    """How hot the heaters of this model may be set. A model not listed: what every one of them stands."""
+    return {k: v for k, v in zip(("nozzle", "bed", "chamber"), HEAT.get(printer, (300, 80, None))) if v}
 
 
 # printers without an enclosure, and the ones whose AMS is an AMS lite
@@ -1593,9 +1599,10 @@ class BambuThread(threading.Thread):
             return self._hold(cmd(command="print_speed", param=str(num("level"))), "speed", num("level"))
         if action == "temp":
             v, part = num("value"), a.get("part")
-            if part == "chamber" and not dev.get("ctc"):        # COD-4: only a chamber the printer heats
+            top = heat_max(model_name(self._serial or ""))
+            if part == "chamber" and not (dev.get("ctc") and part in top):        # COD-4: only a chamber the printer heats
                 raise ValueError("Invalid request")
-            if not 0 <= v <= heat_max(model_name(self._serial or "")).get(part, -1):
+            if not 0 <= v <= top.get(part, -1):
                 raise ValueError("Temperature out of range")
             if part == "bed":
                 return cmd(command="set_bed_temp", temp=v) if _fun_bit(p, 39) else gcode(f"M140 S{v}\n")
