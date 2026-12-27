@@ -1,6 +1,5 @@
 """A print that stops: told each time, also when a long print stops twice at the same percent (tried again, and the filament is
 stuck again). With the camera picture also when the error is told in the same message. And when it stopped while PixxelSpool was off."""
-import time
 from helper import ROOT, Clock, begin, clear, done, ok, printer, step, tray, unit, watcher
 from filament_tool import hms, push
 from filament_tool import watcher as W
