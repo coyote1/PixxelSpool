@@ -36,10 +36,19 @@ start = lambda data: queue.pick_slots({"sha": archive.keep(data, "Cube.gcode.3mf
 comma = file(((1, "FF0000", "12,50"), (2, "0000FF", "3,25")))
 p = archive.describe(zipfile.ZipFile(io.BytesIO(comma)))["plates"][0]
 ok("comma: the amounts in the archive", (p["grams"], [f["grams"] for f in p["filaments"]]) == (15.8, [12.5, 3.25]), p)
-job = web.request("POST", "/api/3mf/jobs", data=comma).json()["id"]
-while not (j := web.get(f"/api/3mf/jobs/{job}").json())["done"]:
-    time.sleep(.02)
-ok("comma: the check reads it", j["result"] and [f["exact_g"] for f in j["result"]["filaments"]] == [12.5, 3.2], j)
+
+
+def checked(data):
+    job = web.request("POST", "/api/3mf/jobs", data=data).json()["id"]
+    while not (j := web.get(f"/api/3mf/jobs/{job}").json())["done"]:
+        time.sleep(.02)
+    return [(f["exact_g"], f["used"]) for f in j["result"]["filaments"]] if j["result"] else j
+
+
+ok("comma: the check reads it", checked(comma) == [(12.5, True), (3.25, True)], checked(comma))
+# a tiny logo: less than 0.05 g of a color. The print needs it, and a file with several plates adds up
+tiny = file(((1, "FF0000", "10.05"), (2, "0000FF", "0.04")), range(1, 8))
+ok("the check names a color with 0.04 g on each of seven plates", checked(tiny) == [(70.35, True), (.28, True)], checked(tiny))
 ok("comma: every filament gets its slot", start(comma) == ({1: 0, 2: 1}, ""), start(comma))
 printerfiles.download_print_file = lambda *a, **k: io.BytesIO(now)
 now = comma
