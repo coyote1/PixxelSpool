@@ -634,7 +634,7 @@ function shareList() {
     ...lines.map(({ p, n }) => `${n}× ${p.line} ${cname(p)}${p.bambu_no ? " (" + p.bambu_no + ")" : ""}${p.refill ? " – " + L("Refill") : ""}`), "",
     Lp(lines.reduce((a, x) => a + x.n, 0), "{0} spool in total", "{0} spools in total")].join("\n");
   const { wrap, close } = winFrame("sharedlg", `<h3>${L("Share list")}</h3>
-    <textarea readonly rows="${Math.min(16, lines.length + 4)}">${esc(txt)}</textarea>
+    <textarea readonly aria-label="${esc(L("Shopping list"))}" rows="${Math.min(16, lines.length + 4)}">${esc(txt)}</textarea>
     <div class="actions" style="justify-content:flex-end"><button data-ox>${L("Close")}</button>${navigator.share ? `<button data-sshare>${L("Share")}</button>` : ""}<button class="primary" data-scopy>${L("Copy")}</button></div>`);
   const ta = wrap.querySelector("textarea");
   wrap.onclick = async (e) => {

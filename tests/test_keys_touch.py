@@ -100,4 +100,8 @@ ok("− and + in an order are 40 px", "@media (pointer: coarse) { .ordnew .ordit
 # Windows with high contrast takes every background away: all spools were black, the sliders and switches without a mark
 forced = "".join(re.findall(r"@media \(forced-colors: active\) \{(.*?)\n\}", css["a11y.css"], re.S))
 ok("the colors of the filaments stay", re.search(r'\[style\*="background"\][^{]*input\[type=range\][^{]*\{ forced-color-adjust: none', forced))
+
+# the shopping list to be shared: a screen reader said "text field" and nothing else
+fields = re.findall(r"<textarea[^>]*readonly[^>]*>", (STATIC / "js" / "orders.js").read_text(encoding="utf-8"))
+ok("the list has a name", fields and all("aria-label=" in x for x in fields), fields)
 done()
