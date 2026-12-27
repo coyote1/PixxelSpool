@@ -18,6 +18,7 @@ AMS, and PixxelSpool shows what it is, where it belongs and how much is left. It
 any browser and needs no account and no cloud.
 
 <p align="center">
+  <a href="#design">Design</a> ·
   <a href="#features">Features</a> ·
   <a href="#which-version-is-right-for-you">Choose your version</a> ·
   <a href="#installation">Installation</a> ·
@@ -25,10 +26,6 @@ any browser and needs no account and no cloud.
   <a href="#nfc-readers">NFC readers</a> ·
   <a href="#updates-and-backups">Updates</a> ·
   <a href="CHANGELOG.md">Changelog</a>
-</p>
-
-<p align="center">
-  <img src="docs/img/gal-14.webp" width="880" alt="Four screens on a phone: storage, print history, printer card with AMS, statistics">
 </p>
 
 > [!NOTE]
@@ -42,7 +39,53 @@ at the time you want, and a spool on the scale shows its weight right in its car
   <img src="docs/img/new-14.webp" width="880" alt="New in 1.5: live in 3D, queue with set times, weighing in the spool's card, choosing an AMS slot on the phone">
 </p>
 
+## Design
+
+**A spool is a simple thing. Looking after it should be simple, too.**
+
+Software for 3D printing often starts with a table, and the rest is up to you. PixxelSpool starts with your shelf. We
+care about design as much as about features, because it decides whether you like using a tool every day or give up on it
+after a week. That is why every part of the interface has one job:
+
+<p align="center">
+  <img src="docs/img/design-layers-15.webp" width="880" alt="The four layers of the interface: the shelf holds your colors, the bar keeps your printers close, the card comes when you need it, the light is only where it matters">
+</p>
+
+- **The shelf** looks like yours. Every spool has its color and its slot, so you recognize it instead of searching a list.
+- **The bar** keeps your printers close, on every page and always in the same place.
+- **The card** comes when you need it, with what matters now and one large button for the next step.
+- **The light** is only where it matters. The interface stays quiet, so color can mean something: your filament and what
+  is running right now.
+
+### Little to read, a lot to see
+
+<p align="center">
+  <img src="docs/img/design-bar-15.webp" width="880" alt="The bar up close: the ring shows the print progress, the dots are the colors in the AMS, a tap opens the card where every dot is a spool">
+</p>
+
+You see how far a print is and which colors are loaded without opening anything. One tap, and the dots become spools.
+
+### What we go by
+
+- **Easy first.** Put a spool on the reader, and its card opens. No form, no searching. Short films in the setup assistant
+  show the first steps.
+- **More when you want it.** Queue, costs, orders and printer control are there, but they do not get in your way.
+- **You always know where you are.** Things move from where they were to where they belong. If you prefer it still, switch
+  on **Reduce motion**.
+- **Plain words.** Short sentences instead of codes, and when something goes wrong, what you can do about it.
+- **The same everywhere.** Phone, tablet or computer, light or dark, in an accent color of your choice.
+
+<p align="center">
+  <img src="docs/img/design-themes-15.webp" width="880" alt="The same storage in dark and light design on a computer, with the printer card on a phone">
+</p>
+
+Something takes more taps than it should? For us that is a flaw like any other: [tell us](../../issues/new/choose).
+
 ## Features
+
+<p align="center">
+  <img src="docs/img/gal-14.webp" width="880" alt="Four screens on a phone: storage, print history, printer card with AMS, statistics">
+</p>
 
 | | |
 | --- | --- |
@@ -149,10 +192,6 @@ reader](#nfc-readers) · a pixel clock (TC001, TC002) with AWTRIX NG as a displa
 Dutch · prices in €, $, £, CHF or with a symbol of your own · grams or ounces, °C or °F · password with passkeys ·
 nightly backups · light and dark design
 
-<p align="center">
-  <img src="docs/img/desk-14.webp" width="760" alt="PixxelSpool in a browser on a computer: the unfolded printers on the left, the storage on the right">
-</p>
-
 ## Which version is right for you?
 
 All versions have the same interface and the same features. They differ in where they run, which readers they
@@ -185,85 +224,15 @@ any current browser works; on an iPhone, **Share › Add to Home Screen** in Saf
 
 ## Installation
 
-### Home Assistant
-
-PixxelSpool runs as an app in Home Assistant OS, opens in the sidebar and is part of Home Assistant's backups.
+| Version | In short | Guide |
+| --- | --- | --- |
+| <a name="home-assistant"></a>**Home Assistant** | Add the repository with the button below, install **PixxelSpool** and open it in the sidebar | [Steps](docs/installation.md#home-assistant) |
+| <a name="windows-app"></a>**Windows app** | Download `PixxelSpool-Setup-<version>.exe` from the [releases](../../releases) and run it | [Steps](docs/installation.md#windows-app) |
+| <a name="mac-app"></a>**Mac app** | Download `PixxelSpool-<version>-macos.dmg` from the [releases](../../releases) and drag it into Applications | [Steps](docs/installation.md#mac-app) |
+| <a name="docker"></a>**Docker** (experimental) | Put [docker-compose.yml](docker-compose.yml) into a folder and run `docker compose up -d` | [Steps](docs/installation.md#docker) |
+| <a name="raspberry-pi"></a>**Raspberry Pi** | Raspberry Pi OS Lite (64-bit), then one script with an assistant | [Steps](docs/installation.md#raspberry-pi) |
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fpixxelhoff%2Fpixxelspool-ha)
-
-1. Add the repository with the button, or under **Settings › Apps › App store › ⋮ › Repositories**:
-   `https://github.com/pixxelhoff/pixxelspool-ha`
-2. Install **PixxelSpool**, start it and open it in the sidebar.
-
-The wireless reader talks to `http://<your-home-assistant>:8000`, so leave *Direct access* on and set an app password.
-A USB reader works when it is plugged into the Home Assistant server: card readers are found by themselves, for a
-PN532 board choose its port under **Options › Devices and connections › NFC reader › USB reader on the server**. Moving
-from another version: **Options › System › Backup › Move to Home Assistant** shows each step. Details:
-[pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
-
-### Windows app
-
-Download `PixxelSpool-Setup-<version>.exe` from the [releases](../../releases) and run it (no admin rights needed).
-The app is not signed yet: on "Windows protected your PC" click **More info › Run anyway**. PixxelSpool runs with an
-icon next to the clock and opens in its own window; allow private networks in the firewall so phones can connect.
-USB readers with PC/SC (e.g. ACR122U) and the PN532 USB-C board work without extra software.
-
-### Mac app
-
-Download `PixxelSpool-<version>-macos.dmg` from the [releases](../../releases) and drag PixxelSpool into
-Applications. The app is not signed by a registered Apple developer yet, so allow the first start once:
-
-- **macOS 14 or older:** right-click PixxelSpool › **Open**, then **Open** again.
-- **macOS 15 or newer:** start it once, then **System Settings › Privacy & Security › Open Anyway**.
-- "Is damaged and can't be opened": run `xattr -dr com.apple.quarantine /Applications/PixxelSpool.app` in Terminal.
-
-This is needed again after each update. PixxelSpool runs with an icon in the menu bar; allow local network access
-(printer) and incoming connections (phones).
-
-### Docker
-
-Experimental and meant for use without a USB reader (the wireless reader works). Download
-[docker-compose.yml](docker-compose.yml) into a folder, run `docker compose up -d` and open `http://<address>:8000`.
-
-<details>
-<summary>Docker details</summary>
-
-- Data lives in `data` next to `docker-compose.yml` (`/data` in the container).
-- Set your time zone in the compose file (`TZ`): times, quiet hours and planned prints go by it.
-- The compose file uses the host network; on Docker Desktop (Mac/Windows) use the `ports` lines instead of
-  `network_mode: host`.
-- Image tags: the version, `latest` for the newest final version, `beta` to also get beta versions, or `alpha` for alpha versions too.
-- A reader on Linux (for tinkerers): see the `devices:` lines in `docker-compose.yml`. Stop a host `pcscd`
-  and block `pn533_usb` for the ACR122U.
-- Not available in Docker: shutting down the computer, Tailscale setup, installing updates from the interface.
-
-</details>
-
-### Raspberry Pi
-
-1. Write **Raspberry Pi OS Lite (64-bit)** to the card with the [Raspberry Pi Imager](https://www.raspberrypi.com/software/)
-   and set hostname (e.g. `pixxelspool`), user, Wi-Fi and SSH there.
-2. Connect the reader, boot the Pi, log in via SSH and run:
-
-   ```bash
-   sudo apt-get install -y git
-   git clone https://github.com/pixxelhoff/pixxelspool.git ~/pixxelspool
-   cd ~/pixxelspool && ./install.sh
-   ```
-
-An assistant asks for language, reader, remote access and port, installs PixxelSpool as a service with a daily backup
-and shows the address and a QR code at the end. It speaks English, German and Spanish; PixxelSpool itself also French and
-Dutch. With a PN532 on I2C, `sudo reboot` once.
-
-<details>
-<summary><code>install.sh</code> options</summary>
-
-`--lang en|de|es|fr|nl`, `--port 8080` (default 80, or 8000 if taken), `--no-i2c`, `--no-wifi-fix`, `--remote` /
-`--no-remote` (Tailscale), `--no-os-updates`, `--plain` (no assistant), `--yes` (defaults, no questions). The log is
-written to `install.log`. Running it again keeps service name, port and data. Shut the Pi down under **Options ›
-System › Raspberry Pi › Shut down** before unplugging it.
-
-</details>
 
 ## First steps
 
@@ -297,49 +266,14 @@ firmware 0.5.7 and the PixxelScale neo 0.9.4 or newer.
 
 ## NFC readers
 
-Bambu Lab spools carry a MIFARE Classic tag (13.56 MHz) on the side, usually under the logo. Hold that spot against
-the reader. To start, an inexpensive USB reader is enough.
-
-| Reader | Connection | Status | Example |
-| --- | --- | --- | --- |
-| ACS ACR1252U (NFC Reader III) | USB | tested | [Amazon](https://www.amazon.de/dp/B01KIKBYAG) |
-| ACS ACR122U | USB | tested | [Amazon](https://www.amazon.de/dp/B00GYPIZG6) |
-| PN532 board with USB-C ("PN532 V2.0 USB-C") | USB (serial) | tested | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
-| ACS ACR1552U | USB | should work | – |
-| PN532 module V3 (Elechouse, Hailege …) | GPIO (I2C), Pi only | tested | – |
-
-The links are examples (Amazon Germany) of what we tested, without affiliate codes. Not suitable: readers that "type"
-a number like a keyboard, and 125 kHz readers. Tested another reader? Please tell us in an issue.
-
-<details>
-<summary><b>PN532 switches and wiring</b></summary>
-
-**PN532 board with USB-C:** switches to HSU/UART (usually both OFF). PixxelSpool finds the port by itself (setting
-`pn532_port` to force one). In the Home Assistant app, choose the port in the options instead.
-
-**PN532 module V3 on the Pi:** switches to I2C (**1 = ON, 2 = OFF**), four female-to-female jumper wires, then
-reboot once after installing.
-
-| PN532 | Raspberry Pi |
-| --- | --- |
-| VCC | 3.3 V (pin 1) |
-| GND | GND (pin 6) |
-| SDA | GPIO 2 / SDA (pin 3) |
-| SCL | GPIO 3 / SCL (pin 5) |
-
-</details>
+A reader is optional, but it is what makes PixxelSpool so easy: put the spool on it, done. To start, an inexpensive USB
+reader such as the ACR122U is enough. **[Tested readers, wiring and switches](docs/readers.md)**
 
 ### Wireless reader
 
-An ESP32 with a PN532 that reads the tag and sends it to PixxelSpool over Wi-Fi, with every version. The
-[build page](https://pixxelhoff.github.io/PixxelSpool/reader/) offers three ways to build it: **little soldering**,
-**compact** (Seeed XIAO ESP32-C3, our recommendation) or **with battery** as a handheld reader, each with parts list,
-wiring and a print sheet. A little soldering is always needed: the PN532 comes without soldered pins.
-
-Install the firmware from the browser under **Options › Devices and connections › NFC reader › Install firmware** (Chrome or Edge on a
-computer), then pair it with the 6-digit code from **Pair a device**. Later updates come over Wi-Fi. If the
-reader keeps dropping out, PixxelSpool shows "Loose contact", and **Wiring test** on the reader's page beeps at every
-dropout while you move the wires. Details: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+An ESP32 with a PN532 that you build yourself, with little soldering, compact or with a battery. It works with every
+version over Wi-Fi. **[Build page](https://pixxelhoff.github.io/PixxelSpool/reader/)** · [Pairing and
+updates](docs/readers.md#wireless-reader)
 
 ### PixxelScale neo
 
@@ -360,26 +294,10 @@ is enough as a weight.
 
 ## Updates and backups
 
-- **Updates:** PixxelSpool shows new versions in the bell. **Home Assistant:** **Settings › Apps**. **Windows/Mac:**
-  install the new download over the old one. **Docker:** `docker compose pull && docker compose up -d`. **Pi:** under
-  **Options › About** (with backup and rollback) or
-  `cd ~/pixxelspool && git fetch && git checkout -B main origin/main && ./install.sh`.
-- **Back to an earlier version:** **Pi:** under **Options › About**. **Windows/Mac:** install the earlier download over the new
-  one. **Docker:** put its number as the tag into `docker-compose.yml`, e.g. `:1.4.1-beta.3` instead of `:latest`. From 1.5
-  back to 1.4 your data stays. **Home Assistant:** restore its backup from before the update, what came later is missing then.
-- **Backups:** PixxelSpool backs up before every update and every night at 3:30 (kept 30 days, adjustable). **Options › System › Backup**
-  downloads everything as a ZIP (optionally encrypted) or restores one, also to move to a new device; **Network
-  backup** uploads to an SMB share or FTP/FTPS server. With FTPS PixxelSpool remembers the server: if another one answers,
-  it gets neither the password nor the backup, and you are asked. Print archive, print pictures and paired readers are
-  not part of these backups: after moving, pair your readers again.
+PixxelSpool shows new versions in the bell. Before every update and every night it backs up your data by itself.
+**[Updating, going back, backups and data folders](docs/updates.md)** · **[Troubleshooting](docs/updates.md#troubleshooting)**
 
-| Platform | Data folder |
-| --- | --- |
-| Home Assistant | in the app, included in Home Assistant's backups |
-| Windows app | `%APPDATA%\PixxelSpool` |
-| Mac app | `~/Library/Application Support/PixxelSpool` |
-| Docker | `data` next to `docker-compose.yml` |
-| Raspberry Pi | `~/pixxelspool/data` |
+### Privacy
 
 On its own, PixxelSpool only goes online to look on GitHub for new versions of PixxelSpool and of the printer firmware (can
 be turned off) and to load printer error texts from Bambu Lab. Push messages and remote access use the internet when you turn
@@ -387,24 +305,6 @@ them on. So that it is known how many
 people use PixxelSpool, it asks whether it may count you. Then it downloads a tiny file from GitHub once per version, and
 GitHub counts the downloads. Nothing from your storage is sent, and as with every
 download GitHub sees the IP address. You can switch it off at any time under **Options › About › Privacy**.
-
-<details>
-<summary><b>Troubleshooting</b></summary>
-
-| Problem | Solution |
-| --- | --- |
-| Page not reachable | Same Wi-Fi? Try the IP address (shown by `install.sh` and the tray/menu bar icon). Windows/Mac: firewall, computer on. |
-| `pixxelspool.local` not found | Some Wi-Fi systems rename the Pi to `pixxelspool-2.local`; `sudo systemctl restart avahi-daemon` usually helps. |
-| After a power cut or with a full card during an update PixxelSpool no longer starts on the Pi | Your data is safe. If the card is full, make room first. Bring the earlier version back: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Installed with git: finish the update with `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.5.0` (the version it was updating to), then restart. For updates from 1.5 on PixxelSpool does this itself. |
-| PixxelSpool no longer starts, and `journalctl --user-unit pixxelspool` (Docker: `docker logs pixxelspool`) says `malformed` or `not a database` | The database is damaged, often by a failing memory card. Put the newest nightly backup in its place, on the Pi with `cd ~/pixxelspool && mv data/inventory.db data/inventory.damaged.db && rm -f data/inventory.db-journal && cp "$(ls data/backups/inventory-????-??-??.db | tail -n 1)" data/inventory.db && systemctl --user restart pixxelspool`. With Docker, do the same with the files in `data` and restart the container. Then replace the card. |
-| PN532 on the Pi not found | Switches on I2C, rebooted after installing? `i2cdetect -y 1` must show `24`. |
-| USB reader not found | Replug it. Windows: ACS driver if needed. Pi: `pcsc_scan`. PN532 USB-C: switches on HSU/UART. Home Assistant: port chosen in the options? |
-| Tag not readable | Hold the Bambu Lab logo steadily on the reader. If nothing happens, turn the spool a quarter. Other brands need an NFC sticker. |
-| Printer "Not reachable" | Switched on, same network, current IP, current access code? Then **Connect again**. Mac: allow local network access. |
-
-Logs: **Options › System › Log** (secrets redacted), on the Pi also `journalctl --user-unit pixxelspool -f`.
-
-</details>
 
 ## For developers
 
