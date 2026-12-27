@@ -173,7 +173,7 @@ const WINX = () => `<button type="button" class="sheetx" data-ox aria-label="${e
 // On the phone a window is a sheet from the bottom (css/sheets.css). In the middle stays what only asks: a warning, two or three
 // answers, or a few lines with nothing to set
 const winLow = (cls, box) => /\b(detsheet|orderdlg|catsheet|monthdlg|sharedlg|reprintdlg|climdlg|ctlwide|haentwide|tidydlg|skipdlg|amssetdlg)\b/.test(cls)
-  || /\baskdlg\b/.test(cls) && !/\b(simple|warn|spedit|hellodlg|newsdlg|donatedlg)\b/.test(cls)
+  || /\baskdlg\b/.test(cls) && !/\b(simple|warn|spedit|hellodlg|newsdlg|filmdlg|donatedlg)\b/.test(cls)
     && (!!box.querySelector(".formcard") || !/\bstack\b/.test(cls) && (!!box.querySelector("input:not([type=checkbox]), select, .optrow, .optcard, .dlist, .bkitem, .ctldlg") || box.offsetHeight > innerHeight * .6));
 function winFrame(cls, html, o = {}) {
   // a double tap on a button that asks the server first: the same window again right after the first takes its place

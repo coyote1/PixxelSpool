@@ -219,3 +219,14 @@ svg.still .np-tone, svg.still .np-tone.on .np-echo { animation: none; } svg.stil
 @media (max-width: 359px) { .newsrows .bn { grid-template-columns: 58px minmax(0, 1fr) 12px; gap: 11px; } .bnmini { width: 58px; height: 46px; border-radius: 12px; } .newsrows .bn:nth-child(n+2)::before { left: 78px; } .newsrows .bntx b { hyphens: auto; } }
 /* on top of an example (NEWS_DEMOS): it says that it is one */
 .demotag { width: max-content; max-width: calc(100% - 44px); box-sizing: border-box; margin: 0 0 12px; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1.3; background: color-mix(in srgb, var(--ink) 10%, var(--card)); }
+/* the film of a release (filmWindow): the whole screen is its dark room, in the light theme too */
+:root .dlgwrap:has(> .filmdlg) { padding: 0; background: #000; }
+:root .dlg.askdlg.filmdlg { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; width: 100%; height: 100%; max-height: none; padding: 0; overflow: hidden; border: 0; border-radius: 0; box-shadow: none; background: #000; color: #fff; }
+.filmbox { position: relative; grid-column: 1 / -1; min-height: 0; display: grid; place-items: center; padding-top: var(--sa-top); } .filmbox :is(img, video) { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; outline: 0; background: #000; } .filmbox { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.filmbox .filmgo { position: absolute; display: grid; place-items: center; width: 92px; height: 92px; min-height: 0; padding: 0; border: 1px solid #ffffff40; border-radius: 50%; color: #fff; background: #00000073; -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); } .filmgo svg { width: 42px; height: 42px; margin-left: 4px; fill: currentColor; }
+.filmgo:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.dlg.filmdlg .filmsay { align-self: center; margin: 0; padding: 14px 0 calc(14px + var(--sa-bottom)) max(24px, var(--sa-left)); color: #ffffffb8; }
+.dlg.filmdlg .actions { margin: 0; padding: 14px max(24px, var(--sa-right)) calc(14px + var(--sa-bottom)) 24px; } .filmdlg .actions .grow { display: none; }
+:root .dlg.filmdlg .actions > [data-dok] { min-width: 140px; min-height: 46px; border-color: transparent; color: #fff; background: #ffffff2e; box-shadow: none; }
+@media (max-width: 700px) { :root .dlg.askdlg.filmdlg { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); } .dlg.filmdlg .filmsay { padding: 10px 20px 0; text-align: center; } .dlg.filmdlg .actions { padding: 12px 20px calc(16px + var(--sa-bottom)); } :root .dlg.filmdlg .actions > [data-dok] { width: 100%; } .plays .filmsay { display: none; } }
+.newsmovie { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 16px; } .newsmovie svg { width: 18px; height: 18px; fill: currentColor; }

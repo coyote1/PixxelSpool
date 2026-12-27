@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 
 STATIC = ROOT / "filament_tool/static"
-FIELDS = {"id", "support", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year", "ask", "yes", "no", "adv"}
+FIELDS = {"id", "support", "film", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year", "ask", "yes", "no", "adv"}
 TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need", "demo", "idea"}
 DEMOS = {"tap", "live3d", "push", "plan", "quick", "pair", "clock"}      # the examples (NEWS_DEMOS); one whose file is not there has no button
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}
@@ -54,6 +54,9 @@ def check() -> tuple:
             say("needs a title")
         for h in set(n.get("hosts") or []) - HOSTS:
             say(f"unknown host {h}")
+        for f in (f"{n['film']}-{shape}" for shape in ("16x9.mp4", "16x9.webp", "9x16.mp4", "9x16.webp")) if n.get("film") else ():
+            if not (STATIC / "news" / f).is_file():
+                say(f"no file news/{f}")
         b = n.get("button") or {}
         for x in (n, *n.get("tiles", [])):
             for f in x.get("needs") or []:

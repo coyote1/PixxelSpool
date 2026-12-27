@@ -14,6 +14,8 @@ An entry:
                 used an older version; of several releases that were skipped only the newest comes
     support     True: under the tiles the line about a spool of filament or a star, in place of the hint about early versions.
                 Only for the bigger releases
+    film        the name of a film in static/news: its title picture opens before the message, once on every device, and a tap plays it. Later
+                a button in the message plays it again. Four files: <name>-16x9 and <name>-9x16, each .mp4 (up to 8 MB) and .webp
     title, text the headline and one or two sentences
     tiles       [{"icon", "title", "tag", "text", "more", "go", "demo", "site", "size", "needs", "below", "pic", "maker", "need", "idea"}], icon: a name from ICONS in js/icons.js,
                 pic: another moving picture than the one named like the icon, maker: the number of a model on MakerWorld (adds a link to it),
@@ -74,7 +76,7 @@ NEWS = [
      "text": "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. Nothing from your storage is sent.",
      "lines": ["You can change this at any time under Options › About › Privacy."]},
     {"id": "1.5.0", "version": "1.5.0", "release": True,
-     "text": "Watch, plan, save.", "support": True,
+     "text": "Watch, plan, save.", "support": True, "film": "a-simple-thing",
      "tiles": [
          {"icon": "layout", "title": "A new design", "size": "hero",
           "text": "Easier to use, and the same on every device.",
@@ -367,7 +369,7 @@ def find(nid: str, version: str, ver) -> Optional[dict]:
 
 def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
-    out = {k: n[k] for k in ("id", "version", "release", "support", "title", "text", "lines", "scene", "button", "once", "ask", "yes", "no", "adv") if n.get(k)}
+    out = {k: n[k] for k in ("id", "version", "release", "support", "film", "title", "text", "lines", "scene", "button", "once", "ask", "yes", "no", "adv") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
     out["tiles"] = [{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "need", "idea", "go", "demo", "site", "maker", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]
