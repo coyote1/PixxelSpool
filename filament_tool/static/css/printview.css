@@ -52,6 +52,11 @@
 .reprint .rpempty { display: flex; gap: 10px; align-items: center; margin: 0; padding: 10px 12px; border-radius: 14px; font-weight: 600;
   background: color-mix(in srgb, var(--warn) 13%, transparent); }
 .reprint .rpempty:has(input:checked) { background: color-mix(in srgb, var(--good) 13%, transparent); }
+/* phones: without this tick "Start print" stays locked, so it stands above the buttons at the bottom (108px, see sheets.css) and never under them */
+@media (max-width: 700px) {
+  .lowwin.reprintdlg .rpempty { position: sticky; bottom: 108px; z-index: 6; background: color-mix(in srgb, var(--warn) 13%, var(--card)); }
+  .lowwin.reprintdlg .rpempty:has(input:checked) { background: color-mix(in srgb, var(--good) 13%, var(--card)); }
+}
 @media (min-width: 1000px) {
   .dlg.askdlg.reprintdlg { width: min(940px, calc(100vw - 80px)); }
   .reprint { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); gap: 22px; align-items: start; }
