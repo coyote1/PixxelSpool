@@ -613,16 +613,17 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
             x["grew"], x["refill"] = True, refill                # the line with more spools than before is the one on its way
         if prev:
             x["used"].append(prev)
-    # a color or a number corrected after the delivery (another one came than ordered): spools that are here already count
-    # for it, as with an invoice (billing._inv_numbers)
-    here = order_spools(conn, {**st, "orders": [{**x, "items": items} if isinstance(x, dict) and x.get("id") == oid else x for x in st.get("orders") or []]}, oid)
-    known = {r["id"] for rows in mine.values() for r in rows}
-    conn.executemany("UPDATE spools SET order_id = ? WHERE id = ? AND order_id IS NULL", [(oid, r["id"]) for pid in sums for r in here.get(pid) or [] if r["id"] not in known])
+    # a color or a number corrected after the delivery (another one came than ordered): spools that are here already and of
+    # no other order count for it, as with an invoice (billing._inv_numbers)
+    taken = {r["id"] for of in all_order_spools(conn, st).values() for rows in of.values() for r in rows}
     for pid, x in sums.items():
         came, was = len(mine.get(pid) or []), old.get(str(pid)) or []
         if x["qty"] < came:
             raise ValueError(f"More spools of this color have arrived already: {x['name']}")
-        left = x["qty"] - max(came, len(here.get(pid) or []))
+        here = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE product_id = ? AND order_id IS NULL AND not_ordered = 0 AND created_at >= ? "
+                                              "ORDER BY created_at, id", (pid, spools_since(o))) if r["id"] not in taken][:x["qty"] - came]
+        conn.executemany("UPDATE spools SET order_id = ? WHERE id = ?", [(oid, i) for i in here])
+        left = x["qty"] - came - len(here)
         if was:     # only what the number changed by: a spool deleted since, or never linked, is not on its way again
             n = next((n for n, e in enumerate(lst) if shoplist.match_entry(e, pid, oid)), None)
             before = max(0, int(lst[n].get("qty") or 1) - shoplist.items_got(conn, lst)[n]) if n is not None else 0

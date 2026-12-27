@@ -9,11 +9,11 @@ a, b, c = [r["id"] for r in db.connect().execute("SELECT id FROM products WHERE 
 
 
 def order(*pids):
+    with db.session(write=True) as conn:        # what is here came long before
+        conn.execute("UPDATE spools SET created_at = datetime(created_at, '-9 days')")
     for p in pids:
         web.post("/api/shoplist", json={"product_id": p, "on": True, "qty": 1})
     oid = web.post("/api/orders", json={"items": [{"id": p, "qty": 1, "total": 20} for p in pids], "credits_earned": 30}).json()["order"]["id"]
-    with db.session(write=True) as conn:        # recorded days ago, not in this very second
-        conn.execute("UPDATE spools SET created_at = datetime(created_at, '-9 days')")
     return oid
 
 
@@ -55,6 +55,17 @@ second = came(b)
 ok("one becomes three", edit(o, lambda ls: [{**ls[0], "qty": 3, "total": 60}]) == 200)
 ok("two are here, one is on its way", way(o) == {b: 1} and arrived(o) == {b: 2} and price(second) == 20, (way(o), arrived(o), price(second)))
 ok("fewer than are here: refused", edit(o, lambda ls: [{**ls[0], "qty": 1, "total": 20}]) >= 400)
+
+# a spool that came with another order, before spools knew theirs: it stays there
+first, later = order(a), order(a)
+came(a, first)
+old = came(a)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET price = 20, created_at = datetime(created_at, '+2 seconds') WHERE id = ?", (old,))
+way(later)
+ok("both orders are in", way(first) == {} and way(later) == {} and arrived(later) == {a: 1}, (way(first), way(later), arrived(later)))
+ok("the first becomes two", edit(first, lambda ls: [{**ls[0], "qty": 2, "total": 40}]) == 200)
+ok("one is on its way, the other spool is not taken", way(first) == {a: 1} and db.connect().execute("SELECT order_id FROM spools WHERE id = ?", (old,)).fetchone()[0] is None, way(first))
 
 # a spool noted as not ordered counts for none, a color that is not here is on its way
 o = order(a)
