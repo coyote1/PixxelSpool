@@ -28,7 +28,7 @@ DB_PATH = DATA_DIR / DB_NAME
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
                "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "layer_notes.json", "printer_seen.json", "printer_ids.json", "printer_certs.json",
-               "settings.damaged.json", "homeassistant.json.bak", "sent-files.json",
+               "settings.damaged.json", "inventory.damaged.db", "inventory.damaged.db-journal", "homeassistant.json.bak", "sent-files.json",
                "ha_links.json", "habuttons.json", "taps.json",      # pairing keys of Home Assistant
                # COD-1/OPT-1: a running stock check, the bulk inventory and its undo list
                "audit.json", "batch.json", "batch-undo.json")
@@ -624,6 +624,19 @@ def damaged(copy: Path) -> str:
         return DAMAGED
     finally:
         conn.close()
+
+
+def put_aside(back: bool = False) -> None:
+    """A database too damaged to be copied or written over: the file is kept as inventory.damaged.db and a new, empty one
+    takes its place. back: the other way round."""
+    aside = DB_PATH.with_name("inventory.damaged.db")
+    a, b = (aside, DB_PATH) if back else (DB_PATH, aside)
+    for end in ("-journal", ""):        # what SQLite left beside it belongs to it, not to the new one
+        b.with_name(b.name + end).unlink(missing_ok=True)
+        if a.with_name(a.name + end).exists():
+            os.replace(a.with_name(a.name + end), b.with_name(b.name + end))
+    if not back:
+        init()
 
 
 def _keep_settings(target: Path) -> None:

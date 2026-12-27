@@ -1,6 +1,7 @@
 """The database is damaged (a dying memory card): the last good backup can still be restored in the app."""
 from helper import Client, begin, done, new_spool, ok
 from filament_tool import daily_backup, db, main, stats
+from filament_tool.api import backups
 
 begin(update_check=False)
 for _ in range(20):
@@ -34,6 +35,31 @@ for tables in (("spools",), ("prints",), ("prints_trash", "queue"), ("spools", "
     damage(*tables)
     r = api.post("/api/backups/restore", json={"name": name})
     ok(f"damaged: {', '.join(tables)}", r.status_code == 200 and count("spools") == 20 and count("prints") == 1, (r.status_code, r.text[:200]))
+with db.session() as c:
+    c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+whole = db.DB_PATH.read_bytes()
+bad = db.DATA_DIR / "inventory.damaged.db"
+for what, blob in (("its first page", b"\xff" * 4096 + whole[4096:]), ("cut off", whole[:len(whole) // 2]), ("empty", b""),
+                   ("its table of contents", whole[:100] + b"\xff" * 12 + whole[112:])):
+    db.DB_PATH.write_bytes(blob)
+    answers = []
+    for body in (b"SQLite format 3\0" + b"x" * 5000, None):       # a file that is no backup, then the good one
+        try:
+            r = api.post("/api/backup/restore", data=body) if body else api.post("/api/backups/restore", json={"name": name})
+            answers.append(r.status_code)
+        except Exception as e:
+            answers.append(repr(e))
+        if body:
+            ok(f"unreadable, {what}: turned down, nothing changed", answers == [409] and db.DB_PATH.read_bytes() == blob and not bad.exists(), answers)
+    ok(f"unreadable, {what}: restored", answers[1:] == [200] and count("spools") == 20 and count("prints") == 1, answers)
+    ok(f"unreadable, {what}: the old file is kept", bad.exists() and (bad.read_bytes() == blob or not blob))
+    bad.unlink(missing_ok=True)
+check, backups._check_restored = backups._check_restored, lambda: 1 / 0
+db.DB_PATH.write_bytes(whole[:len(whole) // 2])
+ok("a backup that does not work: the old file is back", api.post("/api/backups/restore", json={"name": name}).status_code == 409
+   and db.DB_PATH.read_bytes() == whole[:len(whole) // 2] and not bad.exists())
+backups._check_restored = check
+ok("and the good one after it", api.post("/api/backups/restore", json={"name": name}).status_code == 200 and count("spools") == 20)
 ok("the pictures stay", (stats.THUMBS / "p-1.png").exists())
 with db.session(write=True) as c:
     new = c.execute("INSERT INTO prints (ts, name, task, detail) VALUES ('2026-12-02 10:00:00', 'Box', 't2', '[]')").lastrowid

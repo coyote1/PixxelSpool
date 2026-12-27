@@ -261,12 +261,16 @@ _PLAIN = (("products", "hex", "#0-9A-Fa-f"), ("spools", "received_at", "-0-9:. T
 _CRED_FILES = ("homeassistant.json", "bambu.json", "job_names.json")
 
 
-def _only_plain(chk: sqlite3.Connection) -> None:
-    """A prepared file could bring HTML into these columns and into those for numbers (SQLite takes text there, too); the pages
-    show them as they are. Which columns are for numbers says the database in use, not the file."""
+def _numbers() -> set:
+    """(table, column) of all columns for numbers. That says the database in use, not the file of a backup."""
     with db.session() as conn:
         tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'")]
-        numbers = {(t.lower(), r[1].lower()) for t in tables for r in conn.execute(f'PRAGMA table_info("{t}")') if r[2].upper().startswith(("INT", "REAL"))}
+        return {(t.lower(), r[1].lower()) for t in tables for r in conn.execute(f'PRAGMA table_info("{t}")') if r[2].upper().startswith(("INT", "REAL"))}
+
+
+def _only_plain(chk: sqlite3.Connection, numbers: set) -> None:
+    """A prepared file could bring HTML into these columns and into those for numbers (SQLite takes text there, too); the pages
+    show them as they are."""
     signs = {(t, c): chars for t, c, chars in _PLAIN}
     for t in {t for t, _ in numbers}:
         for r in chk.execute(f'PRAGMA table_xinfo("{t}")').fetchall():      # (xinfo: also the computed ones)
@@ -333,7 +337,18 @@ _restoring = threading.Lock()        # one after the other: started twice, or on
 
 def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     with _restoring:
-        return _put_back(files, remove, pdfs)
+        try:
+            return _put_back(files, remove, pdfs)
+        except sqlite3.DatabaseError as e:      # the one in use, not that of the backup: too damaged even to be copied or written over
+            if type(e) is not sqlite3.DatabaseError and "no such table" not in str(e):
+                raise
+            logging.getLogger("backup").warning("The database replaced by the backup is unreadable and is put aside: %s", e)
+        db.put_aside()
+        try:
+            return _put_back(files, remove, pdfs, anew=True)
+        except BaseException:
+            db.put_aside(back=True)
+            raise
 
 
 def _of_now(read, instead):
@@ -349,10 +364,11 @@ def _of_now(read, instead):
         return instead
 
 
-def _put_back(files: dict, remove: tuple, pdfs) -> dict:
+def _put_back(files: dict, remove: tuple, pdfs, anew: bool = False) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first.
     pdfs: the open ZIP with the shop invoices; they are taken out one at a time, after everything else was accepted.
-    remove: files of _CRED_FILES that did not exist in the state restored (OPT-4, "before restore" copies)."""
+    remove: files of _CRED_FILES that did not exist in the state restored (OPT-4, "before restore" copies).
+    anew: the database in use has just been begun anew (db.put_aside)."""
     from .. import __version__
     if "inventory.db" not in files:
         raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
@@ -381,7 +397,9 @@ def _put_back(files: dict, remove: tuple, pdfs) -> dict:
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
         keys = _of_now(lambda _: auth.passkeys_keep(), [])
-        ids_was, top = _of_now(stats.print_ids, (None, stats.top_thumb()))
+        unknown = (None, stats.top_thumb())
+        ids_was, top = unknown if anew else _of_now(stats.print_ids, unknown)
+        numbers = _numbers()
         gone = _of_now(printqueue.planned, [])      # those of the backup lose their time below, and nothing else would say so
         inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added"), o["invoice"].get("pdf")) for o in settings.load().get("orders") or []
                           if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
@@ -391,7 +409,7 @@ def _put_back(files: dict, remove: tuple, pdfs) -> dict:
             chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
         chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
         try:
-            _only_plain(chk)
+            _only_plain(chk, numbers)
         except sqlite3.DatabaseError:           # a column that cannot be written: not made by PixxelSpool
             chk.close()
             raise logic.InventoryError("The database in the backup is incomplete or damaged")
