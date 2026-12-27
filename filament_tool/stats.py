@@ -785,7 +785,8 @@ def _in_file(sha: str, plate: int) -> bool:
     from . import archive
     try:
         with zipfile.ZipFile(archive.path(sha)) as z:
-            return bool({f"Metadata/plate_{plate}.png", "Metadata/plate_1.png"} & set(z.namelist()))
+            names = set(z.namelist())       # as printerfiles.plate_pngs: a plate of this file does not show the picture of another
+            return f"Metadata/plate_{plate}.png" in names or "Metadata/plate_1.png" in names and f"Metadata/plate_{plate}.gcode" not in names
     except (OSError, ValueError, TypeError, AttributeError, EOFError, zipfile.BadZipFile):
         return False
 
