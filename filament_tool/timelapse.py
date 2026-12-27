@@ -649,16 +649,23 @@ def _tidy(keep: str = "") -> None:
             total -= size
 
 
+def _last() -> set:
+    """The videos here that are no longer on their printer: there is no other copy."""
+    pids = {f.stem for f in DIR.glob("*.json") if _pid_ok(f.stem)} if DIR.exists() else set()
+    return {i for p in pids for v in _known(p)["videos"] if v.get("gone") and (DIR / f"{(i := vid(p, v))}.mp4").exists()}
+
+
 def usage() -> dict:
+    """last: how many of them are no longer on a printer (clear() leaves those)"""
     fs = [f.stat().st_size for f in DIR.glob("*.mp4")] if DIR.exists() else []
-    return {"count": len(fs), "bytes": sum(fs)}
+    return {"count": len(fs), "bytes": sum(fs), "last": len(_last())}
 
 
 def clear() -> int:
-    """Delete the fetched videos (they stay on the printers)."""
-    n = 0
+    """Delete the fetched videos that are still on the printers."""
+    n, last = 0, _last()
     for f in DIR.glob("*") if DIR.exists() else []:
-        if f.suffix in (".mp4", ".jpg"):
+        if f.suffix in (".mp4", ".jpg") and f.stem not in last:
             n += f.suffix == ".mp4"
             _drop(f)
     return n

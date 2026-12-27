@@ -3949,6 +3949,7 @@
  "Do this again whenever you move the scale to another place.": "Mach das noch einmal, wenn du die Waage woanders aufstellst oder aufhängst.",
  "Asking the printers for their videos …": "Die Drucker werden nach ihren Videos gefragt …",
  "Delete the fetched timelapses here? They stay on your printers and are fetched again when you watch them.": "Die geholten Zeitraffer hier löschen? Auf deinen Druckern bleiben sie und werden beim Ansehen neu geholt.",
+ "Videos that are no longer on a printer stay here.": "Videos, die auf keinem Drucker mehr sind, bleiben hier.",
  "Download video": "Video herunterladen",
  "Fetched timelapses": "Geholte Zeitraffer",
  "Fetched timelapses deleted": "Geholte Zeitraffer gelöscht",

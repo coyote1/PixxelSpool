@@ -83,6 +83,28 @@ ok("deleted while it is played: done, not an error", r.status_code == 200, r.tex
 ok("gone on the printer and in the list", len(card) == 1 and not any("good" in n for n in names), (list(card), names))
 c.get("/api/timelapse?fresh=0")
 ok("the file goes when it is free again", not here.exists())
+# a video deleted at the printer: the copy here is the last one, and "they stay on your printers" is not true for it
+card.update({"/timelapse/a_2026-01-03_10-00-00.mp4": mp4, "/timelapse/b_2026-01-04_10-00-00.mp4": mp4})
+
+
+def ask_again() -> dict:
+    """The list as the printer has it now: {first letters of the name: video}"""
+    with timelapse._lock:
+        timelapse._lists["p1"]["at"] = 0
+    return {v["name"].split("_")[0]: v for v in c.get("/api/timelapse?fresh=1").json()["videos"]}
+
+
+got = {k: v["id"] for k, v in ask_again().items()}
+fetch(got["a"]), fetch(got["b"])
+del card["/timelapse/a_2026-01-03_10-00-00.mp4"]
+ask_again()
+use = c.get("/api/cache").json()["timelapse"]
+ok("two are here, one of them is the last copy", use["count"] == 2 and use.get("last") == 1, use)
+c.request("DELETE", "/api/cache/timelapse")
+here = {v["name"].split("_")[0]: v["here"] for v in c.get("/api/timelapse?fresh=0").json()["videos"]}
+ok("the fetched ones deleted here: the last copy stays", here.get("a") is True and here.get("b") is False, here)
+c.request("DELETE", f"/api/timelapse/{got['a']}")
+ok("on its own it can be deleted", c.get("/api/cache").json()["timelapse"]["count"] == 0)
 ok("a number that is none: no error of the server", c.get("/api/timelapse/" + "a" * 3000).status_code < 500)
 css = (Path(timelapse.__file__).parent / "static" / "css" / "timelapse.css").read_text(encoding="utf-8")
 ok("the message and the button on the black stage do not take the dark letters of the light theme", ".lapload.bad .lapmsg { color: #" in css
