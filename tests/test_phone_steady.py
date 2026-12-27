@@ -183,4 +183,13 @@ dev = (STATIC / "js" / "devices.js").read_text(encoding="utf-8")
 save = dev[dev.index('$("#bbSave").onclick'):].split("\n};")[0]
 ok("the result of the connection test comes into view", '$("#bbOut").scrollIntoView({ block: "nearest"' in save.rsplit("$(\"#bbOut\").innerHTML", 1)[1]
    and "#wizbody #bbOut { scroll-margin-bottom:" in wizcss)
+
+# there the first storage is open from the start, its question below the edge. "Tap to set it up" closed it
+got = js("ced", """var did = [], cedShow = () => did.push("show"), cedToggle = (id) => did.push("toggle " + id), cedMore = new Set();
+  const tile = (cls, id) => ({ dataset: { ced: id }, matches: (q) => q === ".cedtile.todo.on" && cls === "cedtile todo on" });
+  const all = [tile("cedtile todo on", "c0"), tile("cedtile todo", "c1"), tile("cedtile on", "c2"), tile("cedclose", "c0")];
+""" + part("js/storageedit.js", "function cedBind(box) {", "let cabDraft") + """
+  cedBind({ querySelectorAll: (q) => (q.startsWith("[data-ced]") ? all : []) }); all.forEach((b) => b.onclick()); out.did = did;""")
+if got is not None:
+    ok("a tap on it leads to the question, every other tile folds as before", got.get("did") == ["show", "toggle c1", "toggle c2", "toggle c0"], got)
 done()
