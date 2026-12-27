@@ -2254,7 +2254,7 @@ class BambuThread(threading.Thread):
             now = time.time()
             self._soon = [now + 1.5, now + 6, now + 15]
         self._bits = bits
-        sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
+        sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["humidity_pct"], t["type"], t["color"], t["cali_idx"], t["k"])
                            for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left, feeding(pr)])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
