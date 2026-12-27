@@ -31,8 +31,11 @@ def count(table: str) -> int:
         return c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
 
+ok("a download of a sound one", api.get("/api/backup/download").status_code == 200)
 for tables in (("spools",), ("prints",), ("prints_trash", "queue"), ("spools", "prints", "usage", "events", "notices", "passkeys")):
     damage(*tables)
+    got = [api.get("/api/backup/download"), api.post("/api/backup/download", json={"password": "secret1"})]
+    ok(f"no download that could not be restored: {', '.join(tables)}", [(g.status_code, "damaged" in g.text) for g in got] == [(409, True)] * 2, [g.status_code for g in got])
     r = api.post("/api/backups/restore", json={"name": name})
     ok(f"damaged: {', '.join(tables)}", r.status_code == 200 and count("spools") == 20 and count("prints") == 1, (r.status_code, r.text[:200]))
 with db.session() as c:

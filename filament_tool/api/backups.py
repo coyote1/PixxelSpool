@@ -130,6 +130,8 @@ def _backup_zip(ha: int) -> str:
             src.backup(dst)
         finally:
             dst.close(); src.close()
+        if why := db.damaged(tmpdb):        # it could never be restored, and before a reset this file is all that is left
+            raise logic.InventoryError(why)
         fd, tmpzip = tempfile.mkstemp(suffix=".zip"); os.close(fd)
         _fill_backup_zip(tmpzip, tmpdb, ha)
         return tmpzip
