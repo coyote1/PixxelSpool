@@ -60,7 +60,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
 - **Several spools taken out, on the pixel clock:** they take turns in one display. First the whole clock lights up in the color of the spool, with its name, then you see the slot and where it is in your storage. One that is put back disappears at once.
 - **Glass effect in switches** is off everywhere now. If you like it, switch it on again under Options › App › Motion and effects.
-- **A calibration** shows as “Calibrating” with its time left, on the printer card, the pixel clock and in Home Assistant.
+- **A calibration** shows as “Calibrating” with the time it takes at most, on the printer card, the pixel clock and in Home Assistant.
 - **The window “NFC reader”** has pictures of the devices and less text.
 - **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App, where the start animation can also be switched off (Motion and effects).
 - **Everything moves more smoothly:** lists and sections fold without a jump, selected spools get a check mark, and empty pages say what comes there and how to begin.
@@ -119,7 +119,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **An AMS that was unplugged** disappears after two minutes, and a new printer at the same entry no longer shows what the old one had loaded.
 - **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
 - **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
-- **The "Control" window** follows the printer while it is open: temperatures keep up, and during a calibration or a print the axes and the extruder go away at once. A running calibration stands there with the time it has left.
+- **The "Control" window** follows the printer while it is open: temperatures keep up, and during a calibration or a print the axes and the extruder go away at once. A running calibration stands there with the time it takes at most.
 - **Skip objects** works on the A1, too.
 - **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. What concerns a print or the filament still is, and so is fire. With the module on, no print can be started any more, not from the start window either.
 - **Temperatures set by hand** only go as high as your printer model allows.

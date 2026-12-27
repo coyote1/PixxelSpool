@@ -5265,5 +5265,7 @@
  "Tap the clock and choose when it starts.": "Tik op de klok en kies wanneer hij start.",
  "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "De klok laat zien wat er bij je printer en weegschaal gebeurt. Tik op een regel om het te zien.",
  "The next plate is up as soon as the printer is free.": "De volgende plaat is aan de beurt zodra de printer vrij is.",
- "On: a drop of glass glides along with the highlight.": "Aan: een glasdruppel glijdt mee met de markering."
+ "On: a drop of glass glides along with the highlight.": "Aan: een glasdruppel glijdt mee met de markering.",
+ "up to {0} left": "nog maximaal {0}",
+ "at most": "hoogstens"
 }

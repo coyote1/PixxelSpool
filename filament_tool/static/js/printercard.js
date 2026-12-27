@@ -161,7 +161,7 @@ function jobTiles(p) {
     foot = [day, L("{0} left", fmtMin(m))].filter(Boolean).map(esc).join(" · ");
   }
   return detTiles(detTile(L("Progress"), pct != null ? `${pct} %` : "–", { foot: pct != null ? `<span class="dbar"><i style="width:${pct}%"></i></span>` : "" }),
-    detTile(L("Ends"), end, { foot }));
+    p.calibration ? detTile(L("Time left"), m ? fmtMin(m) : "–", { foot: m ? esc(L("at most")) : "" }) : detTile(L("Ends"), end, { foot }));
 }
 // a printer that is switched off: when it was last there
 const seenAt = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear() === new Date().getFullYear() ? fmtDayShort(d) : fmtDay(d)} ${fmtTime(d)}`; };
@@ -172,7 +172,7 @@ function pmini(p, dense = false) {
   if (dense) {
     const pct = p.progress != null ? Math.max(0, Math.min(100, Math.round(p.progress))) : null, m = p.remaining_min;
     if (pct == null) return "";
-    return `<div class="pmini pminislim"><span class="dbar"><i style="width:${pct}%"></i></span><div><b>${pct} %</b>${m != null ? `<span>${esc(L("{0} left", fmtMin(m)))} · ${esc(fmtTime(new Date(Date.now() + m * 60000)))}</span>` : ""}</div></div>`;
+    return `<div class="pmini pminislim"><span class="dbar"><i style="width:${pct}%"></i></span><div><b>${pct} %</b>${m != null ? `<span>${esc(fmtLeft(p))}${p.calibration ? "" : ` · ${esc(fmtTime(new Date(Date.now() + m * 60000)))}`}</span>` : ""}</div></div>`;
   }
   const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
   return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">${inIcon("alert")} ${L("Filament running low")}</p>` : ""}</div>`;

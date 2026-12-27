@@ -5265,5 +5265,7 @@
  "Tap the clock and choose when it starts.": "Toca el reloj y elige cuándo empieza.",
  "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "El reloj muestra lo que pasa en la impresora y la báscula. Toca una línea para verlo.",
  "The next plate is up as soon as the printer is free.": "La siguiente placa llega en cuanto la impresora quede libre.",
- "On: a drop of glass glides along with the highlight.": "Activado: una gota de cristal se desliza con la marca."
+ "On: a drop of glass glides along with the highlight.": "Activado: una gota de cristal se desliza con la marca.",
+ "up to {0} left": "quedan hasta {0}",
+ "at most": "como máximo"
 }
