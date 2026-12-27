@@ -470,7 +470,7 @@ async def _archive_blob(blob: bytes, name: str) -> dict:
         raise logic.InventoryError("The file is too large.")
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, ValueError):     # (RuntimeError: packed with a ZIP password)
         raise logic.InventoryError("This is not a valid 3MF file.")
-    if not info["plates"]:
+    if not info["plates"] or not info["code"]:
         raise logic.InventoryError("This file is not sliced yet: in Bambu Studio choose File › Export › Export plate sliced file and load the .gcode.3mf.")
     mine = await asyncio.to_thread(lambda: hashlib.sha256(blob).hexdigest())
     known = archive.path(mine) is not None

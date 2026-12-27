@@ -112,7 +112,9 @@ def _tmf_extra(res: dict, blob: bytes) -> None:
     try:
         with zipfile.ZipFile(io.BytesIO(blob)) as z:
             if res.get("sliced"):
-                res["plates"] = [{k: p.get(k) for k in ("plate", "grams", "minutes")} for p in archive.describe(z).get("plates") or []]
+                d = archive.describe(z)
+                res["plates"] = [{k: p.get(k) for k in ("plate", "grams", "minutes")} for p in d.get("plates") or []]
+                res["printable"] = d["code"]        # a project can name exact amounts, too, without the G-code
             else:
                 big, small = printerfiles.plate_pngs(z, 1)
                 png = big if big and len(big) < 600_000 else small

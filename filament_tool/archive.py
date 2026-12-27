@@ -67,12 +67,13 @@ def printable(z: zipfile.ZipFile) -> set:
 
 def describe(z: zipfile.ZipFile) -> dict:
     """What a print file holds: the printer model it was sliced for, the number of filaments of the project and per
-    sliced plate its grams, minutes and filaments (id, type, color, grams). No plates: not a sliced print file."""
+    sliced plate its grams, minutes and filaments (id, type, color, grams). No plates: not a sliced print file.
+    code: False when none of them has its G-code (a project saved with its amounts): it can be looked at, not printed."""
     import xml.etree.ElementTree as ET
     from . import threemf
     if sum(i.file_size for i in z.infolist()) > MAX_UNZIPPED:
         raise threemf.TooLarge("The file is too large.")
-    model, count, fids, noz, costs = "", 0, [], [], []
+    model, count, fids, noz, costs, code = "", 0, [], [], [], printable(z)
     try:
         st = threemf._settings(z)
         model = str(st.get("printer_model") or "")
@@ -87,7 +88,6 @@ def describe(z: zipfile.ZipFile) -> dict:
     plates = []
     try:
         # a plate without its G-code was not sliced (or not exported): it cannot be printed
-        code = printable(z)
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
             for p in ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate"):
                 meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
@@ -113,7 +113,7 @@ def describe(z: zipfile.ZipFile) -> dict:
                 count = max([count] + [x["id"] for x in fils])
     except (KeyError, ET.ParseError):
         pass
-    return {"model": model, "filaments": count, "plates": plates, "nozzles": noz, "design": design(z)}
+    return {"model": model, "filaments": count, "plates": plates, "nozzles": noz, "design": design(z), "code": bool(code)}
 
 
 _MD = re.compile(r'<metadata\s+name="(Title|Designer|License)"[^<>]{0,200}>([^<]{1,2000})</metadata>')

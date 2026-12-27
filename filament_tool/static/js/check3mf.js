@@ -126,7 +126,8 @@ function drawTmf() {
   const plate = plates.find((x) => x.plate === tmfPlate) || plates[0], mins = plate?.minutes || 0, bad = used.length - inStock;
   const allPlG = plates.reduce((s, x) => s + (x.grams || 0), 0), share = many && plate?.grams > 0 && allPlG > 0 ? plate.grams / allPlG : null;
   const plateSeg = many ? `<div class="seg on-always tmfplates" role="group" aria-label="${esc(L("Plate"))}">${plates.map((x) => `<button type="button" data-tplate="${x.plate}"${x === plate ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(L("Plate {0}", x.plate))}</button>`).join("")}</div>` : "";
-  const pic = tmf.keep ? shot3d(tmfFile?.name || "", `api/3mf/kept/${tmf.keep}/thumb?plate=${plate?.plate || 1}&big=1`)
+  const go = !!tmf.sliced && tmf.printable !== false;      // a project with the amounts of its last slicing has no G-code
+  const pic = tmf.keep && !go ? `<div class="pshot"><img src="${esc(`api/3mf/kept/${tmf.keep}/thumb?plate=${plate?.plate || 1}&big=1`)}" alt=""></div>` : tmf.keep ? shot3d(tmfFile?.name || "", `api/3mf/kept/${tmf.keep}/thumb?plate=${plate?.plate || 1}&big=1`)
     : tmf.thumb ? `<div class="pshot"><img src="${esc(tmf.thumb)}" alt=""></div>` : "";
   const bar = pic && segs.length > 1 ? `<span class="tmfbar" role="img" aria-label="${esc(L("Share of each color"))}">${segs.map((x) => `<i data-seg="${x.idx}" style="flex:${x.g} 1 0;background:${esc(cssCol(x.hex))}" title="${esc(x.title)}"></i>`).join("")}</span>` : "";
   const prName = String(tmf.printer || "").replace(/^Bambu Lab /, "");
@@ -152,8 +153,8 @@ function drawTmf() {
     </div>
     <h4 class="rsec">${L("Filaments")}${many ? ` <span class="sub">${esc(L("all plates"))}</span>` : ""}</h4>
     <ul class="shop tmflist">${rows.join("")}</ul>
-    ${tmf.sliced && SET().archive === false ? `<p class="tmfslice"><span aria-hidden="true">ⓘ</span><span>${esc(L("Printing and the queue need the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></span></p>` : ""}
-    ${tmf.sliced ? `<div class="actions tmfact"><button type="button" data-tact="queue">${L("Add to queue")}</button><button type="button" class="primary" data-tact="print">${L("Print now")}</button></div>`
+    ${go && SET().archive === false ? `<p class="tmfslice"><span aria-hidden="true">ⓘ</span><span>${esc(L("Printing and the queue need the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></span></p>` : ""}
+    ${go ? `<div class="actions tmfact"><button type="button" data-tact="queue">${L("Add to queue")}</button><button type="button" class="primary" data-tact="print">${L("Print now")}</button></div>`
       : `<p class="tmfslice"><span aria-hidden="true">ⓘ</span><span>${L("To print it or put it into the queue: slice it in Bambu Studio, then File › Export › Export plate sliced file, and load the .gcode.3mf here.")}</span></p>`}` : `<p class="sub">${L("No printable objects found.")}</p>`;
   html += `<details class="tmfobj"><summary>${Lp(tmf.objects.length, "{0} object", "{0} objects")}</summary><ul>${tmf.objects.map((o, i) => `<li>${esc(o.name || L("Object {0}", i + 1))}${o.filament ? ` · Filament ${(o.paint_filaments?.length > 1 ? o.paint_filaments : [o.filament]).join(", ")}` : ""}${o.volume_cm3 != null ? ` · ${o.volume_cm3 > 0 && o.volume_cm3 < 0.1 ? "< 0.1" : o.volume_cm3} cm³` : ""}${o.est_g != null ? ` · ${o.est_g < 1 ? "" : "~"}${gText(o.est_g)}` : ""}</li>`).join("")}</ul></details>`;
   // live updates (printer, scale) call this often: redrawing unchanged content would swallow clicks (Shop link) and close open details
@@ -161,7 +162,7 @@ function drawTmf() {
   out.innerHTML = out._tmfHtml = html;
   const shot = out.querySelector(".pshot");
   shot?.querySelector("img")?.addEventListener("error", (e) => { e.target.hidden = true; });
-  if (shot && tmf.keep) bind3d(shot, tmfShot, `api/3mf/kept/${tmf.keep}/toolpath?plate=${plate?.plate || 1}`);
+  if (shot && tmf.keep && go) bind3d(shot, tmfShot, `api/3mf/kept/${tmf.keep}/toolpath?plate=${plate?.plate || 1}`);
   const copies = (v) => { v = Math.max(1, Math.min(99, Math.round(+v || 1))); if (v !== tmfCopies) { tmfCopies = v; drawTmf(); } };
   const qi = out.querySelector('.qstep [data-qn="copies"]');
   if (qi) { qi.onchange = () => copies(qi.value); qi.onkeydown = (e) => { if (e.key === "Enter") qi.blur(); }; }
