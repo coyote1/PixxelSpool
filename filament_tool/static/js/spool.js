@@ -689,6 +689,7 @@ function showScan(r) {
   missedNew(r.tag);
   if (deliv?.missed?.length && r.tag) { deliv.missed = deliv.missed.filter((m) => m.tag.tray_uid !== r.tag.tray_uid); setPref("deliv", JSON.stringify(deliv)); }
   pick = null; markPick();
+  if (stickScanned(r)) return;
   // tidying up: a scanned spool stays in the list, its step comes to the top with where it goes
   if (TIDY && TIDY_OPEN && (r.kind === "known" || r.kind === "linked") && r.spool) {
     if (TIDY.mode === "empty") { tidyScanEmpty(r.spool); return; }
@@ -698,7 +699,6 @@ function showScan(r) {
     if (view !== "storage") showView("storage");
     drawStorage(); drawSortBar(); tidyShow(); return;
   }
-  if (stickScanned(r)) return;
   if (r.kind === "sample") return sampleScanned(r);
   if (view !== "storage") showView("storage");
   if (r.kind === "known") showSpool(r.spool, r.tag, r.msg ? () => esc(tr(r.msg)) : "", "known");
