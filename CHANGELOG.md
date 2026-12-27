@@ -156,6 +156,11 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **How long the stock lasts** is right in the first three months too.
 - **Labels:** changing where the QR code leads while the codes load no longer gives codes of other spools. One long color name no longer makes the letters on all labels tiny. The PDF of many labels takes far less memory.
 - **Costs and prices:** receipts with net prices are right to the cent, a print cancelled early has its cost again, and after a free spool 0 is no longer suggested as the price. When you enter, change or remove the price of a spool later, the costs of its prints are right everywhere at once.
+- **Orders corrected after the delivery:** if another color arrived than ordered, or more of one, the spools already here now count for the order and get their price. They stayed on their way for good. A color taken out while you unpack no longer shows as recognized, and a deleted color of your own keeps its name and price in the order.
+- **Tidying without a reserve** also works when a color lies twice in a storage.
+- **Signed out while a window is open:** the page with the password now lies in front of it, not behind it.
+- **Labels:** if the QR codes do not come, PixxelSpool says so and prints nothing without them.
+- **PixxelSpool not reachable:** backups, imports, invoices and receipts say so in your language.
 - **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
 - **An order with the same color as a spool and as a refill:** after editing it, the prices of the spools match what you paid again.
 - **PixxelSpool restarted right after a print was started:** no second start goes to the printer, and if it does not begin, the copy waits in the queue again in almost all cases.

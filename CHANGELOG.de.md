@@ -156,6 +156,11 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Reichweite des Bestands** stimmt auch in den ersten drei Monaten.
 - **Etiketten:** Wer das Ziel des QR-Codes umstellt, während die Codes laden, bekommt nicht mehr die Codes anderer Rollen. Ein langer Farbname macht die Schrift nicht mehr auf allen Etiketten winzig. Das PDF vieler Etiketten braucht viel weniger Speicher.
 - **Kosten und Preise:** Belege mit Nettopreisen stimmen auf den Cent, ein früh abgebrochener Druck hat wieder Kosten, und nach einer geschenkten Rolle wird nicht mehr 0 als Preis vorgeschlagen. Trägst du den Preis einer Rolle später ein, änderst oder löschst du ihn, stimmen die Kosten ihrer Drucke sofort überall.
+- **Bestellungen nach der Lieferung berichtigen:** Kam eine andere Farbe als bestellt, oder mehr davon, zählen die Rollen, die schon da sind, jetzt zur Bestellung und bekommen ihren Preis. Bisher blieben sie für immer unterwegs. Nimmst du beim Auspacken eine Farbe heraus, gilt sie nicht mehr als erkannt, und eine gelöschte eigene Farbe behält in der Bestellung Namen und Preis.
+- **Aufräumen ohne Reserve** klappt auch, wenn eine Farbe doppelt in einem Lager liegt.
+- **Abgemeldet, während ein Fenster offen ist:** Die Kennwortseite liegt jetzt davor und nicht mehr dahinter.
+- **Etiketten:** Kommen die QR-Codes nicht, sagt PixxelSpool es und druckt nicht ohne sie.
+- **PixxelSpool nicht erreichbar:** Sicherungen, Importe, Rechnungen und Belege sagen das in deiner Sprache.
 - **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.
 - **Bestellung mit derselben Farbe als Spule und als Refill:** Nach dem Bearbeiten stimmen die Preise der Rollen wieder mit dem überein, was du bezahlt hast.
 - **Neustart von PixxelSpool gleich nach dem Start eines Drucks:** Es geht kein zweiter Start an den Drucker, und beginnt er nicht, wartet die Kopie in fast allen Fällen wieder in der Warteschlange.
