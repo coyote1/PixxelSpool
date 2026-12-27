@@ -52,15 +52,16 @@ async function stickAct(b) {
 }
 // A sticker was linked, and its link for phones is not on it yet: the card of the spool says so until it is written. For as
 // long as the reader tries (stickers.py, WAIT_S) with the sign that something is going on
-let stickLink = null;        // { id, away }: away = it was taken off the reader too early, or did not lie still
-function linkAwait(id, away = false) {
-  const me = stickLink = { id, away };
-  setTimeout(() => { if (stickLink !== me) return; stickLink = null; if (panel?.kind === "spool" && panel.spool.id === id) render(); }, 90000);
+let stickLink = null;        // { id, away, said }: away = it was taken off the reader too early, or did not lie still; said = how it went
+function linkAwait(id, away = false, said = "") {
+  const me = stickLink = { id, away, said };
+  setTimeout(() => { if (stickLink !== me) return; stickLink = null; if (panel?.kind === "spool" && panel.spool.id === id) render(); }, said ? 30000 : 90000);
 }
 // what goes on right now, with the turning sign: it goes on by itself, nothing has to be pressed
 const linkBusy = (away, text) => `<div class="msg${away ? " err" : ""}" role="${away ? "alert" : "status"}"><span class="upbusy"><span class="spin"></span><span>${away
   ? `<b>${esc(L("Not written yet"))}</b><br>${esc(L("Hold the sticker still on the reader again until it beeps."))}` : text}</span></span></div>`;
 function linkMissing(s) {
+  if (stickLink?.id === s.id && stickLink.said) return `<div class="msg" role="status">${esc(stickLink.said)}</div>`;      // also when its card opens only now
   if (!s.link_missing) return "";
   return stickLink?.id === s.id
     ? linkBusy(stickLink.away, `<b>${esc(L("Almost done"))}</b><br>${esc(L("Leave the sticker on the reader until it beeps. Then it opens this spool on your phone too."))}`)
@@ -165,9 +166,7 @@ function stickerState(m) {
     : m.state === "used" ? L("This tag holds data of its maker, so PixxelSpool doesn't write on it. It works at the reader, but not with a phone.")
     : L("This sticker can't be written. It works at the reader, but not with a phone.");
   const card = !color && panel?.kind === "spool" && panel.spool.id === m.id && $("#panel")?.getClientRects().length > 0;
-  if (over && !color && stickLink?.id === m.id) stickLink = null;
-  if (over && !color) { if (card) panel.msg = () => esc(text); refresh().catch(() => {}); }
-  if (!over && !color) { linkAwait(m.id, true); if (card) render(); }
+  if (!color) { linkAwait(m.id, !over, over ? text : ""); if (card) render(); if (over) refresh().catch(() => {}); }
   if (win) return over ? stickNote(stickSheet, text, !ok) : stickWriting(stickSheet, true);
   if (card) return;      // it stands there
   toast(text, null, ok ? 5000 : 9000);
