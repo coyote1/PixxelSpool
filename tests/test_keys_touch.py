@@ -53,4 +53,36 @@ ok("what is folded away is no stop", got is None or got.get("names") == ["x", "s
 # starting a print on a phone on its side: "The build plate is empty" lay over the button "Start print"
 rule = re.search(r"max-width: 700px\) and \(max-height: 440px\) \{(.*?)\n\}", css["printview.css"], re.S)
 ok("the buttons stand in one row there, the tick above them", rule and "rpempty { bottom: 60px" in rule[1] and "flex-wrap: nowrap" in rule[1] and "pshot:not(.is3d) { height: 72px" in rule[1])
+
+
+# texts that were too pale: at least 4.5 : 1 in light and in dark
+def hexes(block):
+    return dict(re.findall(r"--([a-z-]+): (#[0-9a-f]{6}|#[0-9a-f]{3})\b", block))
+
+
+def rgb(h):
+    h = h.lstrip("#"); h = h if len(h) == 6 else "".join(x * 2 for x in h)
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def mix(a, b, part):
+    return [x * part + y * (1 - part) for x, y in zip(a, b)]
+
+
+def ratio(a, b):
+    lum = lambda c: sum(w * ((v / 255) / 12.92 if v / 255 <= .03928 else ((v / 255 + .055) / 1.055) ** 2.4) for w, v in zip((.2126, .7152, .0722), c))
+    x, y = lum(a) + .05, lum(b) + .05
+    return max(x, y) / min(x, y)
+
+
+base = css["base.css"]
+light, dark = hexes(base[base.index("--muted"):base.index("@media (prefers-color-scheme: dark)")]), hexes(base[base.index(':root[data-theme="dark"]'):])
+dark["warn-ink"] = dark["warn"]
+heat = re.search(r"\.ctltile\.heating > b \{ color: var\(--([a-z-]+)\)", css["control.css"])
+fade = float(re.search(r"\.pbat\.old \{ opacity: ([.\d]+)", css["chips.css"])[1])
+for name, t in (("light", light), ("dark", dark)):
+    card, tile = rgb(t["card"]), mix(rgb("#ff9f0a"), rgb(t["card"]), .16)
+    ok(f"the temperature of a heating nozzle, {name}", heat and ratio(rgb(t[heat[1]]), tile) >= 4.5)
+    ok(f"the battery as last heard, {name}", ratio(mix(rgb(t["quiet"]), card, fade), card) >= 4.5, ratio(mix(rgb(t["quiet"]), card, fade), card))
+ok("nozzle, weight and time of a waiting print are not faded", not re.search(r"\.qwait [^{]*\.qmeta[^{]*\{ opacity", css["queue.css"]))
 done()

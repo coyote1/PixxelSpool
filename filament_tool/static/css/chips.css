@@ -86,7 +86,7 @@
 .pmsgs li.quiet { background: none; padding: 2px 0; }
 /* #104 battery of the wireless reader in the status pill */
 .pbat { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pbat.old { opacity: .55; }
+.pbat.old { opacity: .88; }
 .pbat.low:not(.old) { color: var(--bad); }
 
 /* catalog: shopping list, orders, the catalog head and the line cards share one width and one card look */
