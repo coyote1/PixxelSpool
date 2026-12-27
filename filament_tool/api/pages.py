@@ -65,7 +65,7 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "QR code opens", "The .local name keeps working when the router gives PixxelSpool a new IP address.",
                "Direct access is switched off in Home Assistant: a phone can't open these QR codes. Switch on “Direct access” in the app's configuration in Home Assistant.",
                "Printing does not work in the Home Screen app. Copy the link and open it in Safari to print.",
-               "Copy link", "Link copied", "Storage slots", "Spools",
+               "Copy link", "Link copied", "The browser didn't allow copying.", "Storage slots", "Spools",
                "Labels to stick on your spools. The QR code opens the spool in PixxelSpool.", "Print on", "Label printer",
                "A4 sheet", "Continuous tape: the first number is the tape width, the second the length of one label.",
                "Material", "Brand", "Color name", "Color dot", "Article number", "Hex code", "Storage slot", "Filament left",

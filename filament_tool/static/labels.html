@@ -341,7 +341,7 @@ function drawSide() {
   const pr = $side.querySelector("#print");
   if (pr) pr.onclick = async () => { pr.disabled = true; await makeAll(); pr.disabled = false; print(); };
   const cp = $side.querySelector("#copy");
-  if (cp) cp.onclick = () => { copyText(shareUrl()); cp.textContent = T("Link copied"); };
+  if (cp) cp.onclick = async () => { cp.textContent = T(await copyText(shareUrl()) ? "Link copied" : "The browser didn't allow copying."); };
   $side.querySelector("#reset").onclick = () => { S = { ...DEF }; upd(true); };
 }
 // new QR codes come from the server: fetch them in the background instead of reloading the page
@@ -377,12 +377,12 @@ function shareUrl() {
   if (MODE === "spools" && SEL.size === 1) u.searchParams.set("spool", [...SEL][0]);
   return u.href + "#s=" + encodeURIComponent(JSON.stringify(S));
 }
-function copyText(t) {   // navigator.clipboard needs https, PixxelSpool often runs on plain http at home
-  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(() => {}); return; }
+async function copyText(t) {   // navigator.clipboard needs https, PixxelSpool often runs on plain http at home, and a frame may refuse it
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
   const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.position = "fixed"; a.style.opacity = "0";
   document.body.append(a); a.select(); a.setSelectionRange(0, t.length);
-  try { document.execCommand("copy"); } catch (e) {}
-  a.remove();
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  a.remove(); return ok;
 }
 
 // ---------------------------------------------------------------- shared parts
