@@ -286,6 +286,9 @@ const seenPart = (() => {
   const soon = () => { if (!raf) raf = requestAnimationFrame(set); };
   const gone = new AbortController(); addEventListener("pagehide", (e) => e.persisted || gone.abort());      // the page around it stays when this one goes
   for (const ev of ["resize", "scroll"]) of.addEventListener(ev, soon, { signal: gone.signal }); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh") || $("#wizard").classList.contains("typing")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
+  // once more when the keyboard stands: iOS scrolls the window itself after the last event, half of the field lay under the button
+  let late = 0; const again = () => { clearTimeout(late); late = setTimeout(soon, 400); };
+  of.addEventListener("resize", again, { signal: gone.signal }); addEventListener("focusin", again);
 })();
 // iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
 // there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),
