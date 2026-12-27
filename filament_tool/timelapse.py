@@ -731,9 +731,9 @@ def match(videos: list, prints: list, many: bool = False) -> dict:
                 continue
             mins = p["minutes"] or 0
             if -3 <= left <= (mins * 1.25 + 30 if mins else 24 * 60):
-                hits.append((left, p["id"]))
+                hits.append(((left < 0, abs(left)), p["id"]))
         if hits:
-            hits.sort()                 # the first print that ended after the recording began
+            hits.sort()                 # the first print that ended after the recording began; one just before it only if there is no other
             d, pid = hits[0]
             if many:
                 out[v["id"]] = pid
