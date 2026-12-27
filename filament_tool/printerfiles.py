@@ -175,7 +175,12 @@ def upload_print_file(cfg: dict, local, name: str, tag: str, mine: Optional[list
     there is taken as it is, another of that name stays and the file gets a name of its own (with tag, a short id of
     the file). mine: sizes of copies PixxelSpool sent before (dye.sent), those may be written over. Returns its path there."""
     size = os.path.getsize(local)
+    # the card takes neither these characters nor names of more than 255 bytes, and a line break ends the command
+    name = re.sub(r'[\x00-\x1f\x7f/\\:*?"<>|]', "", name)
     stem = name[:-len(".gcode.3mf")] if name.lower().endswith(".gcode.3mf") else name.rsplit(".", 1)[0]
+    end = name[len(stem):]
+    stem = stem.encode()[:220].decode("utf-8", "ignore").strip() or "print"
+    name = stem + end
     own = "%s (%s).gcode.3mf" % (stem, tag)
     f = _ftp(cfg)
     try:
