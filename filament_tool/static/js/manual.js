@@ -83,5 +83,5 @@ async function manAdd() {
       from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined, sticker: stick || undefined } });
     await orSay(refresh()); showView("storage");      // it is stored: a lost answer now must not read "Spool not added"
     showSpool(sp, null, stick ? L("New spool added, the sticker is on it now. Slot: <b>{0}</b>.", esc(sp.slot_id)) : L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
-  } catch (e) { ask(tr(e.message), { title: L("Spool not added"), noCancel: true, warn: true }); }
+  } catch (e) { noPlace(e.raw || e.message, L("Spool not added")); }
 }

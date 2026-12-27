@@ -223,4 +223,15 @@ got = js("firststicker", """var n = 0, L = (x) => x, esc = String, highlight = (
 if got is not None:
     ok("empty storage: how to create the spool, not that all have a tag", "already have a tag" not in got.get("none", "already have a tag") and "Spool missing?" in got["none"], got)
     ok("with spools it is said as before", "already have a tag" in got.get("two", ""), got)
+
+# the second spool of a color with a storage as the setup makes it (no reserve): the message sent to the storage settings, but only "OK" was there
+src = (STATIC / "js" / "spool.js").read_text(encoding="utf-8")
+got = js("noplace", """var log = [], answer = true, tr = (x) => x, L = tr, ask = (m, o) => { log.push(o.ok || "OK"); return Promise.resolve(answer); }, openOpt = (x) => log.push(x);
+""" + part("js/spool.js", "async function noPlace", "// retrofitted") + """
+  noPlace("There is no reserve yet. You can add one in the storage settings.", "x").then(() => { out.go = log.splice(0); answer = false; return noPlace("In the storage settings you can", "x"); })
+    .then(() => { out.no = log.splice(0); answer = true; return noPlace("Database busy", "x"); }).then(() => { out.other = log.splice(0); });""") if "function noPlace" in src else {}
+if got is not None:
+    ok("the button leads to the storage settings", got.get("go") == ["Set up storage", "layouttool"], got)
+    ok("cancelled, or another message: it stays here", got.get("no") == ["Set up storage"] and got.get("other") == ["OK"], got)
+ok("scanned and added by hand", "noPlace(r.msg" in src and "noPlace(e.raw || e.message" in (STATIC / "js" / "manual.js").read_text(encoding="utf-8"))
 done()

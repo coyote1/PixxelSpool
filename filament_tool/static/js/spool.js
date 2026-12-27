@@ -579,6 +579,11 @@ function renderNew(el, p) {
   $("#other").onclick = () => { typed(); pick = { label: T("pickNew"), product: { ...pr, product_id: pr.id }, onPick: (sid, force) => doStore(sid, sid !== slot, force) }; if (view !== "storage") showView("storage"); markPick(); };
 }
 
+// a spool that finds no place: where the message sends to the storage settings, its button leads there
+async function noPlace(msg, title) {
+  const there = /storage settings/.test(msg);
+  if (await ask(tr(msg), { title, warn: true, ...(there ? { ok: L("Set up storage") } : { noCancel: true }) }) && there) openOpt("layouttool");
+}
 // retrofitted sticker tag (NTAG): link it to a spool without a tag
 // what went wrong stands below the buttons: on a phone the card is often too short for it
 const showErr = () => requestAnimationFrame(() => $("#panel .msg.err")?.scrollIntoView({ block: "nearest" }));
@@ -705,7 +710,7 @@ function showScan(r) {
   if (r.kind === "known") showSpool(r.spool, r.tag, r.msg ? () => esc(tr(r.msg)) : "", "known");
   else if (r.kind === "linked") showSpool(r.spool, r.tag, () => esc(T("linked")), "linkedNote");
   else if (r.kind === "new") { panel = { kind: "new", tag: r.tag, product: r.product, ...r.proposal }; render(); }
-  else if (r.kind === "duplicate") { panel = null; render(); ask(tr(r.msg), { title: title(r.product), noCancel: true, warn: true }); }
+  else if (r.kind === "duplicate") { panel = null; render(); noPlace(r.msg, title(r.product)); }
   else if (r.kind === "unmapped") { panel = { kind: "unmapped", tag: r.tag, candidates: r.candidates }; render(); }
   else if (r.kind === "plain") { panel = { kind: "plain", tag: r.tag, unlinked: r.unlinked, msg: r.msg ? tr(r.msg) : "" }; render(); }
   if (r.scale && (r.kind === "known" || r.kind === "linked") && r.spool.status !== "empty") weighing.scanned(r.scale, r.spool);

@@ -340,7 +340,7 @@ async function api(path, opts = {}) {
     body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
-  if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true });
+  if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true, raw: data.error });
   return data;
 }
 // a tap whose request failed and that says nothing itself: the reason, or it would look as if the tap was not noticed.
