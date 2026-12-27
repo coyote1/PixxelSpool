@@ -313,10 +313,22 @@ def spool_stickers(request: Request, spool_id: int):
 
 @router.post("/api/spools/{spool_id}/stickers")
 def spool_sticker_add(request: Request, spool_id: int, payload: dict = Body({})):
-    """The next sticker placed on a reader within 90 s belongs to this spool. With "uid": write this one of its again."""
+    """The next sticker placed on a reader within 90 s belongs to this spool. With "uid": write this one of its again. With "take":
+    this one, on another spool or a color sample until now, is for this spool from now on (instead of the one it has)."""
     d = _spool_stickers(request, spool_id)
-    if payload.get("uid"):
-        return stickers.again(payload["uid"], d, "spool", spool_id)
+    if (take := payload.get("take")) and take not in [s["uid"] for s in d["stickers"]]:
+        with db.session() as conn:
+            take = scanning.release_sticker(conn, take)
+            if d["bambu"]:
+                stickers.bind_spool(conn, take, spool_id)
+            else:
+                if d["stickers"]:
+                    scanning.unlink_plain(conn, spool_id)
+                scanning.link_plain(conn, spool_id, {"uid": take, "tray_uid": "NFC-" + take})
+        broadcast({"type": "changed"})
+        return stickers.again(take, {**d, "stickers": [{"uid": take}]}, "spool", spool_id)
+    if take or payload.get("uid"):
+        return stickers.again(take or payload["uid"], d, "spool", spool_id)
     if d["stickers"] and not d["bambu"]:
         raise logic.InventoryError("This spool already has a tag")
     return stickers.expect("spool", spool_id, d["url"])

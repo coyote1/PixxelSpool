@@ -1,7 +1,7 @@
 """NFC stickers: what is written on them and when, by wireless readers and the USB reader, for spools and colors."""
 from helper import new_spool, begin, done, ok, refused
 from filament_tool import actions, clocks, db, reader, scales, scanning, stickers, wireless_reader
-from filament_tool.api import audit, readers, scans, spools
+from filament_tool.api import audit, catalog, readers, scans, spools
 
 begin()
 events = []
@@ -274,6 +274,7 @@ r = readers.wreader_scan(Request, {"uid": D})
 ok("one of another spool stays there", scans.last_scan.get("msg") and scans.last_scan["spool"]["id"] == sid, scans.last_scan)
 g = spools.spool_stickers(Request2, sid)
 ok("list", g["stickers"] == [{"uid": D, "url": ""}] and not g["bambu"], g)
+ok("the page knows which sticker it was", scans.last_scan["uid"] == D, scans.last_scan)
 ok("one is enough", refused(spools.spool_sticker_add, Request2, sid, {}))
 readers.wreader_scan(Request, {"uid": D, "written": "ok"})
 ok("list with link", spools.spool_stickers(Request2, sid)["stickers"][0]["url"] == spools.spool_stickers(Request2, sid)["url"])
@@ -284,6 +285,36 @@ ok("write again", "write" in r, r)
 ok("not a strange one", refused(spools.spool_sticker_add, Request2, sid, {"uid": "04"}))
 r = spools.spool_sticker_remove(Request2, sid, D)
 ok("unlinked by window", r["stickers"] == [])
+# "Write again" is open and another sticker lies there: it can be used for this spool, whatever it is on
+X, Y = "04AABBCCDDEE0A", "04AABBCCDDEE0B"
+
+
+def took(name, call, uid, what, ref):
+    stickers._jobs.clear()
+    got = call(Request2, ref, {"take": uid})
+    r = readers.wreader_scan(Request, {"uid": uid})
+    ok(name + ": here now, and written", got["waiting"] and bytes.fromhex(r.get("write", "")) == stickers.ndef(f"http://192.0.2.9:8000/#{what}={ref}"), r)
+    readers.wreader_scan(Request, {"uid": uid, "written": "ok"})
+
+
+on = lambda i: [x["uid"] for x in spools.spool_stickers(Request2, i)["stickers"]]
+took("a new one", spools.spool_sticker_add, X, "spool", sid)
+took("a Bambu spool takes it over", spools.spool_sticker_add, X, "spool", bid)
+ok("... not on the other one any more", (on(sid), on(bid)) == ([], [X]), (on(sid), on(bid)))
+took("a second one there", spools.spool_sticker_add, Y, "spool", bid)
+ok("... both", on(bid) == [X, Y], on(bid))
+took("from the Bambu spool", spools.spool_sticker_add, X, "spool", sid)
+took("instead of the one it has", spools.spool_sticker_add, Y, "spool", sid)
+ok("... only one", (on(sid), on(bid)) == ([Y], []), (on(sid), on(bid)))
+r = readers.wreader_scan(Request, {"uid": X})
+ok("the one before is free", r["kind"] == "plain" and "write" not in r, r)
+took("its own one: written again", spools.spool_sticker_add, Y, "spool", sid)
+took("onto a color sample", catalog.color_sticker_add, Y, "color", pid)
+ok("... off the spool", on(sid) == [] and Y in [x["uid"] for x in catalog.color_stickers(Request2, pid)["stickers"]], on(sid))
+took("and back", spools.spool_sticker_add, Y, "spool", sid)
+ok("... off the sample", Y not in [x["uid"] for x in catalog.color_stickers(Request2, pid)["stickers"]])
+ok("no number: refused, nothing changed", refused(spools.spool_sticker_add, Request2, sid, {"take": "NFC-1"}) and on(sid) == [Y], on(sid))
+spools.spool_sticker_remove(Request2, sid, Y)
 E1 = "04AABBCCDDEE02"
 spools.spool_sticker_add(Request2, bid, {})
 readers.wreader_scan(Request, {"uid": E1})

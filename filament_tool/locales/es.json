@@ -5267,5 +5267,9 @@
  "The next plate is up as soon as the printer is free.": "La siguiente placa llega en cuanto la impresora quede libre.",
  "On: a drop of glass glides along with the highlight.": "Activado: una gota de cristal se desliza con la marca.",
  "up to {0} left": "quedan hasta {0}",
- "at most": "como máximo"
+ "at most": "como máximo",
+ "This sticker already belongs to {0}. Use it here from now on?": "Esta pegatina ya pertenece a {0}. ¿Usarla aquí a partir de ahora?",
+ "This is another sticker. Use it here from now on?": "Es otra pegatina. ¿Usarla aquí a partir de ahora?",
+ "The one used so far is unlinked.": "La anterior se desvincula.",
+ "Use it here": "Usar aquí"
 }
