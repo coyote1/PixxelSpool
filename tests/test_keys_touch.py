@@ -49,4 +49,8 @@ got = js("winstops", """var getComputedStyle = () => ({ visibility: "visible" })
 """ + dlg[i:dlg.index("\n}\n", i) + 3] + """
   out.names = winStops({ querySelectorAll: () => [el("x", true), el("summary", true), el("link", false)] }).map((x) => x.name);""")
 ok("what is folded away is no stop", got is None or got.get("names") == ["x", "summary"], got)
+
+# starting a print on a phone on its side: "The build plate is empty" lay over the button "Start print"
+rule = re.search(r"max-width: 700px\) and \(max-height: 440px\) \{(.*?)\n\}", css["printview.css"], re.S)
+ok("the buttons stand in one row there, the tick above them", rule and "rpempty { bottom: 60px" in rule[1] and "flex-wrap: nowrap" in rule[1] and "pshot:not(.is3d) { height: 72px" in rule[1])
 done()
