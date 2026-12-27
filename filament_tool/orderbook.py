@@ -612,17 +612,22 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
             x["grew"], x["refill"] = True, refill                # the line with more spools than before is the one on its way
         if prev:
             x["used"].append(prev)
+    # a color or a number corrected after the delivery (another one came than ordered): spools that are here already count
+    # for it, as with an invoice (billing._inv_numbers)
+    here = order_spools(conn, {**st, "orders": [{**x, "items": items} if isinstance(x, dict) and x.get("id") == oid else x for x in st.get("orders") or []]}, oid)
     for pid, x in sums.items():
         came, was = len(mine.get(pid) or []), old.get(str(pid)) or []
         if x["qty"] < came:
             raise ValueError(f"More spools of this color have arrived already: {x['name']}")
-        left = x["qty"] - came
+        left = x["qty"] - max(came, len(here.get(pid) or []))
         if was:     # only what the number changed by: a spool deleted since, or never linked, is not on its way again
             n = next((n for n, e in enumerate(lst) if shoplist.match_entry(e, pid, oid)), None)
             before = max(0, int(lst[n].get("qty") or 1) - shoplist.items_got(conn, lst)[n]) if n is not None else 0
             if n is not None and not x["grew"]:
                 x["refill"] = bool(lst[n].get("refill"))
             left = min(left, max(0, before + x["qty"] - sum(max(1, int(it.get("qty") or 1)) for it in was)))
+        if not was and left <= 0:               # taken from the shopping list, and it is here: nothing left to buy
+            lst = [e for e in lst if not (shoplist.open_entries(e) and e["id"] == pid)]
         lst = on_way(conn, lst, oid, pid, left, x["refill"])
     for k, its in old.items():
         if not k.isdigit():
@@ -701,11 +706,14 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
         o["invoice"] = invoice
         o.pop("exchange", None)         # of an invoice taken off before
     mine = order_spools(conn, st, oid)
-    relisted = None
+    relisted, fresh = None, set()
     if lines is not None and was_lines is not None and not other and _line_marks(was_lines) != _line_marks(order_lines(conn, oid)["lines"]):
         raise ValueError("The order has changed in the meantime")
     if lines is not None and not other:         # the colors themselves changed (number, refill, taken out, added)
         o["items"], relisted = _relines(conn, st, o, lines, mine)
+        had = {r["id"] for rows in mine.values() for r in rows}
+        mine = order_spools(conn, {**st, "orders": [o if x is old else x for x in st["orders"]]}, oid)
+        fresh = {r["id"] for rows in mine.values() for r in rows} - had        # they count for it from now on
         totals = [it.get("total") for it in o["items"]]
     if goods is not None and other:             # what it brought, line by line: name, count, price (optional)
         gl, was = _clean_goods(goods), [g for g in old.get("goods_lines") or [] if isinstance(g, dict)]
@@ -782,7 +790,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                     rows = (near + [r for r in rows if r["id"] not in done and r not in near])[:max(1, int(it.get("qty") or 1))]
                     done.update(r["id"] for r in rows)
                 lp = brands.line_price(conn, pid) if relist else None
-                for r in rows if it["paid"] != before or relist else []:
+                for r in [r for r in rows if it["paid"] != before or relist or r["id"] in fresh]:
                     if r["price"] is not None and it["paid"] is not None and abs(float(r["price"]) - float(it["paid"])) < 0.006:
                         continue                # has that price already
                     if r["price"] is not None and avg.get(str(pid)) not in (None, before) and abs(float(r["price"]) - avg[str(pid)]) < 0.006:
