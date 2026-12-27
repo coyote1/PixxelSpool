@@ -5001,7 +5001,7 @@
  "The colors do not match the AMS. Tap Start and choose the slots.": "Die Farben passen nicht zum AMS. Tippe auf „Starten“ und wähle die Plätze.",
  "The filament may not be enough. Tap Start and check the spools.": "Das Filament reicht vielleicht nicht. Tippe auf „Starten“ und prüfe die Rollen.",
  "Repeat": "Wiederholen",
- "at least 6 characters": "mindestens 6 Zeichen",
+ "at least 6 characters": "mind. 6 Zeichen",
  "8 characters": "8 Zeichen",
  "Printer and copies": "Drucker und Anzahl",
  "Remove “{0}” from the queue? The print file stays in the archive.": "„{0}“ aus der Warteschlange entfernen? Die Druckdatei bleibt im Archiv.",
