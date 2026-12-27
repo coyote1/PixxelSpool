@@ -48,6 +48,11 @@ def nightly(keep: int = 30) -> tuple:
         last = offsite.load().get("last") or {}
         if last.get("ok") and str(last.get("ts"))[:10] == date.today().isoformat():      # tried again during the day: uploaded already
             return "", None
+    else:
+        try:
+            notices.forget(f"nightly-night:{date.today().isoformat()}")     # an earlier try today failed: nothing to tell in the morning any more
+        except Exception as e:
+            log.warning("Still told as failed: %s", e)
     return name, offsite.run()
 
 

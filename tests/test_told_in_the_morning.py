@@ -51,7 +51,7 @@ def broken(keep):
     raise OSError("no room")
 
 
-daily_backup.run = broken
+good, daily_backup.run = daily_backup.run, broken
 from filament_tool import offsite
 offsite.run = lambda *a, **k: None
 now[0] = dt.datetime(2027, 1, 1, 3, 30)
@@ -64,4 +64,13 @@ ok("8:00: all three", sorted(at(2027, 1, 1, 8, 0)) == sorted([HUM, BACK, DRY]), 
 ok("once", at(2027, 1, 1, 8, 1) == [], sent)
 daily_backup.nightly(30)
 ok("fails again the same day: once a week", at(2027, 1, 1, 9, 0) == [], sent)
+now[0] = dt.datetime(2027, 1, 8, 0, 30)
+daily_backup.nightly(30)
+now[0], daily_backup.run = dt.datetime(2027, 1, 8, 3, 30), good
+ok("the next try that night works", daily_backup.nightly(30)[0] == "inventory-2027-01-08.db")
+ok("nothing to tell then", BACK not in at(2027, 1, 8, 8, 0), sent)
+daily_backup.run = broken
+now[0] = dt.datetime(2027, 1, 9, 3, 30)
+daily_backup.nightly(30)
+ok("the night after fails: told", BACK in at(2027, 1, 9, 8, 0), sent)
 done()

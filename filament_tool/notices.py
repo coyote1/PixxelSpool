@@ -51,6 +51,12 @@ def remember(kind: str, key: str, title: str, args: Optional[list] = None) -> bo
         return cur.rowcount > 0
 
 
+def forget(key: str) -> None:
+    """What was noted with remember() did not last."""
+    with db.session() as conn:
+        conn.execute("DELETE FROM notices WHERE key = ?", (key,))
+
+
 def listing(limit: int = 60) -> dict:
     with db.session() as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM notices WHERE hidden = 0 ORDER BY id DESC LIMIT ?", (limit,))]
