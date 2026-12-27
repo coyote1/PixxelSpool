@@ -20,4 +20,14 @@ ok("its price still counts", o["subtotal"] == 52 and o["total"] == 56 and web.ge
 ok("it does not come back to the shopping list", [x["id"] for x in web.get("/api/insights").json()["shopping"]["noted"]] == [a] and [e["id"] for e in settings.load()["shop_list"]] == [a], settings.load()["shop_list"])
 r = web.patch(f"/api/orders/{oid}", json={"shipping": "0"})
 ok("only the shipping", r.status_code == 200 and r.json()["order"]["total"] == 52, r.text)
+
+# a purchase from another shop: the color keeps its name there
+own = web.post("/api/brands/color", json={"line_id": line, "name": "Red", "hex": "#aa2222"}).json()["id"]
+sid = web.post("/api/spools/manual", json={"product_id": own}).json()["id"]
+buy = {"shop": "Shop", "date": "2026-01-05", "shipping": 0, "goods_lines": []}
+first = web.post("/api/orders/shop", json={**buy, "lines": [{"id": own, "total": 15, "spools": [sid]}]}).json()
+web.delete(f"/api/spools/{sid}")
+web.delete(f"/api/brands/color/{own}")
+r = web.post("/api/orders/shop", json={**buy, "edit": first["id"], "shipping": 3, "lines": [{"id": own, "total": 15, "spools": [], "missing": 1}]}).json()
+ok("the purchase keeps the name of the color", r["total"] == 18 and r["items"][0]["name"] == first["items"][0]["name"], r)
 done()

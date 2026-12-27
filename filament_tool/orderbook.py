@@ -403,7 +403,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         own = {r["id"] for r in sp if edit and r["order_id"] == edit and r["price_own"]}        # a price typed in at the spool stays
         rows.append({"id": pid, "qty": len(ids) + gone, "total": total, "spools": ids, "own": own,
                      "refill": sum(1 for r in sp if r["bought_refill"]) * 2 > len(sp) if sp else bool(was[0].get("refill")),
-                     "name": f"{p['line']} {settings.color_name(p)}".strip() if p else str(pid)})
+                     "name": f"{p['line']} {settings.color_name(p)}".strip() if p else str(was[0].get("name") or pid) if was else str(pid)})
     if not rows and not goods and not gl:
         raise ValueError("Choose spools or enter what else you bought")
     st = settings.load()
