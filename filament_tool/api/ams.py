@@ -372,7 +372,10 @@ def spool_into_slot(spool_id: int, payload: dict = Body()):
         raise logic.InventoryError("Only a spool without a Bambu tag in an AMS slot can be assigned")
     if _chip(sp):       # the AMS says itself where it is
         return {"seconds": machines.SCAN_FOR_AMS}
+    other = machines.recent_plain["spool_id"] not in (None, spool_id)
     machines.may_go_in(spool_id)
+    if other:       # a page that waits for that one says so
+        broadcast({"type": "changed"})
     return {"seconds": machines.SCAN_FOR_AMS}
 
 
