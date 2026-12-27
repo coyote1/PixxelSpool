@@ -209,18 +209,18 @@ def went_to(conn: sqlite3.Connection, spool_id: int) -> Optional[int]:
 
 # ---------------------------------------------------------------- the link for phones
 
-def queue(uid: str, what: str, ref: int, url: str, auto: bool = False) -> None:
+def queue(uid: str, what: str, ref: int, url: str, auto: bool = False, there: bool = True) -> None:
     """This link belongs on this sticker: written as soon as it lies on a reader (or right away, if it still does).
-    auto: nobody asked for it."""
+    auto: nobody asked for it. there: it was on a reader just now, so not finding it there means that it was taken away."""
     with _lock:
-        _jobs[uid] = {"what": what, "id": ref, "url": url, "until": time.time() + WAIT_S, "sent": 0.0, "src": "", **({"auto": True} if auto else {})}
+        _jobs[uid] = {"what": what, "id": ref, "url": url, "until": time.time() + WAIT_S, "sent": 0.0, "src": "", "there": there, **({"auto": True} if auto else {})}
 
 
 def again(uid: str, has: dict, what: str, ref: int) -> dict:
     """Write a sticker of this spool or color again (has: api, "url" and "stickers")."""
     if uid not in [s["uid"] for s in has["stickers"]]:
         raise logic.InventoryError("Invalid tag")
-    queue(uid, what, ref, has["url"])
+    queue(uid, what, ref, has["url"], there=False)
     return {"waiting": True, "seconds": WAIT_S}
 
 
@@ -265,6 +265,11 @@ def renew(uid: str, seen_at: Optional[str] = "") -> None:
         queue(uid, what, ref, f"{base}#{what}={ref}", auto=True)
 
 
+def pending(uid: str) -> bool:
+    """Its link is still to be written."""
+    return time.time() < _jobs.get(uid, {}).get("until", 0)
+
+
 def _tell(job: dict, state: str) -> None:
     broadcast({"type": "sticker", "what": job["what"], "id": job["id"], "state": state})
 
@@ -273,6 +278,7 @@ def placed(source: str, uid: str) -> None:
     _seen[source] = (uid, time.time())
     if job := _jobs.get(uid):
         job.pop("away", None)
+        job["there"] = True
 
 
 def _still_its(uid: str, job: dict) -> bool:
@@ -318,16 +324,20 @@ def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
         return None
 
 
-def away(source: str, uid: str = "") -> None:
-    """The sticker was taken off this reader before its link was on it: the pages say so, once."""
+def away(source: str, uid: str = "", lost: bool = False) -> None:
+    """The sticker was taken off this reader before its link was on it (lost: the reader had it): the pages say so, once. One that
+    is only expected is no news."""
     if not _jobs:
         return
     uid = uid or _seen.get(source, ("", 0.0))[0]
     with _lock:
         job = _jobs.get(uid)
-        if not job or job.get("away") or time.time() >= job["until"] or _seen.get(source, ("",))[0] != uid:
+        if not job or job.get("away") or time.time() >= job["until"] or not lost and _seen.get(source, ("",))[0] != uid:
             return
-        job["away"] = True
+        job["there"] = job["there"] or lost
+        if not job["there"]:
+            return
+        job.update(away=True, until=time.time() + WAIT_S)
     if job.get("auto"):         # nobody waits for it, unless the sticker has never had one
         with db.session() as conn:
             if not (r := conn.execute("SELECT url FROM stickers WHERE uid = ?", (uid,)).fetchone()) or r["url"]:
@@ -337,8 +347,8 @@ def away(source: str, uid: str = "") -> None:
 
 def written(source: str, uid: str, result: str) -> None:
     """How it went. Moved or taken away: it stays in the queue, the next try comes with the next scan."""
-    if result == "away":        # the reader goes on waiting for it
-        return away(source, uid)
+    if result in ("away", "lost"):      # the reader goes on waiting for it
+        return away(source, uid, result == "lost")
     with _lock:
         job = _jobs.get(uid)
         if not job or job["src"] != source:

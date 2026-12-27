@@ -319,9 +319,10 @@ bambu_pn532:
   on_written:
     - lambda: |-
         id(last_activity) = millis();
-        if (result != "gone" && result != "away" && result != "moved") id(link_until) = 0;
+        bool open = result == "gone" || result == "away" || result == "lost";      // it goes on waiting for the sticker
+        if (!open && result != "moved") id(link_until) = 0;
         if (result == "ok") id(buzzer).play("ok:d=16,o=6,b=200:c7,e7");
-        else if (result != "gone" && result != "away") id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+        else if (!open) id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
     - if:
         condition:
           lambda: return !id(token).state.empty() && network::is_connected();
