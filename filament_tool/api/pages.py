@@ -81,7 +81,8 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size.",
                "Generate labels ({0})", "Preview of the first label", "Example", "Back to the preview", "1 slot selected",
                "{0} slots selected", "Tick the slots you want labels for.", "Reserve",
-               "A PDF with the A4 pages, to print or keep.", "Spool number", "Box {0} · {1} spools"]
+               "A PDF with the A4 pages, to print or keep.", "Spool number", "Box {0} · {1} spools",
+               "Please sign in first", "PixxelSpool is not reachable. Is it running, and is this device in the same network?"]
 
 
 def label_bases(request: Request, addr_choice: str):
