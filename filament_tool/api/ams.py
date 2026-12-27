@@ -291,9 +291,10 @@ def ams_assign_list(entity: str, printer: str = ""):
     tray = next((t for t in view() if t.get("entity") == entity and (not printer or t["printer"] == printer)), None)
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
-    # refilled during a print: the AMS reads the chip only later, so a Bambu spool from the reserve is the likely one
+    # refilled during a print: the AMS reads the chip only later, so a Bambu spool from the reserve is the likely one.
+    # The external holder reads no chip at any time: the same question as without a print
     pid = tray.get("printer") or "p1"
-    printing = machines.direct(pid) and ((printers[pid].state.get("job") or {}).get("state") or "") in machines.ACTIVE_JOB
+    printing = tray["name"].startswith("AMS ") and machines.direct(pid) and ((printers[pid].state.get("job") or {}).get("state") or "") in machines.ACTIVE_JOB
     with db.session() as conn:
         return {"tray": tray, "printing": bool(printing), "spools": amsmatch.assign_candidates(conn, tray, refill=bool(printing))}
 
