@@ -591,7 +591,7 @@ function renderPlain(el, p) {
     ${(p.unlinked || []).length ? `<p>${L("Which spool gets this tag?")}</p>
       <input id="plainq" type="search" placeholder="${esc(L("Search …"))}" value="${esc(p.q || "")}">
       <ul class="plainlist">${list.map((s) => `<li data-id="${s.id}">${sw(s)}<span class="grow">${title(s)}<span class="sub">${esc(s.slot_id ?? "–")}${s.bambu_no ? " · " + esc(s.bambu_no) : ""}</span></span><span class="chev">›</span></li>`).join("") || `<li class="sub">${L("Nothing found")}</li>`}</ul>`
-      : `<p class="sub">${L("All spools in storage already have a tag.")}</p>`}
+      : allSpools().length ? `<p class="sub">${L("All spools in storage already have a tag.")}</p>` : ""}
     <p class="sub">${L("Spool missing? Create it under Options › Storage › Add spool manually, then place the sticker again.")}</p>`;
   highlight(null);
   const qi = $("#plainq");

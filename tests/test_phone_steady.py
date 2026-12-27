@@ -206,4 +206,12 @@ if got is not None:
 # iOS 27 has "Share" in a menu beside the address, "Add to Home Screen" behind an arrow: the steps say where
 tour = (STATIC / "js" / "tour.js").read_text(encoding="utf-8")
 ok("the way to the home screen fits a newer iPhone", "in the menu next to the address" in tour and "tap the arrow" in tour)
+
+# the first sticker of all, nothing in the storage yet: "All spools in storage already have a tag" sent a new user looking for them
+got = js("firststicker", """var n = 0, L = (x) => x, esc = String, highlight = () => {}, $ = () => null, allSpools = () => Array(n).fill({}), el = { querySelectorAll: () => [] }, p = { tag: { uid: "04" }, unlinked: [] };
+""" + part("js/spool.js", "function renderPlain", "function renderUnmapped") + """
+  renderPlain(el, p); out.none = el.innerHTML; n = 2; renderPlain(el, p); out.two = el.innerHTML;""")
+if got is not None:
+    ok("empty storage: how to create the spool, not that all have a tag", "already have a tag" not in got.get("none", "already have a tag") and "Spool missing?" in got["none"], got)
+    ok("with spools it is said as before", "already have a tag" in got.get("two", ""), got)
 done()
