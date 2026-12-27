@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import unicodedata
 import zipfile
 from datetime import date, datetime, timedelta
 from typing import Optional
@@ -473,6 +474,11 @@ def _print(conn: sqlite3.Connection, r) -> dict:
     return p
 
 
+def _whole(text) -> str:
+    """In small letters, for the search. The name of a file from a Mac can hold its "ü" in two parts, typed it is one."""
+    return unicodedata.normalize("NFC", str(text or "")).lower()
+
+
 def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60,
             star: bool = False, tags: Optional[list] = None) -> dict:
     """The history (Jobs › Prints): recorded prints, newest first, in parts of limit, with the sums of all that match.
@@ -488,7 +494,7 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
     mark, named = marks.every(conn), marks.tags(conn)
     if star or tags:
         rows = [r for r in rows if marks.fits(mark.get(marks.key_of(r)), star, tags or [])]
-    first, words = _first_printer(), str(q or "").lower().split()
+    first, words = _first_printer(), _whole(q).split()
     proj = str(q or "").strip()
     if len(proj) > 2 and proj[0] == proj[-1] == '"' and any(r["project"] == proj[1:-1] for r in rows):    # Statistics > Projects leads here with exactly this project
         rows, words = [r for r in rows if r["project"] == proj[1:-1]], []
@@ -502,8 +508,8 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
                 fil = [text.get(d.get("spool_id")) or " ".join(str(d.get(k) or "") for k in ("brand", "line", "color_name", "name_en", "name_de")) for d in json.loads(r["detail"] or "[]")]
             except (ValueError, AttributeError):
                 fil = []
-            t = " ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil,
-                          *(tag.get(i, "") for i in (mark.get(marks.key_of(r)) or {"tags": []})["tags"])]).lower()
+            t = _whole(" ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil,
+                          *(tag.get(i, "") for i in (mark.get(marks.key_of(r)) or {"tags": []})["tags"])]))
             return all(x in t for x in words)
         rows = [r for r in rows if hit(r)]
     cost = [r["cost"] for r in rows if r["cost"] is not None]
