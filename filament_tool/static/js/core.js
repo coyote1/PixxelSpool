@@ -87,7 +87,7 @@ const $ = (s) => document.querySelector(s);
   let was = null;
   addEventListener("focusin", (e) => {
     const i = e.target; if (!i.matches?.("input, textarea")) return;
-    if (i.closest(".dlgwrap")) was ??= { y: scrollY, view: document.body.dataset.view };
+    if (i.closest(".dlgwrap, #wizard")) was ??= { y: scrollY, view: document.body.dataset.view };
     if (i.value && i.matches("input[data-money], input[inputmode=numeric], input[inputmode=decimal]"))
       setTimeout(() => { if (document.activeElement === i) try { if (i.type === "number") i.select(); else i.setSelectionRange(0, i.value.length); } catch (_) { /* a field type without a selection */ } });
   });

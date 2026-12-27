@@ -250,8 +250,20 @@ const seenPart = (() => {
 (function winKeys() {
   const of = seenPart.of, root = document.documentElement; let raf = 0;
   if (!of || !matchMedia("(pointer: coarse)").matches) return;
+  // the setup stands still under the page Safari moves: it goes into what is left (.typing in css/wizard.css), its field in sight
+  const setup = (v) => {
+    const el = $("#wizard"), box = $("#wizbody"), at = document.activeElement, on = !el.hidden && !winTop() && v.height > 0 && Math.abs(v.scale - 1) < .01 && el.offsetHeight - v.height >= 120;
+    if (!on && !el.classList.contains("typing")) return;
+    el.classList.toggle("typing", on);
+    for (const [k, n] of [["--wt", Math.max(0, v.top - el.getBoundingClientRect().top)], ["--wh", v.height], ["--wk", KEYBAR]]) if (on) el.style.setProperty(k, `${Math.round(n)}px`); else el.style.removeProperty(k);
+    if (on && winField(at) && box.contains(at)) {
+      const f = at.getBoundingClientRect(), b = box.getBoundingClientRect(), low = f.bottom + 80 + KEYBAR - b.bottom, high = b.top + 16 - f.top;      // the next field in sight too: the arrow of the keyboard leaves out what is not
+      if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
+    }
+    wizMore();
+  };
   const set = () => {
-    raf = 0; const v = seenPart();
+    raf = 0; const v = seenPart(); setup(v);
     const wrap = winTop(), at = document.activeElement, box = wrap?.querySelector?.(":scope > .dlg");
     // Safari may have moved the page up for the field already: then nothing of the window is covered, but it is still too tall
     const full = box && v.height > 0 && Math.abs(v.scale - 1) < .01 ? wrap.offsetHeight : 0;
@@ -273,7 +285,7 @@ const seenPart = (() => {
   };
   const soon = () => { if (!raf) raf = requestAnimationFrame(set); };
   const gone = new AbortController(); addEventListener("pagehide", (e) => e.persisted || gone.abort());      // the page around it stays when this one goes
-  for (const ev of ["resize", "scroll"]) of.addEventListener(ev, soon, { signal: gone.signal }); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
+  for (const ev of ["resize", "scroll"]) of.addEventListener(ev, soon, { signal: gone.signal }); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh") || $("#wizard").classList.contains("typing")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
 })();
 // iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
 // there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),

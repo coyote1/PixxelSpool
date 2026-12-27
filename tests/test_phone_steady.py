@@ -151,4 +151,20 @@ js_all = {f: (STATIC / "js" / f).read_text(encoding="utf-8") for f in ("push.js"
 ok("iOS offers no new password for the secret of another device", 'const PW_OTHER = isIOS() ? "off" : "new-password";' in js_all["push.js"]
    and '["#bbCode", "#haToken"]) $(id).autocomplete = PW_OTHER' in js_all["push.js"]
    and all(re.search(rf'"{i}"[^>]*autocomplete="\$\{{PW_OTHER\}}"', js_all[f]) for i, f in (("ofPass", "push.js"), ("ngPass", "clock.js"))))
+
+# the setup on the iPhone: the access code of the printer was typed behind the keyboard, only windows went above it
+dlg, wizcss = (STATIC / "js" / "dialogs.js").read_text(encoding="utf-8"), (STATIC / "css" / "wizard.css").read_text(encoding="utf-8")
+got = js("wizkeys", """var css = {}, cls = { on: false }, F = { t: 638, b: 674 }, box = { scrollTop: 0, contains: () => true, getBoundingClientRect: () => ({ top: 60, bottom: 369 }) };
+  var el = { hidden: false, offsetHeight: 699, getBoundingClientRect: () => ({ top: -112 }), style: { setProperty: (k, v) => { css[k] = v; }, removeProperty: (k) => { delete css[k]; } },
+    classList: { contains: () => cls.on, toggle: (c, v) => { cls.on = v; } } };
+  var $ = (q) => q === "#wizard" ? el : box, top = null, winTop = () => top, KEYBAR = 64, winField = () => true, wizMore = () => {};
+  var document = { activeElement: { getBoundingClientRect: () => ({ top: F.t - box.scrollTop, bottom: F.b - box.scrollTop }) } };
+""" + part("js/dialogs.js", "const setup = (v) => {", "  const set = () => {") + """
+  setup({ height: 369, top: 0, scale: 1 }); out.css = { ...css }; out.on = cls.on; out.field = F.b - box.scrollTop; out.top = F.t - box.scrollTop;
+  setup({ height: 699, top: 0, scale: 1 }); out.after = Object.keys(css).length + (cls.on ? 1 : 0);
+  top = {}; setup({ height: 369, top: 0, scale: 1 }); out.below = cls.on;""") if "const setup = (v) => {" in dlg else {}
+if got is not None:
+    ok("the setup fills what the keyboard leaves", got.get("css") == {"--wt": "112px", "--wh": "369px", "--wk": "64px"} and got.get("on") and "#wizard.typing .wizbox { height: var(--wh); }" in wizcss, got)
+    ok("its field stands in sight, with room for the next one", 60 < got.get("top", 0) and got.get("field", 999) <= 369 - 64 - 59, got)
+    ok("without the keyboard and under a window it is as before", got.get("after") == 0 and got.get("below") is False, got)
 done()

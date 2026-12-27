@@ -122,6 +122,9 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
   .wizwelcome .hero { width: 116px; height: 116px; border-radius: 27px; }
   .wizwelcome h1 { font-size: 32px; }
 }
+/* the keyboard of a phone is open: the setup fills what is left of the page (winKeys in js/dialogs.js), without dots and "Next" */
+#wizard.typing { align-items: flex-start; padding-block: var(--wt) 0; } #wizard.typing .wizbox { height: var(--wh); } #wizard.typing :is(.wizfoot, .wiznext) { display: none; }
+#wizard.typing > .wizbox > #wizbody { padding-bottom: calc(20px + var(--wk)); }
 @media (prefers-reduced-motion: reduce) { .wizbox, .wizwelcome .hero, .wizdone .check, .wizdone .check svg { animation: none; } }
 
 .pricefield { position: relative; }
