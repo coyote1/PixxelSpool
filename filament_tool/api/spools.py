@@ -21,6 +21,7 @@ router = Router()
 def spool_price(spool_id: int, payload: dict = Body()):
     with db.session() as conn:
         out = brands.set_spool_price(conn, spool_id, payload.get("price"))
+        stats.fill_costs(conn)
     broadcast({"type": "changed"})
     return out
 
@@ -395,6 +396,8 @@ def spools_bulk(payload: dict = Body()):
     global _bulk_undo
     with db.session(write=True) as conn:
         res = actions.bulk(conn, ids, str(payload.get("action") or ""), payload.get("price"))
+        if payload.get("action") == "price":
+            stats.fill_costs(conn)
     if payload.get("action") == "delete":
         scales.forget()
         if live.watch:
@@ -450,6 +453,8 @@ def spools_bulk_undo(payload: dict = Body()):
         raise logic.InventoryError("Nothing left to undo")
     with db.session(write=True) as conn:
         res = actions.bulk_undo(conn, u)
+        if u["action"] == "price":
+            stats.fill_costs(conn)
     _bulk_undo = None
     broadcast({"type": "changed"})
     return res

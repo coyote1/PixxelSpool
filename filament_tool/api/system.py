@@ -273,6 +273,7 @@ def put_settings(payload: dict = Body()):
     if cur.get("currency") != old.get("currency"):
         with db.session() as conn:
             brands.currency_changed(conn, old.get("currency"), cur.get("currency"))
+            stats.fill_costs(conn)
     if cur.get("containers") != old.get("containers"):      # a removed can: its spools lie open again (a new can may get its number)
         ids = [c["id"] for c in cur.get("containers") or []]
         with db.session() as conn:

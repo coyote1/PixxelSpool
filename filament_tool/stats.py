@@ -321,7 +321,8 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
 
 def fill_costs(conn: sqlite3.Connection) -> int:
     """Prints recorded before their spools had a price (e.g. delivery prices entered later, free spools at 0):
-    compute the missing cost from the stored detail as soon as every spool used has a price. Returns the count."""
+    compute the missing cost from the stored detail as soon as every spool used has a price. Called wherever a price is
+    entered or changed, so the history, "Today", Home Assistant and the export agree with the statistics. Returns the count."""
     n = 0
     for r in conn.execute("SELECT id, detail FROM prints WHERE cost IS NULL AND grams > 0").fetchall():
         try:
@@ -362,6 +363,24 @@ def _paid_costs(conn: sqlite3.Connection) -> int:
             d["cost"] = c
         n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(sum(new), 2), json.dumps(detail), r["id"], r["detail"])).rowcount
     return n
+
+
+def price_gone(conn: sqlite3.Connection, spools: list) -> None:
+    """These spools lost their own price (taken back, or the line price chosen instead): their prints cost what the line
+    costs, or it is not known. Else a price typed by mistake would stay in them."""
+    now = {i: per_gram(conn, i) for i in spools}
+    for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%spool_id%'").fetchall() if now else ():
+        try:
+            detail = json.loads(r["detail"] or "[]")
+        except ValueError:
+            continue
+        mine = [d for d in detail if d.get("spool_id") in now and (d.get("grams") or 0) > 0]
+        for d in mine:
+            pg = now[d["spool_id"]]
+            d["cost"] = round(d["grams"] * pg, 2) if pg is not None else None
+        if mine:
+            costs = [d.get("cost") for d in detail]
+            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (None if None in costs else round(sum(costs), 2), json.dumps(detail), r["id"]))
 
 
 def _named(conn: sqlite3.Connection, detail: list) -> list:

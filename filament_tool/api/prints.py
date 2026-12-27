@@ -318,5 +318,6 @@ def print_restore(print_id: int):
             row = stats.print_from_backups(print_id)
             if not row or not stats.restore_print(conn, print_id, row):
                 raise logic.InventoryError("Print not found")
+        stats.fill_costs(conn)      # the price of its spools may have changed meanwhile
     broadcast({"type": "changed"})
     return {"ok": True}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from starlette.requests import Request
 
-from .. import brands, db, logic, queries, scanning, stickers
+from .. import brands, db, logic, queries, scanning, stats, stickers
 from ..live import broadcast
 from ..web import Body, Router
 from . import machines, pages
@@ -23,6 +23,7 @@ def brands_list():
 def brands_line(payload: dict = Body()):
     with db.session() as conn:
         ln = brands.save_line(conn, payload)
+        stats.fill_costs(conn)
     broadcast({"type": "changed"})
     return ln
 
@@ -107,6 +108,7 @@ def prices_get():
 def prices_put(payload: dict = Body()):
     with db.session() as conn:
         brands.set_prices(conn, payload.get("items") or [])
+        stats.fill_costs(conn)
         return brands.price_list(conn)
 
 

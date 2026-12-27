@@ -357,6 +357,9 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
             skipped.append({"id": sid, "error": str(e)})
     if gone:
         forget_in_prints(conn, gone)
+    if action == "price" and price is None:
+        from . import stats
+        stats.price_gone(conn, [x["id"] for x in undo if x["price"] is not None])
     return {"done": done, "skipped": skipped, "undo": {"action": action, "items": undo, "after_event": first_event} if undo else None}
 
 
@@ -364,7 +367,7 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
     """Take back the last bulk action: restore price / drying date, or move spools back from the reserve
     onto their rod if it is still free. The history entries the action wrote are removed again."""
     action, items, after = data["action"], data["items"], int(data.get("after_event") or 0)
-    done, skipped = 0, []
+    done, skipped, gone = 0, [], []
     for it in items:
         sid = int(it["id"])
         now = conn.execute("SELECT product_id, status, in_cabinet, slot_id, price, dried_at FROM spools WHERE id = ?", (sid,)).fetchone()
@@ -376,6 +379,8 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
             continue
         if action == "price":
             conn.execute("UPDATE spools SET price = ?, price_own = ? WHERE id = ?", (it["price"], it.get("price_own") or 0, sid))
+            if it["price"] is None and now["price"] is not None:
+                gone.append(sid)
         elif action == "dried":
             conn.execute("UPDATE spools SET dried_at = ?, exposure = ?, exposure_day = ?, exposure_since = ? WHERE id = ?",
                          (it["dried_at"], it["exposure"], it["exposure_day"], it["exposure_since"], sid))
@@ -397,6 +402,9 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
                          (it["slot_id"], in_cab, sid))
             conn.execute("DELETE FROM events WHERE id > ? AND spool_id = ? AND action = 'to_reserve'", (after, sid))
         done += 1
+    if gone:
+        from . import stats
+        stats.price_gone(conn, gone)
     return {"done": done, "skipped": skipped}
 
 

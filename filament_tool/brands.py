@@ -368,7 +368,13 @@ def set_delivery_price(conn: sqlite3.Connection, day: str, line_id: int, price, 
     if refill is not None:
         where += " AND bought_refill = ?"
         args.append(1 if refill else 0)
-    return conn.execute(f"UPDATE spools SET price = ? WHERE {where}", [_price(price)] + args).rowcount
+    price = _price(price)
+    had = [r[0] for r in conn.execute(f"SELECT id FROM spools WHERE {where} AND price IS NOT NULL", args)] if price is None else []
+    n = conn.execute(f"UPDATE spools SET price = ? WHERE {where}", [price] + args).rowcount
+    if had:
+        from . import stats
+        stats.price_gone(conn, had)
+    return n
 
 
 def set_delivery_refill(conn: sqlite3.Connection, day: str, line_id: int, was: bool, now: bool) -> int:
@@ -379,8 +385,11 @@ def set_delivery_refill(conn: sqlite3.Connection, day: str, line_id: int, was: b
 
 
 def set_spool_price(conn: sqlite3.Connection, spool_id: int, price) -> dict:
-    get_spool(conn, spool_id)
-    conn.execute("UPDATE spools SET price = ?, price_own = 1 WHERE id = ?", (_price(price), spool_id))
+    had, price = get_spool(conn, spool_id)["price"], _price(price)
+    conn.execute("UPDATE spools SET price = ?, price_own = 1 WHERE id = ?", (price, spool_id))
+    if price is None and had is not None:
+        from . import stats
+        stats.price_gone(conn, [spool_id])
     return get_spool(conn, spool_id)
 
 

@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import FileResponse
 
-from .. import billing, brands, claims, creditbook, db, insights, logic, orderbook, settings, shoplist, spareparts, suppliers
+from .. import billing, brands, claims, creditbook, db, insights, logic, orderbook, settings, shoplist, spareparts, stats, suppliers
 from ..live import broadcast
 from ..web import Body, Query, Router
 
@@ -32,6 +32,7 @@ def deliveries_put(payload: dict = Body()):
             rf = payload.get("refill")
             n = brands.set_delivery_price(conn, payload.get("day"), payload.get("line_id"), payload.get("price"),
                                           None if rf is None else bool(rf))
+            stats.fill_costs(conn)
         out = brands.deliveries(conn)
     broadcast({"type": "changed"})
     return {"updated": n, "items": out}
@@ -185,6 +186,7 @@ def order_shop(payload: dict = Body()):
                                       str(payload.get("name") or ""), payload.get("goods"), str(payload.get("supplier") or ""),
                                       payload.get("goods_lines") if isinstance(payload.get("goods_lines"), list) else None,
                                       str(payload.get("edit") or ""), payload.get("was") if isinstance(payload.get("was"), dict) else None)
+            stats.fill_costs(conn)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
@@ -339,6 +341,7 @@ def invoice_apply(payload: dict = Body()):
         inv = _paid(data, payload)
         with db.session(write=True) as conn:
             res = billing.invoice_apply(conn, inv, str(payload.get("order") or "")[:20] or None, spools)
+            stats.fill_costs(conn)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     invoice.attach(str(payload.get("token")), res["order"])

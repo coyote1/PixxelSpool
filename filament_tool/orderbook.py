@@ -825,6 +825,9 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     settings.save({"orders": orders, "shop_list": lst, "credits": max(0, credits), **(claims.claims_follow(st, oid, o["goods_lines"]) if goods is not None and other else {}),
                    **({"credits_used_before": st["credits_used_before"]} if "credits_used_before" in st else {})})
     creditbook.book_credits()
+    if n:           # the prints with these spools cost something else now
+        from . import stats
+        stats.fill_costs(conn)
     return {"order": o, "spools": n, "kept": kept}
 
 
