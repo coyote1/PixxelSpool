@@ -2,6 +2,7 @@
 import json, os
 from helper import Client, begin, done, ok
 from filament_tool import auth
+from filament_tool.api import signin
 from filament_tool.main import app
 
 begin(lang="de")
@@ -30,6 +31,10 @@ for name, do in (("broken", lambda: auth.PATH.write_text(content[:40])), ("empty
     c.cookies.clear()
     ok(f"{name}, no spare: closed", status() == 503 and status("/") == 503 and status("/api/auth") == 503,
        (status(), status("/"), status("/api/auth")))
+    try:
+        ok(f"{name}: PixxelSpool starts", signin.password_hint() is False)
+    except auth.Unreadable:
+        ok(f"{name}: PixxelSpool starts", False)
     ok(f"{name}: no new password from outside", c.post("/api/auth/password", json={"password": "hacker1"}).status_code == 503)
     ok(f"{name}: page says why", "Kennwort" in c.get("/").text, c.get("/").text)
     try:

@@ -129,7 +129,10 @@ def password_hint() -> bool:
     no more (until a password was set and removed again). With advanced control on it says that anyone in the network
     can control the printers. True if a note was added."""
     st = settings.load()
-    if auth.enabled() or not password_needed() or not st.get("setup_done"):
+    try:
+        if auth.enabled() or not password_needed() or not st.get("setup_done"):
+            return False
+    except auth.Unreadable:     # PixxelSpool has to start all the same: the page says what is wrong and what helps
         return False
     with db.session() as conn:
         if conn.execute(f"SELECT 1 FROM notices WHERE hidden = 0 AND key IN ({','.join('?' * len(NOPW_KEYS))})", NOPW_KEYS).fetchone():
