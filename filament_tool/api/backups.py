@@ -328,7 +328,15 @@ def _check_restored() -> None:
             to_json(part)
 
 
+_restoring = threading.Lock()        # one after the other: started twice, or on two devices, they would mix two states
+
+
 def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
+    with _restoring:
+        return _put_back(files, remove, pdfs)
+
+
+def _put_back(files: dict, remove: tuple, pdfs) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first.
     pdfs: the open ZIP with the shop invoices; they are taken out one at a time, after everything else was accepted.
     remove: files of _CRED_FILES that did not exist in the state restored (OPT-4, "before restore" copies)."""
