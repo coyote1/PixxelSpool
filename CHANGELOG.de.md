@@ -92,7 +92,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Anmeldung:** Erst über https und dann über http angemeldet, führte das richtige Kennwort zurück zur Anmeldung. Sperren nach falschen Kennwörtern dauern jetzt so lange wie angegeben, auch wenn inzwischen die Uhr gestellt wird.
 - **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
 - **Druckwarteschlange:** Mehrere Exemplare gehen sofort auch an den zweiten freien Drucker, mit einem Tipp. Ein Druck, der schon beim Vorbereiten endet, wartet wieder.
-- **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück.
+- **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück. Beginnt oder endet ein Druck, zeigt die Seite das in Sekunden.
 - **Nach einem Druck** zeigen „Heute“ und die Reste sofort, was verbucht wurde, auch auf anderen offenen Seiten.
 - **Ein Druck, der endet, während PixxelSpool neu startet** (etwa bei einem Update), wird danach gebucht, bis zu einem Tag später.
 - **Endet ein Druck, während der Drucker nicht erreichbar ist,** steht er mit der Zeit im Verlauf, zu der er fertig war.

@@ -11,6 +11,9 @@ async function loadPrinter() {
   try { d = await api("api/printer"); } catch (e) { return; }      // one that got lost: the cards and the camera stay, the next one comes within 10 s
   if (!mine()) return;
   printerData = d;
+  // a print started or ended, a printer came or went: the queue says "free" and "Start" by that
+  const now = (d.printers || []).map((p) => `${p.id} ${p.connected} ${p.state}`).join(), was = loadPrinter.was; loadPrinter.was = now;
+  if (was !== undefined && was !== now && queueData) loadQueue();
   drawPrinter(); live3dSync(); wizSync(); drawLanPrinters();
   if (overview) { drawAms(); drawJob(); }   // external spools move between AMS card and printer card; the job card needs the print state
   if ($("#bell").classList.contains("open") && bell.last !== null) drawBell();      // a message may take other answers now
