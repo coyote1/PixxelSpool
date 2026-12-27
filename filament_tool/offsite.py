@@ -405,7 +405,8 @@ def run(force: bool = False) -> Optional[dict]:
                           key=lambda n: n.rsplit(".", 1)[0])   # by date, whether protected or not
             removed = 0
             for old in mine[:-int(c.get("keep") or 14)]:
-                removed += _drop(t, old)
+                if old != name:     # never this one: it is not the newest by its name when the clock was ahead for a while
+                    removed += _drop(t, old)
         finally:
             t.close()
         result.update(ok=True, file=name, size=len(data), removed=removed)

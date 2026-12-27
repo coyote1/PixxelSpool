@@ -102,6 +102,11 @@ offsite.save(CFG)
 r = offsite.run()
 ok("the backups of the other one stay", r["removed"] == 2 and len([n for n in share.files if "-beef." in n]) == 4 and half in share.files, list(share.files))
 ok("its own are tidied up", sorted(n for n in share.files if f"-{tag}." in n) == [f"pixxelspool-2025-01-03-0330-{tag}.zip", r["file"]], list(share.files))
+# the clock was ahead for a while: backups with a later date lie there
+AHEAD = {f"pixxelspool-2031-01-0{n}-0330-{tag}.zip": b"x" for n in (1, 2, 3)}
+share.files = dict(AHEAD)
+r = offsite.run()
+ok("the clock was ahead: the one just uploaded stays", r["ok"] and r["file"] in share.files, (r, list(share.files)))
 offsite.save({**CFG, "password": "wrong"})
 r = go()
 ok("wrong password", r.get("error") == "Sign-in failed: 530 Login incorrect." and not new(), r)
