@@ -247,6 +247,15 @@ def placed(source: str, uid: str) -> None:
     _seen[source] = (uid, time.time())
 
 
+def _still_its(uid: str, job: dict) -> bool:
+    """Is this sticker still on what its link is for? It may have been unlinked since, or be on something else."""
+    with db.session() as conn:
+        if job["what"] == "spool" and conn.execute("SELECT 1 FROM spools WHERE id = ? AND tray_uid = ?", (job["id"], "NFC-" + uid)).fetchone():
+            return True
+        r = conn.execute("SELECT spool_id, product_id FROM stickers WHERE uid = ?", (uid,)).fetchone()
+        return bool(r) and r["spool_id" if job["what"] == "spool" else "product_id"] == job["id"]
+
+
 def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
     """(UID, what to write) for the sticker on this reader; uid: just read, else the one it read last. able: this reader
     can write (a wireless one with older firmware can't)."""
@@ -254,6 +263,10 @@ def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
     if not uid:
         last, at = _seen.get(source, ("", 0.0))
         uid = last if now - at < SEEN_S else ""
+    if (job := _jobs.get(uid)) and not _still_its(uid, job):
+        with _lock:
+            if _jobs.get(uid) is job:
+                _jobs.pop(uid)
     with _lock:
         for k in [k for k, j in _jobs.items() if now >= j["until"]]:
             _jobs.pop(k)

@@ -314,6 +314,27 @@ ok("... off the spool", on(sid) == [] and Y in [x["uid"] for x in catalog.color_
 took("and back", spools.spool_sticker_add, Y, "spool", sid)
 ok("... off the sample", Y not in [x["uid"] for x in catalog.color_stickers(Request2, pid)["stickers"]])
 ok("no number: refused, nothing changed", refused(spools.spool_sticker_add, Request2, sid, {"take": "NFC-1"}) and on(sid) == [Y], on(sid))
+# a link that still waits for its sticker, and the sticker goes: nothing is written on it any more
+place = lambda u: readers.wreader_scan(Request, {"uid": u})
+spools.spool_sticker_add(Request2, sid, {"uid": Y})     # "Write again", but the other one lies there: "Use it here"
+spools.spool_sticker_add(Request2, sid, {"take": X})
+r = place(Y)
+ok("replaced by another one: no link of that spool on it", r["kind"] == "plain" and "write" not in r, r)
+ok("... it is on the new one", "write" in place(X) and on(sid) == [X], on(sid))
+stickers._jobs.clear()
+spools.spool_sticker_add(Request2, sid, {"uid": X})
+spools.spool_sticker_remove(Request2, sid, X)
+ok("unlinked meanwhile: no link", "write" not in place(X))
+for what, api, undo in (("beside a Bambu tag", spools.spool_sticker_add, lambda: spools.spool_sticker_remove(Request2, bid, X)), ("color sample", catalog.color_sticker_add, lambda: catalog.color_sticker_remove(Request2, pid, X))):
+    ref = pid if api is catalog.color_sticker_add else bid
+    api(Request2, ref, {"take": X})
+    ok(what + ": written", "write" in place(X))
+    stickers._jobs.clear()
+    api(Request2, ref, {"uid": X})
+    undo()
+    ok(what + ", unlinked: no link", "write" not in place(X))
+spools.spool_sticker_add(Request2, sid, {"take": Y})
+stickers._jobs.clear()
 spools.spool_sticker_remove(Request2, sid, Y)
 E1 = "04AABBCCDDEE02"
 spools.spool_sticker_add(Request2, bid, {})
