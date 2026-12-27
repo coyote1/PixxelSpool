@@ -280,6 +280,8 @@ def wreader_scan(request: Request, payload: dict = Body()):
     out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain", "duplicate") else "ok", "kind": kind}
     if not tag.get("plain"):
         return out
+    if kind == "plain" or (res or {}).get("msg"):       # a spool is being chosen for it: the reader asks for its link every few seconds
+        out["soon"] = True
     stickers.renew(tag["uid"], _seen_at(request))
     return {**out, **stickers.for_wireless(r, tag["uid"])}
 

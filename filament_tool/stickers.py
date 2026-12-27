@@ -178,7 +178,7 @@ def forget(conn: sqlite3.Connection, uid: str) -> None:
 
 
 def of_color(conn: sqlite3.Connection, product_id: int) -> list:
-    return [{"uid": r["uid"], "url": link_of(conn, r["uid"])}
+    return [_entry(conn, r["uid"])
             for r in conn.execute("SELECT uid FROM stickers WHERE product_id = ? ORDER BY rowid", (product_id,)).fetchall()]
 
 
@@ -187,11 +187,17 @@ def link_of(conn: sqlite3.Connection, uid: str) -> str:
     return r["url"] if r and r["url"] != NO_LINK else ""
 
 
+def _entry(conn: sqlite3.Connection, uid: str, missing: bool = False) -> dict:
+    """One sticker for the pages. missing: it was linked, but its link for phones is not on it yet."""
+    r = conn.execute("SELECT url FROM stickers WHERE uid = ?", (uid,)).fetchone()
+    return {"uid": uid, "url": link_of(conn, uid), **({"missing": True} if missing or r and not r["url"] else {})}
+
+
 def of_spool(conn: sqlite3.Connection, sp: dict) -> list:
     tray = sp["tray_uid"] or ""
     uids = [tray[4:]] if tray.startswith("NFC-") else [r["uid"] for r in conn.execute(
         "SELECT uid FROM stickers WHERE spool_id = ? ORDER BY rowid", (sp["id"],))]
-    return [{"uid": u, "url": link_of(conn, u)} for u in uids]
+    return [_entry(conn, u, bool(sp.get("link_missing"))) for u in uids]
 
 
 def went_to(conn: sqlite3.Connection, spool_id: int) -> Optional[int]:
@@ -265,6 +271,8 @@ def _tell(job: dict, state: str) -> None:
 
 def placed(source: str, uid: str) -> None:
     _seen[source] = (uid, time.time())
+    if job := _jobs.get(uid):
+        job.pop("away", None)
 
 
 def _still_its(uid: str, job: dict) -> bool:
@@ -298,6 +306,8 @@ def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
         else:
             _jobs.pop(uid)
     if not able:
+        with db.session(write=True) as conn:        # as a sticker from before there were links: nothing the pages say is missing
+            conn.execute("DELETE FROM stickers WHERE uid = ? AND url = '' AND product_id IS NULL AND spool_id IS NULL", (uid,))
         if not job.get("auto"):
             _tell(job, "old")
         return None
@@ -308,8 +318,27 @@ def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
         return None
 
 
+def away(source: str, uid: str = "") -> None:
+    """The sticker was taken off this reader before its link was on it: the pages say so, once."""
+    if not _jobs:
+        return
+    uid = uid or _seen.get(source, ("", 0.0))[0]
+    with _lock:
+        job = _jobs.get(uid)
+        if not job or job.get("away") or time.time() >= job["until"] or _seen.get(source, ("",))[0] != uid:
+            return
+        job["away"] = True
+    if job.get("auto"):         # nobody waits for it, unless the sticker has never had one
+        with db.session() as conn:
+            if not (r := conn.execute("SELECT url FROM stickers WHERE uid = ?", (uid,)).fetchone()) or r["url"]:
+                return
+    _tell(job, "away")
+
+
 def written(source: str, uid: str, result: str) -> None:
     """How it went. Moved or taken away: it stays in the queue, the next try comes with the next scan."""
+    if result == "away":        # the reader goes on waiting for it
+        return away(source, uid)
     with _lock:
         job = _jobs.get(uid)
         if not job or job["src"] != source:
@@ -331,7 +360,9 @@ def written(source: str, uid: str, result: str) -> None:
             elif conn.execute("SELECT 1 FROM spools WHERE id = ? AND tray_uid = ?", (job["id"], "NFC-" + uid)).fetchone():
                 conn.execute("INSERT OR REPLACE INTO stickers (uid, url) VALUES (?, ?)", (uid, job["url"]))     # the last one (_base)
     log.info("Sticker %s: %s", uid, result)
-    if result != "gone" and not (result == "moved" and job.get("auto")):
+    if result == "gone" or result == "moved" and job.get("auto"):
+        away(source, uid)
+    else:
         _tell(job, result if result in ("ok", "moved", "used") else "refused")
 
 

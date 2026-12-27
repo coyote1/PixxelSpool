@@ -1,6 +1,6 @@
 """NFC stickers: what is written on them and when, by wireless readers and the USB reader, for spools and colors."""
 from helper import new_spool, begin, done, ok, refused
-from filament_tool import actions, clocks, db, reader, scales, scanning, stickers, wireless_reader
+from filament_tool import actions, clocks, db, logic, reader, scales, scanning, stickers, wireless_reader
 from filament_tool.api import audit, catalog, readers, scans, spools
 
 begin()
@@ -316,10 +316,34 @@ spools.spool_sticker_add(Request2, bid, {})
 r = readers.wreader_scan(Request, {"uid": D})
 ok("one of another spool stays there", scans.last_scan.get("msg") and scans.last_scan["spool"]["id"] == sid, scans.last_scan)
 g = spools.spool_stickers(Request2, sid)
-ok("list", g["stickers"] == [{"uid": D, "url": ""}] and not g["bambu"], g)
+ok("list", g["stickers"] == [{"uid": D, "url": "", "missing": True}] and not g["bambu"], g)
+
+# linked, but its link for phones is not on it yet: the card of the spool says so, and when it was taken away too early
+def missing():
+    with db.session() as c:
+        return logic.get_spool(c, sid)["link_missing"]
+state = lambda: [e["state"] for e in events if e["type"] == "sticker"]
+del events[:]
+ok("the spool knows that it is missing", missing() == 1, missing())
+for _ in range(2):
+    readers.wreader_scan(Request, {"uid": D, "written": "away"})
+ok("taken away: said once, still to be written", state() == ["away"] and D in stickers._jobs, events)
+readers.wreader_scan(Request, {"uid": D})
+readers.wreader_scan(Request, {"uid": D, "written": "gone"})
+ok("placed and taken away again: said again", state() == ["away"] * 2 and D in stickers._jobs, events)
+stickers._jobs[D]["auto"] = True
+stickers._jobs[D].pop("away")
+readers.wreader_scan(Request, {"uid": D, "written": "away"})
+ok("nobody asked, but it never had a link: said as well", state() == ["away"] * 3, events)
+stickers._jobs[D].pop("auto"); stickers._jobs[D].pop("away", None)
+E1 = "04C0C0C0C0C0C1"
+r = readers.wreader_scan(Request, {"uid": E1})
+ok("a new sticker: the reader asks for its link every few seconds", r["kind"] == "plain" and r["soon"] is True, r)
+ok("one that is known: not", "soon" not in readers.wreader_scan(Request, {"uid": D}))
 ok("the page knows which sticker it was", scans.last_scan["uid"] == D, scans.last_scan)
 ok("one is enough", refused(spools.spool_sticker_add, Request2, sid, {}))
 readers.wreader_scan(Request, {"uid": D, "written": "ok"})
+ok("written: nothing is missing any more", missing() is None and state()[-1] == "ok", events)
 ok("list with link", spools.spool_stickers(Request2, sid)["stickers"][0]["url"] == spools.spool_stickers(Request2, sid)["url"])
 stickers._jobs.clear()
 r = spools.spool_sticker_add(Request2, sid, {"uid": D})

@@ -473,7 +473,7 @@ def add_manual(request: Request, payload: dict = Body()):
         if st:
             sp = scanning.link_plain(conn, sp["id"], {"uid": uid, "tray_uid": "NFC-" + uid})
             if link:        # until its own is written, a phone finds the new spool by the old link (stickers.went_to)
-                conn.execute("INSERT INTO stickers (uid, url) VALUES (?, ?)", (uid, link))
+                conn.execute("UPDATE stickers SET url = ? WHERE uid = ?", (link, uid))
     if st:
         stickers.queue(uid, "spool", sp["id"], pages.label_bases(request, "")[1] + f"#spool={sp['id']}")
         scales.sticker_moved(uid)

@@ -81,6 +81,7 @@ async function manAdd() {
   try {
     const sp = await api("api/spools/manual", { method: "POST", body: { product_id: $("#manColor").value, reserve: $("#manWhere .on").dataset.mw === "reserve", price,
       from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined, sticker: stick || undefined } });
+    if (stick && stickLink?.id !== sp.id) linkAwait(sp.id);
     await orSay(refresh()); showView("storage");      // it is stored: a lost answer now must not read "Spool not added"
     showSpool(sp, null, stick ? L("New spool added, the sticker is on it now. Slot: <b>{0}</b>.", esc(sp.slot_id)) : L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
   } catch (e) { noPlace(e.raw || e.message, L("Spool not added")); }
