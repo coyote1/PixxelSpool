@@ -81,6 +81,17 @@ p, w = app()
 go_on(p, w)
 end("started at the printer, plate 3 told by its time, restart", p, w, a, 50)
 
+clear()
+p, w = app()
+a = new_spool(remain_pct=100)
+step(p, w, gcode_state="IDLE", ams=AMS)
+put_in("AMS 1 · Slot 1", a)
+p._map_at = bambu.time.time()
+step(p, w, gcode_state="PREPARE", mc_percent=0, mc_remaining_time=0, plate_idx=2, ams_mapping=[0], subtask_name="x", gcode_file=FILE, **ID)
+p, w = app()
+go_on(p, w)
+end("started elsewhere, the plate said at the start, restart while it heats up", p, w, a, 30)
+
 # only that print
 p, w, a = begun()
 p, w = app()

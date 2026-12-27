@@ -2404,7 +2404,8 @@ class BambuThread(threading.Thread):
 
     def plate_now(self) -> int:
         """The plate of the running print, 0 when it is not known (yet)."""
-        return self._plate or self._sent_plate(job(self.snapshot()))
+        jb = job(self.snapshot())
+        return self._plate or self._sent_plate(jb) or (jb["plate"] if jb["plate_known"] else 0)     # said at the start, its file is read later
 
     def sent_now(self) -> tuple:
         """(plate, path of the file) of the running print to keep over a restart, see kept_print()."""
