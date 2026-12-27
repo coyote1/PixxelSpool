@@ -40,6 +40,8 @@ ok("nothing starts by itself", sent == [0] and said == queue.HOLD[2], (said, sen
 ok("the queue says why, a person can start it", (e.get("ready"), e.get("held"), e["why"]) == (None, "p2", queue.HOLD[2]), e)
 said, sent, e = case(named, pids=("p1", "p2"), h2c_busy=True)
 ok("nor while the right printer is busy", sent == [0, 0], (said, sent))
+said, sent, e = case(named, pids=("p2", "p1"))
+ok("it does not take the print from the right one that is free", sent == [0, 1] and e["ready"] == "p1", (said, sent, e))
 said, sent, e = case(named, printer="p2")
 ok("somebody chose this printer for it", sent == [1], (said, sent))
 said, sent, e = case(plain)

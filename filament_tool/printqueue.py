@@ -359,6 +359,8 @@ def plan(entries: list, printers: list) -> dict:
         if not online:
             info["why"] = "No fitting printer is connected" if not e.get("printer") else "Printer is not connected"
             continue
+        if m.get("model"):          # one of an unknown model takes it only when no printer of the right model is there
+            online = [p for p in online if p.get("model")] or online
         if e.get("start_at"):       # starts by itself at its time (planned.py): it holds nothing up before
             p, start = online[0], max(0.0, (e["start_at"] - time.time()) / 60)
             info.update(start_in=round(start), end_in=round(start + minutes), printer_now=p["id"], late=idle[p["id"]] > start)
