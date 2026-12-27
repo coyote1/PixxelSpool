@@ -320,12 +320,14 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     return True
 
 
-def fill_costs(conn: sqlite3.Connection) -> int:
+def fill_costs(conn: sqlite3.Connection, spool: Optional[int] = None) -> int:
     """Prints recorded before their spools had a price (e.g. delivery prices entered later, free spools at 0):
     compute the missing cost from the stored detail as soon as every spool used has a price. Called wherever a price is
-    entered or changed, so the history, "Today", Home Assistant and the export agree with the statistics. Returns the count."""
+    entered or changed, so the history, "Today", Home Assistant and the export agree with the statistics. Returns the count.
+    spool: only its price changed, so only its prints are looked at (thousands of prints take a small computer half a second)."""
     n = 0
-    for r in conn.execute("SELECT id, detail FROM prints WHERE cost IS NULL AND grams > 0").fetchall():
+    mine, arg = (" AND detail LIKE ?", (f'%"spool_id": {int(spool)}%',)) if spool else ("", ())      # 5 finds 51 as well, that does no harm
+    for r in conn.execute("SELECT id, detail FROM prints WHERE cost IS NULL AND grams > 0" + mine, arg).fetchall():
         try:
             detail = json.loads(r["detail"] or "[]")
         except ValueError:
@@ -343,16 +345,16 @@ def fill_costs(conn: sqlite3.Connection) -> int:
         else:
             # only if its amounts were not corrected at this moment
             n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(total, 2), json.dumps(detail), r["id"], r["detail"])).rowcount
-    return n + _paid_costs(conn)
+    return n + _paid_costs(conn, spool, mine, arg)
 
 
-def _paid_costs(conn: sqlite3.Connection) -> int:
+def _paid_costs(conn: sqlite3.Connection, spool: Optional[int], mine: str, arg: tuple) -> int:
     """The price really paid for a spool came or changed after its prints (an invoice, a delivery price): their cost
     follows it. Spools without a price of their own keep the cost of the day, at the usual price of their line."""
     paid, n = {}, 0
-    for s in conn.execute(SPOOL_SELECT + " WHERE s.price IS NOT NULL"):
+    for s in conn.execute(SPOOL_SELECT + " WHERE s.price IS NOT NULL" + (" AND s.id = ?" if spool else ""), (spool,) if spool else ()):
         paid[s["id"]] = float(s["price"]) / _net(dict(s))
-    for r in conn.execute("SELECT id, cost, detail FROM prints WHERE cost IS NOT NULL AND grams > 0").fetchall() if paid else ():
+    for r in conn.execute("SELECT id, cost, detail FROM prints WHERE cost IS NOT NULL AND grams > 0" + mine, arg).fetchall() if paid else ():
         try:
             detail = json.loads(r["detail"] or "[]")
         except ValueError:

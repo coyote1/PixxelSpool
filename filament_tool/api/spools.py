@@ -21,7 +21,7 @@ router = Router()
 def spool_price(spool_id: int, payload: dict = Body()):
     with db.session() as conn:
         out = brands.set_spool_price(conn, spool_id, payload.get("price"))
-        stats.fill_costs(conn)
+        stats.fill_costs(conn, spool_id)
     broadcast({"type": "changed"})
     return out
 
