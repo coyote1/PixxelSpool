@@ -112,7 +112,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A1 out of reach right after the start:** the print still comes off the right spool.
 - **A1 switched off in the middle of a print:** when it goes on afterwards, the print still comes off the right spool. It counted as a new one before, and its filament could be taken off another spool. Your name for the print, its project and its picture stay as well.
 - **File with several plates:** when PixxelSpool restarts in the middle of a print, the plate that is printed still counts.
-- **File of the same name on the printer:** what is booked is the file PixxelSpool sent. It could be an older one before, with wrong amounts and the wrong picture.
+- **File of the same name on the printer:** what is booked is the file PixxelSpool sent, also after a restart in the middle of the print. It could be an older one before, with wrong amounts and the wrong picture.
 - **H2 with two external spools:** what is printed from the left one comes off its spool.
 - **External spool:** the print also comes off it when the printer numbers its holder differently.
 - **Small amounts** now come off the spool. A few tenths of a gram per print used to get lost in rounding.

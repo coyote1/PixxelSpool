@@ -112,7 +112,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **A1 gleich nach dem Start nicht erreichbar:** Der Druck geht trotzdem von der richtigen Rolle ab.
 - **A1 mitten im Druck ausgeschaltet:** Druckt er danach weiter, geht der Druck trotzdem von der richtigen Rolle ab. Bisher galt er als neuer Druck, und sein Filament konnte von einer anderen Rolle abgehen. Auch dein Name für den Druck, sein Projekt und sein Bild bleiben.
 - **Datei mit mehreren Platten:** Startet PixxelSpool mitten im Druck neu, zählt weiter die Platte, die gedruckt wird.
-- **Datei mit gleichem Namen auf dem Drucker:** Gebucht wird die Datei, die PixxelSpool geschickt hat. Bisher konnte es eine ältere sein, mit falschen Mengen und falschem Bild.
+- **Datei mit gleichem Namen auf dem Drucker:** Gebucht wird die Datei, die PixxelSpool geschickt hat, auch nach einem Neustart mitten im Druck. Bisher konnte es eine ältere sein, mit falschen Mengen und falschem Bild.
 - **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
 - **Externe Rolle:** Der Druck geht auch dann von ihr ab, wenn der Drucker ihren Halter anders nummeriert.
 - **Kleine Mengen** gehen jetzt von der Rolle ab. Bisher verschwanden wenige Zehntel Gramm je Druck beim Runden.
