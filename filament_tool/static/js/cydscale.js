@@ -10,7 +10,9 @@ async function cydWeigh(dlg, pr, s) {
   box.className = "cydbox";
   box.innerHTML = list.map((c) => `<span class="scaletake" data-cyd="${esc(c.id)}">${icon("weigh")}<span>${esc(c.name)}</span><b>…</b></span>`).join("")
     + `<span class="dlgnote" role="status">${esc(L("The spool is on the display of the scale now. Put it on, its weight is saved by itself."))}</span>`;
-  dlg.querySelector(".wm-gross").prepend(box);
+  const gross = dlg.querySelector(".wm-gross");
+  if (gross.firstChild?.nodeType === Node.TEXT_NODE) gross.firstChild.remove();      // "put it on and enter the weight": not needed here
+  gross.prepend(box);
   cydWin = { id: s.id, close: (msg) => { open = false; dlg._win.close({ cyd: msg }); } };
   const mine = cydWin, note = box.querySelector(".dlgnote");
   pr.then(() => {
