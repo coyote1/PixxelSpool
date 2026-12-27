@@ -306,7 +306,6 @@ the reader. To start, an inexpensive USB reader is enough.
 | ACS ACR122U | USB | tested | [Amazon](https://www.amazon.de/dp/B00GYPIZG6) |
 | PN532 board with USB-C ("PN532 V2.0 USB-C") | USB (serial) | tested | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
 | ACS ACR1552U | USB | should work | – |
-| After a power cut during an update PixxelSpool no longer starts on the Pi | Your data is safe. Bring the earlier version back: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Installed with git: `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.4.1-beta.3` (the version that ran before), then restart. For updates from 1.5 on PixxelSpool does this itself. |
 | PN532 module V3 (Elechouse, Hailege …) | GPIO (I2C), Pi only | tested | – |
 
 The links are examples (Amazon Germany) of what we tested, without affiliate codes. Not suitable: readers that "type"
@@ -395,6 +394,7 @@ download GitHub sees the IP address. You can switch it off under **Options › A
 | --- | --- |
 | Page not reachable | Same Wi-Fi? Try the IP address (shown by `install.sh` and the tray/menu bar icon). Windows/Mac: firewall, computer on. |
 | `pixxelspool.local` not found | Some Wi-Fi systems rename the Pi to `pixxelspool-2.local`; `sudo systemctl restart avahi-daemon` usually helps. |
+| After a power cut during an update PixxelSpool no longer starts on the Pi | Your data is safe. Bring the earlier version back: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Installed with git: `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.4.1-beta.3` (the version that ran before), then restart. For updates from 1.5 on PixxelSpool does this itself. |
 | PN532 on the Pi not found | Switches on I2C, rebooted after installing? `i2cdetect -y 1` must show `24`. |
 | USB reader not found | Replug it. Windows: ACS driver if needed. Pi: `pcsc_scan`. PN532 USB-C: switches on HSU/UART. Home Assistant: port chosen in the options? |
 | Tag not readable | Hold the Bambu Lab logo steadily on the reader. If nothing happens, turn the spool a quarter. Other brands need an NFC sticker. |
