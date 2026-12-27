@@ -522,9 +522,9 @@ class Watcher(threading.Thread):
         once more (tried again, and the filament is stuck again), that is told again, unless the one before came just now."""
         when, told = self._halted.get(pid, (-HALT_S, ""))
         if key != told or at - when >= HALT_S:
-            self._halted[pid] = (at, key)
             with db.session() as conn:
                 conn.execute("UPDATE notices SET key = key || '#' || id WHERE key = ?", (key,))
+            self._halted[pid] = (at, key)       # after it: if that fails (locked), the next look does it again
         return key
 
     def _ran_before(self, pid: str) -> bool:
