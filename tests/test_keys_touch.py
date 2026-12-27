@@ -87,8 +87,9 @@ heat = re.search(r"\.ctltile\.heating > b \{ color: var\(--([a-z-]+)\)", css["co
 fade = float(re.search(r"\.pbat\.old \{ opacity: ([.\d]+)", css["chips.css"])[1])
 for name, t in (("light", light), ("dark", dark)):
     card, tile = rgb(t["card"]), mix(rgb("#ff9f0a"), rgb(t["card"]), .16)
-    ok(f"the temperature of a heating nozzle, {name}", heat and ratio(rgb(t[heat[1]]), tile) >= 4.5)
+    ok(f"the temperature of a heating nozzle, {name}", heat and ratio(rgb(t[heat[1]] if name == "light" else "#ff9f0a"), tile) >= 4.5)
     ok(f"the battery as last heard, {name}", ratio(mix(rgb(t["quiet"]), card, fade), card) >= 4.5, ratio(mix(rgb(t["quiet"]), card, fade), card))
+ok("in the dark it was readable and stays as orange as before", css["control.css"].count(".ctltile.heating > b { color: #ff9f0a; }") == 2)
 ok("nozzle, weight and time of a waiting print are not faded", not re.search(r"\.qwait [^{]*\.qmeta[^{]*\{ opacity", css["queue.css"]))
 
 # the number of spools in an order: with the keyboard nothing showed that the field had the focus
