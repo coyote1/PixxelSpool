@@ -3,6 +3,8 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
+#include <algorithm>
+
 namespace esphome {
 namespace bambu_pn532 {
 
@@ -402,6 +404,18 @@ static bool foreign(const std::vector<uint8_t> &p) {      // pages 4 to 7
   return !(t[0] == 0x03 && (t[2] & 0x17) == 0x11 && t[3] == 1 && t[5] == 0x55);
 }
 
+// now: the pages the link would go onto. A maker's data can also be further back, behind an empty beginning or a link (ELEGOO:
+// from page 16 on). What is left there of a longer link from before is only text. The same as covers() in stickers.py.
+static bool covers(const std::vector<uint8_t> &now) {
+  const size_t at = now[0] == 0x01 && now[1] == 0x03 ? 5 : 0;
+  const size_t end = now[at] == 0x03 ? at + 2 + now[at + 1] : 0;
+  for (size_t i = std::max<size_t>(16, end); i < now.size(); i++) {
+    if (now[i] != 0 && now[i] != 0xFE && (now[i] < 0x20 || now[i] >= 0x7F))
+      return true;
+  }
+  return false;
+}
+
 // The sticker is selected. Nothing but its user memory (from page 4 on) is touched: no lock bits, no password, so it can
 // be written again at any time. The first page goes last: torn off in between, the sticker reads as empty, not as garbage.
 std::string BambuPN532::write_pages_() {
@@ -419,6 +433,16 @@ std::string BambuPN532::write_pages_() {
   if (!this->read_block_(4, first))
     return "moved";
   if (foreign(first))
+    return "used";
+  std::vector<uint8_t> now = first;
+  while (now.size() < d.size()) {
+    std::vector<uint8_t> more;
+    if (!this->read_block_(4 + now.size() / 4, more))
+      return "moved";
+    now.insert(now.end(), more.begin(), more.end());
+  }
+  now.resize(std::max<size_t>(16, d.size()));      // behind the user memory come lock and configuration pages
+  if (covers(now))
     return "used";
   static const uint8_t EMPTY[4] = {0x03, 0x00, 0xFE, 0x00};
   if (!this->write_page_(4, EMPTY))
