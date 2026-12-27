@@ -209,6 +209,8 @@ def archive_plan(sha: str):
         elif not bambu.startable(t):
             why = str(logic.InventoryError("The printer has not reported its state yet"))
         slots = loaded(pid) if t and not why else []
+        if slots and (sides := bambu.slot_sides(t.snapshot())):       # two nozzles: which one each slot feeds
+            slots = [{**x, "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)} for x in slots]
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
                     "mark": planned.window_mark(pid),        # what it printed last: "the build plate is empty" counts until the next print
                     "auto": startcmd.knows_auto(bambu.model_name(cfg.get("serial") or "")),
@@ -233,11 +235,13 @@ def archive_plan(sha: str):
                                         "name_en": sp["name_en"], "name_de": sp["name_de"], "status": sp["status"]})
         # RM-6: a filament with its Bambu filament id (kept since 1.2): the product of that line with the closest color,
         # so a file never printed still finds the same product (Bambu color number) in the AMS or the storage
-        plates = []
+        plates, two = [], any(x.get("side") for pr in out for x in pr["slots"])
         for p in m.get("plates") or []:
             fils = []
+            cut = startcmd.plate(archive.path(sha), p["plate"]) if two else {"dynamic": True}      # dynamic: the printer may take either nozzle
+            side = {} if cut["dynamic"] else {f["id"]: f["side"] for f in cut["fils"]}
             for fe in p.get("filaments") or []:
-                fe = dict(fe)
+                fe = {**fe, **({"side": side[fe["id"]]} if side.get(fe["id"]) else {})}
                 if fe.get("fid"):
                     best = min(((archive._cdist(fe["color"], r["hex"]), r) for r in conn.execute(
                         "SELECT p.id, p.bambu_no, p.hex, p.color_name, p.name_en, p.name_de, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "

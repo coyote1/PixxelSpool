@@ -5,7 +5,7 @@ import zipfile
 
 from helper import begin, clear, done, mock_printer, new_spool, ok, printer, put_in, report, tray, unit
 from filament_tool import archive, bambu, db, queries
-from filament_tool.api import ams, queue, signin
+from filament_tool.api import ams, printfiles, queue, signin
 
 begin(archive=True)
 signin.adv_why = lambda: ""
@@ -38,6 +38,17 @@ ok("sliced for the left nozzle", pick(left) == {1: 0}, pick(left))
 ok("sliced for the right nozzle", pick(right) == {1: 4}, pick(right))
 ok("only the other nozzle has it: a person decides", pick(right, bits="1") is None, pick(right, bits="1"))
 ok("the AMS feeds both nozzles", pick(right, left="1E01", right="1E01") == {1: 0}, pick(right, left="1E01", right="1E01"))
+
+# by hand, in the window: it knows the nozzle of each slot and of the filament (offSide in printagain.js). It chose the first slot with the colour
+def seen(sha, **k):
+    pick(sha, **k)
+    plan = printfiles.archive_plan(sha)
+    return [s.get("side") for s in plan["printers"][0]["slots"]], [f.get("side") for f in plan["plates"][0]["filaments"]]
+
+
+ok("window: sliced for the left nozzle", seen(left) == ([1, 2], [1]), seen(left))
+ok("window: sliced for the right nozzle", seen(right) == ([1, 2], [2]), seen(right))
+ok("window: the AMS feeds both", not any(seen(right, left="1E01", right="1E01")[0]), seen(right, left="1E01", right="1E01"))
 
 # the nozzle does not suit the filament
 bambu.model_name = lambda s: "P1S"
