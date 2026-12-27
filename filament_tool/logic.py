@@ -10,7 +10,8 @@ SPOOL_SELECT = """
 SELECT s.*, p.color_name, p.name_en, p.name_de, p.colors, p.kind, p.bambu_no, p.hex, p.swatch, p.look AS look_p, l.look AS look_l, l.count_empty,
        p.line_id, l.name AS line, l.brand, l.spool_g, l.net_g, l.price AS line_price, l.shop_url,
        l.dry_temp, l.dry_hours, p.sku,
-       sl.kind AS slot_kind, sl.cabinet AS slot_cab
+       sl.kind AS slot_kind, sl.cabinet AS slot_cab,
+       (SELECT 1 FROM stickers t WHERE t.uid = substr(s.tray_uid, 5) AND s.tray_uid LIKE 'NFC-%' AND t.url != '-' AND t.url NOT LIKE '%#spool=' || s.id) AS link_missing
 FROM spools s
 JOIN products p ON p.id = s.product_id
 JOIN lines l ON l.id = p.line_id

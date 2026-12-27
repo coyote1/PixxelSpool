@@ -387,7 +387,7 @@ def link_plain(conn: sqlite3.Connection, spool_id: int, tag: dict) -> dict:
         raise InventoryError("This tag already belongs to another spool")
     conn.execute("UPDATE spools SET tray_uid = ?, tag_uid = ?, updated_at = datetime('now', 'localtime') WHERE id = ?",
                  (tag["tray_uid"], uid, spool_id))
-    conn.execute("DELETE FROM stickers WHERE uid = ?", (uid,))      # what was on it before: a color sample, another spool
+    conn.execute("INSERT OR REPLACE INTO stickers (uid) VALUES (?)", (uid,))      # what was on it before is over; its link for phones is still to be written (link_missing)
     logic.log(conn, spool_id, "linked", f"Tag {uid[:8]}")
     return logic.get_spool(conn, spool_id)
 

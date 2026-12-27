@@ -68,6 +68,7 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   uint32_t write_until_{0};
   uint8_t write_tries_{0};
   bool write_seen_{false};
+  bool write_away_{false};       // it was told that the sticker does not lie here
   uint8_t fails_{0};
   uint8_t retries_{4};
   uint8_t missed_{0};            // polls without a tag (the tag counts as gone after 5)

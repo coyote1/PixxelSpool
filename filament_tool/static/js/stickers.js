@@ -25,10 +25,11 @@ function drawStickers() {
   const btn = (act, text, uid) => `<button type="button" class="small" data-stick="${act}" data-uid="${esc(uid)}">${esc(L(text))}</button>`;
   box.innerHTML = `<div class="head">${sw(c.p, "lg")}<div><b>${esc(cname(c.p))}</b><div class="sub">${esc(c.p.line || "")}</div></div></div>
     <p>${esc(intro)}</p>
-    ${stickers.map((s) => `<div class="stickrow"><div><b>${esc(L("Sticker {0}", s.uid.slice(-6)))}</b><span class="sub">${esc(!s.url ? L("Only at the reader") : s.url === url ? L("Reader and phone") : L("Old address, write it again"))}</span></div>${c.wait ? "" : btn("again", "Write again", s.uid) + btn("del", "Unlink", s.uid)}</div>`).join("")}
+    ${stickers.map((s) => `<div class="stickrow"><div><b>${esc(L("Sticker {0}", s.uid.slice(-6)))}</b><span class="sub">${esc(s.missing ? L("Link for your phone still missing") : !s.url ? L("Only at the reader") : s.url === url ? L("Reader and phone") : L("Old address, write it again"))}</span></div>${c.wait || c.busy ? "" : btn("again", "Write again", s.uid) + btn("del", "Unlink", s.uid)}</div>`).join("")}
     ${c.note ? `<div class="msg${c.bad ? " err" : ""}">${esc(c.note)}</div>` : ""}
-    ${c.wait ? `<div class="msg"><span class="upbusy"><span class="spin"></span> ${L("Now place the sticker on the reader …")}</span></div>` : ""}
-    <div class="actions">${c.wait ? `<button data-stick="cancel">${L("Cancel")}</button>` : some && !color && !bambu ? "" : `<button class="primary" data-stick="add">${L(some ? "Another sticker" : color ? "Write a sticker" : "Attach a sticker")}</button>`}</div>
+    ${c.wait ? `<div class="msg"><span class="upbusy"><span class="spin"></span> ${L(c.again ? "Place the sticker on the reader and leave it there until it beeps." : "Now place the sticker on the reader …")}</span></div>` : ""}
+    ${c.busy ? `<div class="msg" role="status"><span class="upbusy"><span class="spin"></span> ${L("Sticker recognized. Leave it on the reader until it beeps.")}</span></div>` : ""}
+    <div class="actions">${c.busy ? "" : c.wait ? `<button data-stick="cancel">${L("Cancel")}</button>` : some && !color && !bambu ? "" : `<button class="primary" data-stick="add">${L(some ? "Another sticker" : color ? "Write a sticker" : "Attach a sticker")}</button>`}</div>
     <p class="sub">${L("NTAG213, NTAG215 or NTAG216. The link leads to {0}. Your phone must be able to open this address.", `<b>${esc(url.replace(/\/#.*/, ""))}</b>`)}</p>`;
 }
 async function stickAct(b) {
@@ -39,7 +40,7 @@ async function stickAct(b) {
     if (a === "add" || a === "again") {
       const r = await api(stickApi(c), { method: "POST", body: a === "again" ? { uid } : {} });
       if (stickSheet !== c) return void api("api/linktag/cancel", { method: "POST" }).catch(() => {});      // closed meanwhile
-      stickWait(c, r.seconds);
+      stickWait(c, r.seconds, a === "again");
     }
     if (a === "cancel") { c.wait = false; clearTimeout(c.t); await api("api/linktag/cancel", { method: "POST" }); }
     if (a === "del") {
@@ -49,9 +50,30 @@ async function stickAct(b) {
   } catch (e) { c.wait = false; c.note = tr(e.message); c.bad = true; }
   drawStickers();
 }
+// A sticker was linked, and its link for phones is not on it yet: the card of the spool says so until it is written. For as
+// long as the reader tries (stickers.py, WAIT_S) with the sign that something is going on
+let stickLink = null;        // { id, away }: away = it was taken off the reader too early
+function linkAwait(id) {
+  const me = stickLink = { id };
+  setTimeout(() => { if (stickLink !== me) return; stickLink = null; if (panel?.kind === "spool" && panel.spool.id === id) render(); }, 90000);
+}
+const linkTooSoon = () => L("Taken away too early: the link for your phone is not on the sticker yet. Place it on the reader again until it beeps.");
+function linkMissing(s) {
+  if (!s.link_missing) return "";
+  if (stickLink?.id === s.id && stickLink.away) return `<div class="msg err" role="alert">${esc(linkTooSoon())}</div>`;
+  return stickLink?.id === s.id
+    ? `<div class="msg" role="status"><span class="upbusy"><span class="spin"></span><span><b>${esc(L("Almost done"))}</b><br>${esc(L("Leave the sticker on the reader until it beeps. Then it opens this spool on your phone too."))}</span></span></div>`
+    : `<div class="msg">${esc(L("The link for your phone is not on the sticker yet. Place it on the reader until it beeps."))}</div>`;
+}
+// the sticker lies there, its link is being written
+function stickWriting(c) {
+  c.wait = false; c.note = ""; c.bad = false; c.busy = true; clearTimeout(c.t); linkAwait(c.id);
+  c.t = setTimeout(() => { if (c.busy) stickNote(c, L("The link for your phone is not on the sticker yet. Place it on the reader until it beeps."), true); }, 90000);
+  drawStickers();
+}
 // waiting is over: what to say, and the list as it is now
 async function stickNote(c, note, bad = false) {
-  c.wait = false; clearTimeout(c.t); c.note = note; c.bad = bad;
+  c.wait = c.busy = false; clearTimeout(c.t); c.note = note; c.bad = bad;
   try { c.data = await api(stickApi(c)); } catch (e) { /* the list stays as it was */ }
   if (c === stickSheet) drawStickers();
 }
@@ -66,7 +88,7 @@ function stickScanned(r) {
   if (c.wait && !own && !r.uid) { stickNotIt(r); return true; }
   if (!own) { c.sh.close(); return false; }
   if (r.tag) return true;       // the spool's Bambu tag, the sticker is still to come
-  if (c.wait) stickNote(c, L("Sticker recognized. Leave it on the reader for a moment."));
+  if (c.wait) stickWriting(c);
   if (r.spool) showSpool(r.spool);
   return true;
 }
@@ -90,14 +112,14 @@ async function stickTake(c, r) {
   try {
     const w = await api(stickApi(c), { method: "POST", body: { take: r.uid } });
     if (stickSheet !== c) return;
-    stickWait(c, w.seconds);      // before the list is asked for: the sticker still lies there and may be written by then
+    stickWait(c, w.seconds, true);      // before the list is asked for: the sticker still lies there and may be written by then
     const d = await api(stickApi(c)); if (c.wait) c.data = d;
     await stickPanel(c);
   } catch (e) { c.note = tr(e.message); c.bad = true; }
   drawStickers();
 }
-function stickWait(c, seconds) {
-  c.wait = true; clearTimeout(c.t); c.note = ""; c.bad = false;
+function stickWait(c, seconds, again = false) {
+  c.wait = true; c.busy = false; c.again = again; clearTimeout(c.t); c.note = ""; c.bad = false;
   c.t = setTimeout(() => { if (c.wait) stickNote(c, L("No sticker detected. Please try again."), true); }, seconds * 1000);
 }
 // the spool behind the window shows whether it has a sticker
@@ -137,10 +159,15 @@ function sampleScanned(r) {
 function stickerState(m) {
   const color = m.what === "color", ok = m.state === "ok";
   const text = ok ? L(color ? "Done. Hold your phone to the sticker and this color opens." : "Link written. Hold your phone to the sticker and this spool opens.")
-    : m.state === "moved" ? L("Not written yet. Leave the sticker on the reader for a moment.")
+    : m.state === "moved" || m.state === "away" ? linkTooSoon()
     : m.state === "old" ? L("The sticker works at the reader. To write the link for phones, the reader needs its new firmware: Options › Devices and connections › NFC reader.")
     : m.state === "used" ? L("This tag holds data of its maker, so PixxelSpool doesn't write on it. It works at the reader, but not with a phone.")
     : L("This sticker can't be written. It works at the reader, but not with a phone.");
+  const over = m.state !== "moved" && m.state !== "away", card = !color && panel?.kind === "spool" && panel.spool.id === m.id && $("#panel")?.getClientRects().length > 0;
+  if (over && !color && stickLink?.id === m.id) stickLink = null;
+  if (over && !color) { if (card) panel.msg = () => esc(text); refresh().catch(() => {}); }
+  if (!over && !color) { linkAwait(m.id); stickLink.away = true; if (card) render(); }
   if (stickSheet?.what === m.what && stickSheet.id === m.id) return stickNote(stickSheet, text, !ok);
+  if (card) return;      // it stands there
   toast(text, null, ok ? 5000 : 9000);
 }

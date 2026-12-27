@@ -277,7 +277,7 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
     ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))} <div class="actions"><button data-act="dryerstop">${L("Take out now")}</button></div></div>`
       : dryDays != null ? `<div class="msg">${L("Open for {0} days. Drying recommended.", dryDays)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
     ${hiddenNote(s)}
-    ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}
+    ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}${empty ? "" : linkMissing(s)}
     ${p.note === "linkedNote" && p.tag && !s.in_cabinet && slotById(s.slot_id)?.kind === "overflow"
       ? `<div class="actions"><button data-act="notmine">${L("No, it's a new spool")}</button></div>` : ""}
     ${tidyStepOf(s.id) >= 0 ? `<div class="msg tidymsg">${TIDY.steps[tidyStepOf(s.id)].hold ? esc(L("Tidy up: take it out and hold it for a moment, it comes back shortly."))
@@ -603,10 +603,11 @@ function renderPlain(el, p) {
   if (qi) qi.oninput = () => { p.q = qi.value; const pos = qi.selectionStart; renderPlain(el, p); const n = $("#plainq"); n.focus(); n.setSelectionRange(pos, pos); };
   el.querySelectorAll(".plainlist li[data-id]").forEach((li) => (li.onclick = async () => {
     try {
+      linkAwait(+li.dataset.id);        // before it is asked for: "taken away too early" can be faster than the answer
       const r = await api(`api/spools/${li.dataset.id}/linktag`, { method: "POST", body: { tag: p.tag } });
       await refresh(); if (panel && panel !== p) return;      // something else was scanned meanwhile
-      showSpool(r.spool, null, () => esc(L("Tag linked. From now on, just place it on the reader to find this spool.")));
-    } catch (e) { if (panel !== p) return toast(tr(e.message)); p.msg = e.message; renderPlain(el, p); showErr(); }
+      showSpool(allSpools().find((x) => x.id === r.spool.id) || r.spool);      // its card says that the link for phones is still to come (linkMissing)
+    } catch (e) { stickLink = null; if (panel !== p) return toast(tr(e.message)); p.msg = e.message; renderPlain(el, p); showErr(); }
   }));
 }
 function renderUnmapped(el, p) {

@@ -111,6 +111,9 @@ globals:
     type: std::string
   - id: scan_uid         # its chip, and millis() of that scan
     type: std::string
+  - id: link_until       # until then a sticker may get its link any moment (millis(), 0: none expected): asked for every 3 s
+    type: uint32_t
+    initial_value: "0"
   - id: scan_at
     type: uint32_t
     initial_value: "0"
@@ -296,6 +299,7 @@ bambu_pn532:
                       json::parse_json(body, [&](JsonObject root) -> bool {
                         result = root["result"] | "error";
                         link = root["write"] | "";
+                        id(link_until) = (root["soon"] | false) ? (millis() + 90000) | 1 : 0;
                         // a sticker on a color sample: nothing a scale has to remember
                         if (std::string(root["kind"] | "") == "sample") id(last_scan_body) = "";
                         return true;
@@ -315,8 +319,9 @@ bambu_pn532:
   on_written:
     - lambda: |-
         id(last_activity) = millis();
+        if (result != "gone" && result != "away" && result != "moved") id(link_until) = 0;
         if (result == "ok") id(buzzer).play("ok:d=16,o=6,b=200:c7,e7");
-        else if (result != "gone") id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+        else if (result != "gone" && result != "away") id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
     - if:
         condition:
           lambda: return !id(token).state.empty() && network::is_connected();
@@ -511,6 +516,14 @@ interval:
   - interval: 30s
     then:
       - script.execute: say_hello
+  - interval: 3s         # somebody is choosing the spool for the sticker that was just read: its link comes with the answer
+    then:
+      - if:
+          condition:
+            lambda: 'return id(link_until) != 0 && !id(updating) && !id(going_to_sleep);'
+          then:
+            - lambda: 'if ((int32_t) (id(link_until) - millis()) < 0) id(link_until) = 0;'
+            - script.execute: say_hello
   - interval: 10s
     then:
       - if:

@@ -725,6 +725,7 @@ class ReaderThread(threading.Thread):
             if res is None:
                 if time.monotonic() - seen > 1.5:   # a spool counts as removed only after 1.5 s without it
                     last_uid = None
+                    self._link_missed()
             else:
                 uid, raw = res
                 seen = time.monotonic()
@@ -747,6 +748,12 @@ class ReaderThread(threading.Thread):
                     self._write_link(active, uid)
             if self._wait(0.3):
                 return
+
+    @staticmethod
+    def _link_missed() -> None:
+        """Nothing lies on the reader: a sticker that was to get its link was taken away too early."""
+        from . import stickers
+        stickers.away("usb")
 
     def _write_link(self, backend, uid: bytes) -> None:
         """A sticker lies on the reader: write the link for phones onto it, if there is one for it."""

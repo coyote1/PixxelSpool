@@ -282,6 +282,10 @@ void BambuPN532::handle_target_(const std::vector<uint8_t> &resp) {
   if (resp.size() < 6 || resp[0] != 1 || resp.size() < 6u + resp[5]) {
     if (this->missed_ < 255 && ++this->missed_ >= 5)
       this->current_uid_.clear();  // gone for ~1.5 s: the same spool may be scanned again
+    if (this->missed_ >= 5 && !this->write_uid_.empty() && !this->write_away_) {
+      this->write_away_ = true;    // taken away too early: PixxelSpool says so at once, here it goes on waiting for it
+      this->on_written_.call(this->write_uid_, "away");
+    }
     return;
   }
   this->missed_ = 0;
@@ -374,6 +378,7 @@ void BambuPN532::write_tag(const std::string &uid, const std::string &data) {
   this->write_uid_ = uid;
   this->write_tries_ = 0;
   this->write_seen_ = false;
+  this->write_away_ = false;
   this->write_until_ = millis() + WRITE_MS;
 }
 
