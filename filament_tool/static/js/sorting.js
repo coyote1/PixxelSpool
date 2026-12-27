@@ -200,7 +200,7 @@ function drawModeBar() {
 }
 function drawSortBar() {
   document.body.classList.toggle("sorting", SORT.on);
-  drawModeBar();
+  drawModeBar(); drawBare();
   const m = tidyMode();
   const bar = $("#sortbar"); if (!bar) return;
   document.body.classList.toggle("tidyprev", m === 2 && !SORT.before);

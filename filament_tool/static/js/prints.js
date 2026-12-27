@@ -233,8 +233,9 @@ function usageEditor(det, p, list, done, cancelled) {
     .sort((a, b) => (b.ams_slot ? 1 : 0) - (a.ams_slot ? 1 : 0) || title(a).localeCompare(title(b)));
   const opt = (sel) => `<option value="">${esc(L("Choose spool …"))}</option>` + spools.map((s) => `<option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(title(s))}${s.ams_slot ? " · " + esc(amsWhere(s)) : s.slot_id ? " · " + esc(s.slot_id) : ""}</option>`).join("");
   const dot = (sid) => sw(spools.find((s) => s.id === +sid) || null);
-  const row = (sid, g) => `<div class="urow">${dot(sid)}<select aria-label="${esc(L("Spool"))}">${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
-  const gramsOf = (i) => gramsIn(i) || 0;
+  const row = (sid, g) => `<div class="urow">${dot(sid)}<select aria-label="${esc(L("Spool"))}">${opt(sid)}</select><input type="text" inputmode="decimal" autocomplete="off" value="${g == null ? "" : String(inW(Math.round(g * 10) / 10)).replace(".", DEC())}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
+  // no number field: a browser that is not in the language of the app drops the comma of "12,5" there, and 125 g were saved
+  const gramsOf = (i) => i.dataset.g && i.value === i.defaultValue ? +i.dataset.g : outW(plainNum(i.value)) || 0;
   const start = (p.detail || []).filter((d) => d.grams > 0);
   const box = document.createElement("div"); box.className = "ueditor";
   box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")
@@ -252,7 +253,7 @@ function usageEditor(det, p, list, done, cancelled) {
     if (e.target.closest("[data-ucancel]")) { box.remove(); cancelled?.(); }
     if (e.target.closest("[data-usave]")) {
       // "-5" or "1e" is a slip of the finger, not "no filament": saved, it would take the amounts of the print away without a word
-      const bad = [...rowsEl.querySelectorAll("input")].find((i) => i.validity.badInput || +i.value < 0);
+      const bad = [...rowsEl.querySelectorAll("input")].find((i) => i.value.trim() && !(+plainNum(i.value) >= 0));
       if (bad) { toast(L("Please enter a number")); return bad.focus(); }
       const rows = [...rowsEl.querySelectorAll(".urow")].map((r) => ({ spool_id: r.querySelector("select").value || null, grams: gramsOf(r.querySelector("input")) })).filter((r) => r.grams > 0);
       if (rows.some((r) => !r.spool_id) && !await askConfirm(L("Some amounts have no spool: they count for the grams, but without a price."))) return;

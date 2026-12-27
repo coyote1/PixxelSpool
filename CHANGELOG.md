@@ -160,6 +160,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Tidying without a reserve** also works when a color lies twice in a storage.
 - **Signed out while a window is open:** the page with the password now lies in front of it, not behind it.
 - **Labels:** if the QR codes do not come, PixxelSpool says so and prints nothing without them.
+- **Amounts of a print by hand:** “12,5” now counts as twelve and a half in every browser. In a browser that is not in the language of PixxelSpool it could become 125 g.
 - **PixxelSpool not reachable:** backups, imports, invoices and receipts say so in your language.
 - **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
 - **An order with the same color as a spool and as a refill:** after editing it, the prices of the spools match what you paid again.

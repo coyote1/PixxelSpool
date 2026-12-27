@@ -97,6 +97,11 @@ function switchView(was) {
   ghostFade(was === "list" ? parts[1] : parts[0]); drawStorage();
   if (!calmOn()) parts.forEach((x, i) => { if (x.offsetHeight && (i < 2 || !seen[i])) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); });
 }
+// a storage without any spool says how to begin (not while a slot is chosen or the storage is being arranged: asked again when that starts or ends)
+function drawBare() {
+  const bare = !pick && !tidyMode() && !!overview && !allSpools().length; $("#nospools").hidden = !bare;
+  if (bare) patchHtml($("#nospools"), blankCard("shelf", L("No spools in stock."), L("Put a spool on the reader, and PixxelSpool shows you its slot. Without a reader you add it by hand."), "", "", `<button type="button" class="primary" data-optgo="manualtool">${L("Add spool manually")}</button>`));
+}
 function drawStorage() {
   if (FROZEN) return;
   document.body.classList.toggle("cabdetail", cabMode === "detail");
@@ -112,9 +117,7 @@ function drawStorage() {
   ordMenu(asList || !CABS().length);   // every device: the order suggestion works without a mouse, dragging only with one
   $("#today").hidden = !$("#today .tchip");
   $("#cabs").hidden = asList;
-  // a storage without any spool says how to begin (not while a slot is chosen or the storage is being arranged)
-  const bare = !allSpools().length && !pick && !tidyMode(); $("#nospools").hidden = !bare;
-  if (bare) patchHtml($("#nospools"), blankCard("shelf", L("No spools in stock."), L("Put a spool on the reader, and PixxelSpool shows you its slot. Without a reader you add it by hand."), "", "", `<button type="button" class="primary" data-optgo="manualtool">${L("Add spool manually")}</button>`));
+  drawBare();
   $("#ovhead").hidden = asList || !overview.slots.some((s) => s.kind === "overflow");
   const cabs = CABS();
   // phones: one "View" menu instead of "Select" and the grid/list and front/back switches (they need a row of their own there)

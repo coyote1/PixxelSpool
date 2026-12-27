@@ -102,6 +102,7 @@ function markPick() {
   document.querySelectorAll(".target, .swaptarget").forEach((e) => e.classList.remove("target", "swaptarget"));   // #136: the orange swap marks too
   if (!pick) fadeHide($("#pickhint")); else fadeShow($("#pickhint"));
   document.body.classList.toggle("picking", !!pick);   // phones: the spool card steps aside so the slots can be tapped
+  drawBare();
   if (cabMode === "list" && $("#spoollist").hidden === !pick) return drawStorage();   // grid while picking a slot, list again after
   if (!pick) return;
   $("#pickhint").innerHTML = `<b>${esc(pick.label)}</b><button id="pickcancel">${T("cancel")}</button>`;
