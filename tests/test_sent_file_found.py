@@ -5,12 +5,14 @@ import io
 import types
 from helper import begin, clear, done, new_spool, ok, print_file, prints, put_in, step, tray, unit, used, watcher
 from filament_tool import archive, bambu, live, printerfiles
+from filament_tool import watcher as looks
 from filament_tool.api import control, machines, printfiles, signin
 
 begin(archive=True)
 signin.adv_why = lambda: ""
 bambu.get = lambda pid: {"id": pid, "ip": "192.0.2.1", "serial": "", "code": "12345678", "on": True}
 card: dict = {}
+AMS = unit(tray(0), {"id": "1"}, {"id": "2"}, {"id": "3"}, bits="1")
 
 
 class Card:
@@ -45,25 +47,33 @@ class Once:     # the file is read at once, not beside it
 
 real = bambu.threading
 bambu.threading = types.SimpleNamespace(**{k: getattr(real, k) for k in ("Event", "Lock", "RLock")}, Thread=Once)
+looks.threading = types.SimpleNamespace(**{k: getattr(real, k) for k in ("Event", "Lock", "RLock")}, Thread=lambda target, args=(), **_: Once(target, args))
 old = print_file(((1, "PLA", "FF0000", 100),), 200, files={"Metadata/plate_1.gcode": "G1 X1"}).getvalue()
 new = print_file(((1, "PLA", "FF0000", 30),), 100, files={"Metadata/plate_1.gcode": "G1 X2"}).getvalue()
 
 
-def run(left=100, then=None, **files):
+def app():
+    p = bambu.BambuThread("t1", machines._bambu_changed)
+    p._serial, p.state, p.fresh = "", {"status": "connected"}, True
+    live.printers.clear()
+    live.printers["t1"] = p
+    w = watcher()
+    looks.LATE_WAITS = (0,)     # a print that was over already: its file is read at once
+    return p, w
+
+
+def run(left=100, then=None, anew=None, **files):
     """Send the new file with PixxelSpool, print it to its end: (grams booked, the archived file named by the print, path sent).
-    then(p, w, job, a): something else afterwards"""
+    anew: PixxelSpool begins anew in the middle of it, the printer then says this. then(p, w, job, a): something else afterwards"""
     clear()
     card.clear()
     card.update({"/" + k.replace("__", "/") + ".gcode.3mf": v for k, v in files.items()})
     control.start_pending.clear()
-    p = bambu.BambuThread("t1", machines._bambu_changed)
-    p._serial, p.state, p.fresh = "", {"status": "connected"}, True
+    p, w = app()
     said = []
     p.request = lambda m, w=4: said.append(m["print"]) or {"ok": True, "reason": ""}
-    live.printers.clear()
-    live.printers["t1"] = p
-    w, a = watcher(), new_spool(remain_pct=100)
-    step(p, w, gcode_state="IDLE", ams=unit(tray(0), {"id": "1"}, {"id": "2"}, {"id": "3"}, bits="1"))
+    a = new_spool(remain_pct=100)
+    step(p, w, gcode_state="IDLE", ams=AMS)
     put_in("AMS 1 · Slot 1", a)
     sha = archive.keep(new, "Cube.gcode.3mf")
     printfiles.send_print(sha, {"printer": "t1", "plate": 1, "slots": {"1": 0}})
@@ -72,6 +82,9 @@ def run(left=100, then=None, **files):
     step(p, w, gcode_state="PREPARE", mc_percent=0, mc_remaining_time=left, ams_mapping=cmd["ams_mapping"], **job)
     step(p, w, gcode_state="RUNNING", mc_percent=1, mc_remaining_time=left, layer_num=1, total_layer_num=100)
     step(p, w, mc_percent=60, mc_remaining_time=left * .4, layer_num=60)
+    for _ in range(2 if anew else 0):
+        p, w = app()
+        step(p, w, ams=AMS, **{"gcode_state": "RUNNING", "mc_percent": 60, "mc_remaining_time": left * .4, "layer_num": 60, "total_layer_num": 100, **job, **anew})
     step(p, w, gcode_state="FINISH", mc_percent=100, mc_remaining_time=0)
     if then:
         then(p, w, job, a)
@@ -114,6 +127,13 @@ for name, wait in (("never begun, the older one from the slicer afterwards", Tru
     got = run(200, cache__Cube=old)
     ok(name, got[:2] == ([100], [False]) if wait else got[:2] == ([30], [True]), got)
 printfiles.send_print = real_send
+
+for name, anew in (("PixxelSpool begins anew in the middle of it", {"mc_percent": 60}), ("... after a power cut", {"gcode_state": "PAUSE", "subtask_name": "Cube.gcode.3mf"}),
+                   ("... and it is over by then", {"gcode_state": "FINISH", "mc_percent": 100, "mc_remaining_time": 0})):
+    got = run(anew=anew, cache__Cube=old)
+    ok(name, got[:2] == ([30], [True]), got)
+got = run(then=again, anew={"mc_percent": 60}, cache__Cube=old)
+ok("... and the older one printed from the slicer afterwards", got[:2] == ([30, 100], [True, False]), got)
 
 # refused by the printer, or its file is gone from there: as for any other print
 p = bambu.BambuThread("t2", lambda *a, **k: None)

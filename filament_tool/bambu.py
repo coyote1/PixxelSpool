@@ -925,15 +925,16 @@ def _other_print(old: tuple, new: tuple) -> bool:
 
 
 def kept_print(pid: str, jb: dict) -> tuple:
-    """(ams_mapping, plate) of the print a printer reports first after a restart, as the watcher stored them (watcher._save_seats):
-    the A1 says its slots only at the start of a print, its plate never. ([], 0) when it is not that print: less far than it was then."""
+    """(ams_mapping, plate, path of the file PixxelSpool sent) of the print a printer reports first after a restart, as the watcher stored
+    them (watcher._save_seats): the A1 says its slots only at the start of a print, its plate never. ([], 0, "") when it is not that
+    print: less far than it was then."""
     try:
         with db.session() as conn:
-            r = conn.execute("SELECT log, slots, plate FROM seats WHERE printer = ? AND task = ?", (pid, jb["task"])).fetchone()
-        at, *kept = (json.loads(r["log"] or "[]"), json.loads(r["slots"] or "[]"), r["plate"] or 0) if r else ([], [], 0)
+            r = conn.execute("SELECT log, slots, plate, file FROM seats WHERE printer = ? AND task = ?", (pid, jb["task"])).fetchone()
+        at, *kept = (json.loads(r["log"] or "[]"), json.loads(r["slots"] or "[]"), r["plate"] or 0, r["file"] or "") if r else ([], [], 0, "")
     except (sqlite3.Error, ValueError):
-        return [], 0
-    return tuple(kept) if jb["state"] in ("finish", "failed") or not at or at[-1][1] <= (jb["progress"] or 0) + 1 else ([], 0)
+        return [], 0, ""
+    return tuple(kept) if jb["state"] in ("finish", "failed") or not at or at[-1][1] <= (jb["progress"] or 0) + 1 else ([], 0, "")
 
 
 def runs_again(task: str, was: float, now: float, gap: float) -> bool:
@@ -2256,7 +2257,7 @@ class BambuThread(threading.Thread):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
                 # on the printer itself): better none than the wrong slots
                 pr.pop("ams_mapping")
-            slots, plate = kept_print(self.pid, job(self.raw)) if not self._jstate and pr.get("gcode_state") else ([], 0)
+            slots, plate, path = kept_print(self.pid, job(self.raw)) if not self._jstate and pr.get("gcode_state") else ([], 0, "")
             if slots and not _mapping(pr):
                 pr["ams_mapping"] = slots       # _map_at stays 0: the next print does not take them over
             ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
@@ -2303,7 +2304,7 @@ class BambuThread(threading.Thread):
                 self._sent = None       # that one is long over: the same name again came from elsewhere
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
         if plate and not self._sent:
-            self._sent = (jb["name"], plate, 0.0, self.print_no)        # 0.0: long ago, so the next print does not take it over
+            self._sent = (jb["name"], plate, 0.0, self.print_no - 1, path)        # 0.0: long ago, so the next print does not take it over
         if self._was_active and jb["state"] in ("finish", "failed"):
             self._map_at = 0.0      # its slots go with it, however short it was: the next one from the printer's screen may take others
         if not self._was_active or _task_id(pr):        # nothing said for a moment: the one before stays known, to tell the next one from it
@@ -2404,6 +2405,10 @@ class BambuThread(threading.Thread):
     def plate_now(self) -> int:
         """The plate of the running print, 0 when it is not known (yet)."""
         return self._plate or self._sent_plate(job(self.snapshot()))
+
+    def sent_now(self) -> tuple:
+        """(plate, path of the file) of the running print to keep over a restart, see kept_print()."""
+        return self.plate_now(), self._sent_path(job(self.snapshot()))
 
     def _sent_plate(self, jb: dict) -> int:
         """The plate PixxelSpool started this job with, 0 when it was started elsewhere."""

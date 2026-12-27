@@ -1091,6 +1091,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE seats ADD COLUMN slots TEXT")
     if "plate" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which plate of its file: the A1 does not say it (bambu.kept_print)
         conn.execute("ALTER TABLE seats ADD COLUMN plate INTEGER")
+    if "file" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:     # where the file PixxelSpool sent for it lies on the printer (bambu.kept_print)
+        conn.execute("ALTER TABLE seats ADD COLUMN file TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     if "spool_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(stickers)")}:
