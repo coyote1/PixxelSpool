@@ -72,13 +72,24 @@ scans.on_tag(tag(A), "r1")
 ok("scan opens the color", scans.last_scan["kind"] == "sample" and "fresh" not in scans.last_scan)
 ok("clock", clocks._scan_view(scans.last_scan)["k"] in ("spool", "empty"))
 
-# another color takes the sticker
+# another color takes the sticker, but not without a question
+stickers.expect("color", pid2, U + f"color={pid2}")
+scans.on_tag(tag(A), "r0")
+with db.session() as c:
+    ok("asked first", (scans.last_scan["kind"], scans.last_scan["product"]["id"], scans.last_scan["uid"]) == ("sample", pid, A)
+       and scans.last_scan.get("msg") and stickers.of_color(c, pid) and not stickers.of_color(c, pid2), scans.last_scan)
+    ok("released", scanning.release_sticker(c, A) == (A, None))
 stickers.expect("color", pid2, U + f"color={pid2}")
 scans.on_tag(tag(A), "r0")
 ok("moved to another color", scans.last_scan["product"]["id"] == pid2)
 ok("old firmware", stickers.for_wireless(O, A) == {} and events[-1]["state"] == "old")
 
 # spool
+stickers.expect("spool", sid, U + f"spool={sid}")
+scans.on_tag(tag(A), "r1")
+ok("a sample stays one until asked", scans.last_scan["kind"] == "sample" and scans.last_scan.get("msg"), scans.last_scan)
+with db.session() as c:
+    scanning.release_sticker(c, A)
 stickers.expect("spool", sid, U + f"spool={sid}")
 scans.on_tag(tag(A), "r1")
 ok("linked to the spool", scans.last_scan["kind"] == "linked" and scans.last_scan["spool"]["id"] == sid, scans.last_scan)
@@ -264,6 +275,12 @@ audit.scan = keep
 with db.session() as c:
     c.execute("UPDATE spools SET tray_uid=NULL,tag_uid=NULL WHERE id=?", (sid,))
     c.execute("DELETE FROM stickers WHERE uid=?", (C,))
+spools.spool_sticker_add(Request2, sid, {})
+r = readers.wreader_scan(Request, {"uid": D})
+ok("beside another spool's Bambu tag: it stays there until asked", "write" not in r and scans.last_scan.get("msg") and scans.last_scan["uid"] == D
+   and scans.last_scan["spool"]["id"] == bid, scans.last_scan)
+with db.session() as c:
+    scanning.release_sticker(c, D)
 spools.spool_sticker_add(Request2, sid, {})
 r = readers.wreader_scan(Request, {"uid": D})
 ok("moves to another spool", r["kind"] == "linked" and scans.last_scan["spool"]["id"] == sid, r)

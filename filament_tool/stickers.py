@@ -120,6 +120,13 @@ def bind_spool(conn: sqlite3.Connection, uid: str, spool_id: int) -> dict:
     return sp
 
 
+def elsewhere(conn: sqlite3.Connection, uid: str, what: str, ref: int) -> bool:
+    """This sticker is on another color sample, or beside the Bambu tag of another spool."""
+    r = conn.execute("SELECT s.id AS spool, p.id AS color FROM stickers t LEFT JOIN spools s ON s.id = t.spool_id AND s.tray_uid IS NOT NULL "
+                     "LEFT JOIN products p ON p.id = t.product_id WHERE t.uid = ?", (uid,)).fetchone()
+    return r is not None and any(r[k] and (k, r[k]) != (what, ref) for k in ("spool", "color"))
+
+
 def own_tag(tag: dict) -> dict:
     """Read beside a Bambu tag: goes on as the tag of its spool."""
     if not tag.get("plain"):
