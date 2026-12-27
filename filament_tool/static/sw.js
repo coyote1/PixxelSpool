@@ -14,7 +14,7 @@ self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "PixxelSpool", {
-    body: d.body || "", tag: d.tag || undefined, icon: ICON, badge: ICON,
+    body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: ICON, badge: ICON,      // renotify: one that takes the place of an older one is heard, too
     data: { url: d.url || "/" },
   }));
 });

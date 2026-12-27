@@ -1,7 +1,7 @@
 """A print that stops: told each time, also when a long print stops twice at the same percent (tried again, and the filament is
 stuck again). With the camera picture also when the error is told in the same message. And when it stopped while PixxelSpool was off."""
 import time
-from helper import Clock, begin, clear, done, ok, printer, step, tray, unit, watcher
+from helper import ROOT, Clock, begin, clear, done, ok, printer, step, tray, unit, watcher
 from filament_tool import hms, push
 from filament_tool import watcher as W
 
@@ -49,4 +49,6 @@ for number in ("7", "0"):       # with an id of its own, and started at the prin
     run(45, number)
     got.append(stop(300))
     ok("paused, a moment later once more, and after minutes", [len(x) for x in got] == [1, 0, 1], got)
+sw = (ROOT / "filament_tool" / "static" / "sw.js").read_text(encoding="utf-8")
+ok("it has the name of the one before, which may still stand on the phone: heard all the same", "renotify: !!d.tag" in sw)
 done()
