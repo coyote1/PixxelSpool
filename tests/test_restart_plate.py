@@ -86,6 +86,7 @@ p, w, a = begun()
 p, w = app()
 go_on(p, w)
 step(p, w, gcode_state="FINISH", mc_percent=100, mc_remaining_time=0)
+bambu.time.sleep(1.1)       # two prints without an id are told apart by the second they began
 p._map_at = bambu.time.time()
 step(p, w, gcode_state="PREPARE", mc_percent=0, mc_remaining_time=200, layer_num=0, ams_mapping=[0])
 step(p, w, gcode_state="RUNNING", mc_percent=1, mc_remaining_time=200)
