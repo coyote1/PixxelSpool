@@ -58,10 +58,10 @@ if run:
     ok("a Bambu spool is not the sticker: the window goes on waiting and says which one it was", r.get("bambu") == [True] * 3 and r.get("bambu_after")
        == [0, True, ["PETG Blue #9", "Blue was not stored. Scan the spool again.", "ABS was not stored. Scan the spool again."]], (r.get("bambu"), r.get("bambu_after")))
     take = 'POST{"take":"04AA"}'
-    ok("one on a color sample: asked", r.get("sample") == [["NFC sticker|This sticker already belongs to Color sample: PETG Blue. Use it here from now on?"], take, True, 0], r.get("sample"))
-    ok("one on a spool, for a color", r.get("color") == [["NFC sticker|This sticker already belongs to PETG Blue #9. Use it here from now on?"], take, True, 0], r.get("color"))
+    ok("one on a color sample: asked", r.get("sample") == [["PLA Red #7|This sticker already belongs to Color sample: PETG Blue. Use it here from now on?"], take, True, 0], r.get("sample"))
+    ok("one on a spool, for a color", r.get("color") == [["Color sample: PLA Red|This sticker already belongs to PETG Blue #9. Use it here from now on?"], take, True, 0], r.get("color"))
     ok("placed before the button was pressed: for this spool", r.get("early") == [["New sticker tag|PLA Red #7"], take, True, 0], r.get("early"))
-    ok("no: nothing happens, the window stays", r.get("no") == [["NFC sticker|This is another sticker. Use it here from now on? The one used so far is unlinked."], 0, False, 0], r.get("no"))
+    ok("no: nothing happens, the window stays", r.get("no") == [["PLA Red #7|This is another sticker. Use it here from now on? The one used so far is unlinked."], 0, False, 0], r.get("no"))
     ok("not waiting: another spool opens as ever", r.get("look") == [False, 1], r.get("look"))
     ok("written before the list came: said, not waiting on", r.get("written") == [False, "written"], r.get("written"))
     ok("left or loaded again while it waits: the next sticker is not for it any more", r.get("left") == [0, "api/linktag/cancel", 0, 1], r.get("left"))

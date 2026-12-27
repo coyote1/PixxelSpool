@@ -83,8 +83,9 @@ async function stickTake(c, r) {
   const x = r.product || r.spool, one = c.what === "spool" && !c.data.bambu && c.data.stickers.length > 0;
   const text = r.kind === "plain" ? L("This is another sticker. Use it here from now on?")
     : L("This sticker already belongs to {0}. Use it here from now on?", r.product ? L("Color sample: {0}", `${x.line} ${cname(x)}`) : `${x.line} ${cname(x)} #${x.no ?? x.id}`);
-  const yes = first ? await askConfirm(c.what === "color" ? L("Color sample: {0}", `${c.p.line} ${cname(c.p)}`) : `${c.p.line} ${cname(c.p)} #${c.p.no ?? c.p.id}`, { title: L("New sticker tag"), ok: L("Attach a sticker") })
-    : await askConfirm(text + (one ? " " + L("The one used so far is unlinked.") : ""), { title: L("NFC sticker"), ok: L("Use it here") });
+  const here = c.what === "color" ? L("Color sample: {0}", `${c.p.line} ${cname(c.p)}`) : `${c.p.line} ${cname(c.p)} #${c.p.no ?? c.p.id}`;      // the window behind the question is blurred: it says itself what "here" is
+  const yes = first ? await askConfirm(here, { title: L("New sticker tag"), ok: L("Attach a sticker") })
+    : await askConfirm(text + (one ? " " + L("The one used so far is unlinked.") : ""), { title: here, ok: L("Use it here") });
   c.asks = false; if (!yes || stickSheet !== c) return;
   try {
     const w = await api(stickApi(c), { method: "POST", body: { take: r.uid } });
