@@ -102,6 +102,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         </div>
         <div id="audittool">
           <div class="optrow"><span>Stock check<small class="ohint">Go slot by slot and place each spool on the reader: you see what is missing or misplaced. Only what you confirm at the end is saved.</small></span><button class="small" id="auditstart">Start</button></div>
+          <label class="optrow" id="auditweighrow"><span>Weigh opened spools as well<small class="ohint">For the scale with a display: the spool of each slot shows there by itself, its weight is saved right away. At the end you see what has changed and can undo it.</small></span><span class="tgl"><input type="checkbox" role="switch" id="auditweigh"><span class="tglui" aria-hidden="true"></span></span></label>
           <div id="auditbox"></div>
         </div>
         <div class="optrow"><span>How do NFC stickers work?<small class="ohint">For spools from other brands: with a sticker, the reader knows them like Bambu spools.</small></span><button class="small" id="bfHelp">Show</button></div>

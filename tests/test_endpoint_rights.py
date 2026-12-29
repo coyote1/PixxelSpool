@@ -76,6 +76,8 @@ OWNER = """
 /api/audit/guess POST
 /api/audit/start POST
 /api/audit/stop POST
+/api/audit/unweigh POST
+/api/audit/weigh POST
 /api/backup/download GET POST
 /api/backup/restore POST
 /api/backups GET

@@ -302,6 +302,31 @@ def keep_books(rid: str, sid: Optional[int] = None) -> None:
     wireless_reader.changed()
 
 
+def _as_before(conn, u: dict) -> None:
+    """The spool as it was before the weight in u (what weigh() keeps in "undo"), unless it has changed since."""
+    sp = logic.get_spool(conn, u["spool"])
+    if sp["remain_pct"] is None or abs(brands.net_g(sp) * float(sp["remain_pct"]) / 100 - u["rest_g"]) > 2:
+        raise ValueError("The spool has changed since, nothing was undone")
+    cols = {k: v for k, v in u["cols"].items() if k in _UNDO_COLS}
+    conn.execute(f"UPDATE spools SET {', '.join(k + ' = ?' for k in cols)} WHERE id = ?", (*cols.values(), u["spool"]))
+    # its history entries, also "opened" (a trigger writes it when a spool gets its first weight below 98 %)
+    for i, (t, extra) in enumerate((("usage", ""), ("events", " AND action IN ('weighed', 'opened')"), ("weighings", ""))):
+        conn.execute(f"DELETE FROM {t} WHERE spool_id = ? AND id > ? AND id <= ?{extra}", (u["spool"], u["after"][i], u["upto"][i]))
+    learning.refresh(conn, u["spool"])
+
+
+def undo_later(u: dict) -> None:
+    """A weight of the stock check goes back out of the books (audit.py keeps what is needed for it until the check ends)."""
+    with _lock:
+        with db.session(write=True) as conn:
+            _as_before(conn, u)
+        _last.pop(u["spool"], None)
+        for st in _st.values():
+            if (st.get("undo") or {}).get("spool") == u["spool"]:
+                st.pop("undo")
+    broadcast({"type": "changed"})
+
+
 def undo(rid: str, sid: Optional[int] = None) -> dict:
     """The weight just taken goes back out of the books: the spool is as before, its history entry is gone."""
     with _lock:
@@ -311,14 +336,7 @@ def undo(rid: str, sid: Optional[int] = None) -> dict:
             raise ValueError("This weight can no longer be undone")
         with db.session(write=True) as conn:
             sp = logic.get_spool(conn, u["spool"])
-            if sp["remain_pct"] is None or abs(brands.net_g(sp) * float(sp["remain_pct"]) / 100 - u["rest_g"]) > 2:
-                raise ValueError("The spool has changed since, nothing was undone")
-            cols = u["cols"]
-            conn.execute(f"UPDATE spools SET {', '.join(k + ' = ?' for k in cols)} WHERE id = ?", (*cols.values(), u["spool"]))
-            # its history entries, also "opened" (a trigger writes it when a spool gets its first weight below 98 %)
-            for i, (t, extra) in enumerate((("usage", ""), ("events", " AND action IN ('weighed', 'opened')"), ("weighings", ""))):
-                conn.execute(f"DELETE FROM {t} WHERE spool_id = ? AND id > ? AND id <= ?{extra}", (u["spool"], u["after"][i], u["upto"][i]))
-            learning.refresh(conn, u["spool"])
+            _as_before(conn, u)
         st.pop("undo")
         st["kept"] = {"spool": u["spool"], "g": int(round(u["rest_g"] + brands.tare_g(sp)))}
         _last.pop(u["spool"], None)

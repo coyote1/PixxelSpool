@@ -4,7 +4,7 @@ let listSort = pref("listSort", "name"), listDesc = pref("listDesc", "0") === "1
 const LIST_SORTS = [["name", "Name"], ["rest", "Remaining"], ["place", "Place"], ["date", "Date"], ["color", "Color"], ["opened", "Opened"], ["price", "Price"], ["mat", "Material"]];
 // filters: materials (any of them) plus flags (all of them)
 let listFilter = (() => { try { const f = JSON.parse(pref("listFilter", "{}")); return { mat: f.mat || [], flags: f.flags || [] }; } catch (e) { return { mat: [], flags: [] }; } })();
-const LIST_FLAGS = [["opened", "Opened", (sp) => !!sp.opened_at], ["unopened", "Unopened", (sp) => !sp.opened_at], ["ams", "In AMS", (sp) => !!sp.ams_slot], ["refill", "Refills", (sp) => !!sp.is_refill]];
+const LIST_FLAGS = [["opened", "Opened", (sp) => !!sp.opened_at], ["unopened", "Unopened", (sp) => !sp.opened_at], ["unweighed", "Never weighed", (sp) => spoolPct(sp) !== 100 && !sp.measured_at], ["ams", "In AMS", (sp) => !!sp.ams_slot], ["refill", "Refills", (sp) => !!sp.is_refill]];
 // date of a spool for the list: when it arrived, else when it was added to PixxelSpool
 const spoolDay = (sp) => String(sp.received_at || sp.created_at || "").slice(0, 10);
 // the material of a line; lines of other brands start with the brand ("GEETEC PLA Silk"), so it is looked for

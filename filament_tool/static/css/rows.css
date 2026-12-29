@@ -179,6 +179,7 @@ label > .dayin { padding: 0 12px; background: color-mix(in srgb, var(--ink) 6%, 
 @media (max-width: 560px) { .auditnow .audititems li { flex-wrap: wrap; } #auditbox .audititems .abtns { flex: 1 1 100%; flex-wrap: nowrap; } .auditnow .audititems .abtns button { flex: 1 1 0; min-height: 46px; }
   .auditnow > .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .auditnow > .actions > .grow { display: none; } .auditnow > .actions > button { min-height: 44px; margin: 0; } .auditnow > .actions > :only-child { grid-column: 1 / -1; } .auditsum { grid-template-columns: repeat(3, minmax(0, 1fr)); } .auditsum span { padding: 10px; font-size: 12.5px; hyphens: auto; } }
 .auditsum span { border-radius: 14px; }
+.auditw { display: block; margin-top: 3px; } .auditw .icon { width: 15px; height: 15px; vertical-align: -2px; } .auditlive .scaletake { margin-top: 12px; }
 /* ---- history for troubleshooting */
 .logbar { gap: 8px; } .logbug { margin-top: 14px; } #logtool > .sub { font-size: 13.5px; line-height: 1.45; } #logtool .logbox:empty { display: none; } #logtool .logbar input { min-height: 36px; border-color: transparent; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
 @media (max-width: 560px) { #loglvl { width: 100%; } #loglvl button { flex: 1 1 auto; } .logbar input { flex: 1 1 100%; } .logbar > :is(button, a.btn) { flex: 1 1 0; } }

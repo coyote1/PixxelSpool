@@ -5284,5 +5284,22 @@
  "Link for your phone still missing": "Link fürs Handy fehlt noch",
  "Not written yet": "Noch nicht beschrieben",
  "Hold the sticker still on the reader again until it beeps.": "Halte den Aufkleber noch einmal ruhig an den Leser, bis es piept.",
- "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "Die Rolle steht jetzt auf dem Display der Waage. Leg sie auf, das Gewicht wird von selbst gespeichert."
+ "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "Die Rolle steht jetzt auf dem Display der Waage. Leg sie auf, das Gewicht wird von selbst gespeichert.",
+ "For the scale with a display: the spool of each slot shows there by itself, its weight is saved right away. At the end you see what has changed and can undo it.": "Für die Waage mit Display: Die Rolle des jeweiligen Platzes erscheint dort von selbst, ihr Gewicht wird sofort gespeichert. Am Ende siehst du, was sich geändert hat, und kannst es zurücknehmen.",
+ "Last weighed on {0}": "Zuletzt gewogen am {0}",
+ "Never weighed": "Noch nicht gewogen",
+ "No scale with a display is on. You can go on without weighing.": "Keine Waage mit Display ist an. Du kannst ohne Wiegen weitermachen.",
+ "Not opened yet, no need to weigh": "Ungeöffnet, Wiegen unnötig",
+ "Only the weight is missing: leave the spool on the scale, or go on with “Next”.": "Nur das Gewicht fehlt noch: Lass die Rolle auf der Waage liegen oder mach mit „Weiter“ weiter.",
+ "Put the spool from <b>{0}</b> on the scale: its weight is saved and it counts as here. “It’s here” goes on without weighing.": "Leg die Rolle von <b>{0}</b> auf die Waage: Ihr Gewicht wird gespeichert und sie gilt als da. Mit „Liegt da“ geht es ohne Wiegen weiter.",
+ "Show in the list": "In der Liste zeigen",
+ "Tap “Weigh” at a spool from <b>{0}</b> and put it on the scale. “It’s here” goes on without weighing.": "Tippe bei einer Rolle von <b>{0}</b> auf „Wiegen“ und leg sie auf die Waage. Mit „Liegt da“ geht es ohne Wiegen weiter.",
+ "That is far from what PixxelSpool expected. Was it the right spool?": "Das weicht stark vom gebuchten Bestand ab. War es die richtige Rolle?",
+ "The weights saved so far stay.": "Die schon gespeicherten Gewichte bleiben.",
+ "Undo weight": "Gewicht zurücknehmen",
+ "Weigh opened spools as well": "Angebrochene Rollen mitwiegen",
+ "never weighed": "noch nicht gewogen",
+ "{0} left, {1} in your stock before": "{0} übrig, vorher gebucht {1}",
+ "{0} opened spool was never weighed.": "{0} angebrochene Rolle wurde noch nie gewogen.",
+ "{0} opened spools were never weighed.": "{0} angebrochene Rollen wurden noch nie gewogen."
 }

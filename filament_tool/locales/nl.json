@@ -5284,5 +5284,22 @@
  "Link for your phone still missing": "Link voor je telefoon ontbreekt nog",
  "Not written yet": "Nog niet beschreven",
  "Hold the sticker still on the reader again until it beeps.": "Leg de sticker nog eens stil op de lezer tot hij piept.",
- "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "De spoel staat nu op het scherm van de weegschaal. Leg hem erop, het gewicht wordt vanzelf opgeslagen."
+ "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "De spoel staat nu op het scherm van de weegschaal. Leg hem erop, het gewicht wordt vanzelf opgeslagen.",
+ "For the scale with a display: the spool of each slot shows there by itself, its weight is saved right away. At the end you see what has changed and can undo it.": "Voor de weegschaal met scherm: de spoel van elke plek verschijnt daar vanzelf en het gewicht wordt meteen opgeslagen. Aan het eind zie je wat er veranderd is en kun je het ongedaan maken.",
+ "Last weighed on {0}": "Laatst gewogen op {0}",
+ "Never weighed": "Nooit gewogen",
+ "No scale with a display is on. You can go on without weighing.": "Er staat geen weegschaal met scherm aan. Je kunt doorgaan zonder te wegen.",
+ "Not opened yet, no need to weigh": "Nog niet geopend, wegen niet nodig",
+ "Only the weight is missing: leave the spool on the scale, or go on with “Next”.": "Alleen het gewicht ontbreekt nog: laat de spoel op de weegschaal liggen of ga verder met ‘Volgende’.",
+ "Put the spool from <b>{0}</b> on the scale: its weight is saved and it counts as here. “It’s here” goes on without weighing.": "Leg de spoel van <b>{0}</b> op de weegschaal: het gewicht wordt opgeslagen en ze telt als aanwezig. Met ‘Ligt hier’ ga je verder zonder te wegen.",
+ "Show in the list": "In de lijst tonen",
+ "Tap “Weigh” at a spool from <b>{0}</b> and put it on the scale. “It’s here” goes on without weighing.": "Tik bij een spoel van <b>{0}</b> op ‘Wegen’ en leg ze op de weegschaal. Met ‘Ligt hier’ ga je verder zonder te wegen.",
+ "That is far from what PixxelSpool expected. Was it the right spool?": "Dat wijkt sterk af van wat PixxelSpool verwachtte. Was het de juiste spoel?",
+ "The weights saved so far stay.": "De al opgeslagen gewichten blijven.",
+ "Undo weight": "Gewicht ongedaan maken",
+ "Weigh opened spools as well": "Geopende spoelen ook wegen",
+ "never weighed": "nooit gewogen",
+ "{0} left, {1} in your stock before": "{0} over, eerder {1} in je voorraad",
+ "{0} opened spool was never weighed.": "{0} geopende spoel is nooit gewogen.",
+ "{0} opened spools were never weighed.": "{0} geopende spoelen zijn nooit gewogen."
 }

@@ -81,7 +81,7 @@ function connectLive() {
     if (msg.type === "restuck" && restick?.id === msg.id) restick.win.close();      // answered on another screen
     if (msg.type === "toast") { beep(false); toast(tr(msg.text)); }
     // PixxelScale: a known spool was weighed on a scale with a reader
-    if (msg.type === "weighed") cydWeighed(msg), scaleWeighed(msg);
+    if (msg.type === "weighed") cydWeighed(msg), audit.active && audit.weigh && msg.state === "taken" || scaleWeighed(msg);      // the stock check says it itself
     // a spool taken off the scale a while ago counts as put back
     if (msg.type === "autoback") beep("place"), toast(L("{0} is back on {1}.", `${msg.spool.line} ${cname(msg.spool)}`, msg.spool.slot_id), { label: L("Undo"), run: async () => {
       try { await api(`api/spools/${msg.spool.id}/return/undo`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }
@@ -102,7 +102,7 @@ function connectLive() {
     if (msg.type === "timelapse" && lapData) loadLapse(0);      // a picture or a video came from a printer
     if (msg.type === "archive") { if (arcData) loadArchive(); if (prnLogOpen()) loadPrnLog(); }      // a file came in, or a print of one started or ended
     if (msg.type === "audit") {
-      if (msg.last && JSON.stringify(msg.last) !== JSON.stringify(audit.last)) beep(msg.last.kind === "ok");
+      if (msg.last && JSON.stringify(msg.last) !== JSON.stringify(audit.last)) beep(msg.last.kind === "ok" || msg.last.kind === "weighed" && !msg.weights?.[msg.last.spool.id]?.odd);
       // a new scan: a "next slot" still waiting is dropped (the scan decides, the server goes on by itself if it belongs there)
       if (msg.last && JSON.stringify(msg.last) !== JSON.stringify(audit.last)) { auditAuto = true; clearTimeout(auditNext); }
       audit = msg; drawAudit();
