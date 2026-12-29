@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from typing import Optional
+from typing import Callable, Optional
 
 from . import brands, db, scales, wireless_reader
 from .logic import SPOOL_SELECT, InventoryError, get_spool
@@ -152,10 +152,14 @@ def weigh(r: dict, spool_id, gross_g) -> dict:
         get_spool(conn, sid)
     with scales._lock:
         res = scales.weigh({**r, "step": 1, "popup": False}, sid, g, force=True, show=True)
+        undo = scales._state(r["id"]).get("undo")
     if "rest_g" not in res:
         raise Refused(res.get("weigh") or "")
     with db.session() as conn:
-        return {"spool": compact(get_spool(conn, sid)), "rest_g": res["rest_g"], "pct": res["pct"], "gross_g": g}
+        out = {"spool": compact(get_spool(conn, sid)), "rest_g": res["rest_g"], "pct": res["pct"], "gross_g": g}
+    if undo and undo["spool"] == sid:
+        on_weighed(undo, res["rest_g"])
+    return out
 
 
 # ---------------------------------------------------------------- a spool chosen in PixxelSpool ("Weigh"), and the live weight
@@ -163,7 +167,12 @@ def weigh(r: dict, spool_id, gross_g) -> dict:
 PICK_S = 180        # so long a spool chosen in PixxelSpool waits for its weight (as in the firmware, auto_save.h)
 FAST_S = 20         # so long the scale reports every second after a page asked for its weight
 SEEN_S = 25         # not heard from for this long: it is off (it reports every 10 s)
-_st: dict = {}      # scale id -> {"g", "steady", "seen", "fast_until", "pick": {"n", "spool", "until"}} (not saved)
+LOAD_G = 60         # less than this: nothing lies on it (as in the firmware, auto_save.h)
+# set by api/audit.py: (a stock check that weighs is running, the spool it wants on the scale next), and what a weight changed
+wanted: Callable[[], tuple] = lambda: (False, None)
+on_weighed: Callable[[dict, int], None] = lambda undo, rest_g: None
+_st: dict = {}      # scale id -> {"g", "steady", "seen", "fast_until", "pick": {"n", "spool", "until", "by"},
+                    #   "done" (the spool on it is saved already)} (not saved)
 
 
 def _state(rid: str) -> dict:
@@ -187,6 +196,8 @@ def heard(r: dict, w) -> dict:
     st.update(seen=now, g=round(g) if good else None, steady=good and w.get("steady") is True)
     if not r.get("cyd"):
         wireless_reader.keep(r, cyd=True)
+    if good:
+        _follow(r["id"], st, now)
     out, p = {}, st.get("pick")
     if p and now < p["until"]:
         if p["spool"] is None:
@@ -201,18 +212,55 @@ def heard(r: dict, w) -> dict:
     return out
 
 
-def pick(rid: str, spool_id: Optional[int]) -> None:
-    """This spool is the one that is weighed next (None: no longer)."""
+def _follow(rid: str, st: dict, now: float) -> None:
+    """A stock check that weighs: the spool of the slot it is at goes to the display by itself, while its page is open. Never
+    while a spool lies there whose weight is not saved yet: it would be saved for the next one."""
+    if st["g"] < LOAD_G:
+        st["done"] = False
+    p = st.get("pick")
+    p = p if p and now < p["until"] else None
+    if p and p.get("by") != "audit":        # chosen at a spool ("Weigh"): that one first
+        return
+    on, sid = wanted()
+    has = p["spool"] if p else None
+    if not on:
+        if has:
+            pick(rid, None, "audit")
+    elif sid != has and (st["g"] < LOAD_G or st.get("done")) and (sid is None or st.get("fast_until", 0) > now):
+        pick(rid, sid, "audit")
+
+
+def pick(rid: str, spool_id: Optional[int], by: str = "") -> None:
+    """This spool is the one that is weighed next (None: no longer). by: "audit" = the stock check chose it."""
     st, now = _state(rid), time.time()
     last = st.get("pick")
     if spool_id is None and not (last and last["spool"] and now < last["until"]):
         return
-    st["pick"] = {"n": max(int(now), (last or {}).get("n", 0) + 1), "spool": spool_id, "until": now + PICK_S}
+    st["pick"] = {"n": max(int(now), (last or {}).get("n", 0) + 1), "spool": spool_id, "until": now + PICK_S, "by": by}
     st["fast_until"] = now + FAST_S
 
 
 def weighed(rid: str) -> None:
-    _state(rid).pop("pick", None)
+    st = _state(rid)
+    st.pop("pick", None)
+    st["done"] = True
+
+
+def refused(rid: str) -> None:
+    """The weight can't be right: a stock check sends its spool again once the scale is empty, the display saves once per choice."""
+    st = _state(rid)
+    if (st.get("pick") or {}).get("by") == "audit":
+        st.pop("pick")
+
+
+def tag_read(rid: str) -> None:
+    """Another spool lies there, known by its tag: its weight comes first."""
+    _state(rid)["done"] = False
+
+
+def watched(rid: str) -> bool:
+    """A page is showing its weight, so it already reports every second."""
+    return _state(rid).get("fast_until", 0) > time.time()
 
 
 def live(rid: str) -> dict:

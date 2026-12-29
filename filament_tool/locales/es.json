@@ -5284,5 +5284,22 @@
  "Link for your phone still missing": "Falta el enlace para el móvil",
  "Not written yet": "Aún sin escribir",
  "Hold the sticker still on the reader again until it beeps.": "Vuelve a poner la pegatina quieta en el lector hasta que pite.",
- "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "La bobina aparece ahora en la pantalla de la báscula. Ponla encima y su peso se guarda solo."
+ "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "La bobina aparece ahora en la pantalla de la báscula. Ponla encima y su peso se guarda solo.",
+ "For the scale with a display: the spool of each slot shows there by itself, its weight is saved right away. At the end you see what has changed and can undo it.": "Para la báscula con pantalla: la bobina de cada hueco aparece allí sola y su peso se guarda al momento. Al final ves qué ha cambiado y puedes deshacerlo.",
+ "Last weighed on {0}": "Pesada por última vez el {0}",
+ "Never weighed": "Nunca pesadas",
+ "No scale with a display is on. You can go on without weighing.": "No hay ninguna báscula con pantalla encendida. Puedes seguir sin pesar.",
+ "Not opened yet, no need to weigh": "Sin abrir, no hace falta pesarla",
+ "Only the weight is missing: leave the spool on the scale, or go on with “Next”.": "Solo falta el peso: deja la bobina en la báscula o sigue con «Siguiente».",
+ "Put the spool from <b>{0}</b> on the scale: its weight is saved and it counts as here. “It’s here” goes on without weighing.": "Pon la bobina de <b>{0}</b> en la báscula: su peso se guarda y cuenta como presente. Con «Está aquí» sigues sin pesar.",
+ "Show in the list": "Mostrar en la lista",
+ "Tap “Weigh” at a spool from <b>{0}</b> and put it on the scale. “It’s here” goes on without weighing.": "Toca «Pesar» en una bobina de <b>{0}</b> y ponla en la báscula. Con «Está aquí» sigues sin pesar.",
+ "That is far from what PixxelSpool expected. Was it the right spool?": "Se aleja mucho de lo que esperaba PixxelSpool. ¿Era la bobina correcta?",
+ "The weights saved so far stay.": "Los pesos ya guardados se conservan.",
+ "Undo weight": "Deshacer el peso",
+ "Weigh opened spools as well": "Pesar también las bobinas abiertas",
+ "never weighed": "nunca pesada",
+ "{0} left, {1} in your stock before": "quedan {0}, antes figuraban {1}",
+ "{0} opened spool was never weighed.": "{0} bobina abierta no se ha pesado nunca.",
+ "{0} opened spools were never weighed.": "{0} bobinas abiertas no se han pesado nunca."
 }

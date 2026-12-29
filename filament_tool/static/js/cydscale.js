@@ -34,3 +34,25 @@ async function cydWeigh(dlg, pr, s) {
 }
 // a scale saved a weight (live.js): the window that waits for this spool is done
 function cydWeighed(msg) { if (cydWin && msg.spool?.id === cydWin.id && (msg.state === "taken" || msg.state === "used")) cydWin.close(msg); }
+
+// a stock check that weighs (audit.js): the live weight under its hint. While this asks, the scale reports every second and the
+// server sends it the spool of the slot (scale.py, _follow). It rests while the check is not in sight.
+async function cydAuditLive() {
+  if (cydAuditLive.on) return;
+  cydAuditLive.on = true;
+  let list = [], n = 0;
+  try {
+    while (audit.active && audit.weigh) {
+      if (!document.hidden && !auditReport && view === "tools" && $("#auditlive")) {
+        if (!list.length || n++ % 10 === 0) try { list = (await api("api/wreader/cyd")).scales; } catch (e) { list = []; }
+        const now = [];
+        for (const c of list) try { const d = await api(`api/wreader/${c.id}/pick`); if (d.ready) now.push([c.name, d]); } catch (e) {}
+        cydAuditLive.html = now.length ? now.map(([name, d]) => `<span class="scaletake">${icon("weigh")}<span>${esc(name)}</span><b${d.steady ? "" : ' class="sub"'}>${fmtW(Math.max(0, d.grams))}</b></span>`).join("")
+          : `<span class="sub">${esc(L("No scale with a display is on. You can go on without weighing."))}</span>`;
+        const box = $("#auditlive");
+        if (box && box.innerHTML !== cydAuditLive.html) box.innerHTML = cydAuditLive.html;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  } finally { cydAuditLive.on = false; cydAuditLive.html = ""; }
+}

@@ -34,20 +34,40 @@ function auditMisplaced(sp, at, short) {
 }
 // taken out for printing (e.g. on the external holder): not on its slot, but not missing either
 const auditOut = (sp) => !sp.ams_slot && sp.status === "in_use";
+// weighing on the way (the scale with a display, cydscale.js): opened spools only, one nobody opened yet is still full
+const weighWorth = (sp) => spoolPct(sp) !== 100;
+const auditToWeigh = (sp) => audit.weigh && !sp.ams_slot && weighWorth(sp) && !audit.weights?.[sp.id];
+// its tag was scanned, but its weight is still missing (after "It’s here" it is not weighed)
+const auditWaits = (sp) => auditToWeigh(sp) && audit.seen[sp.id]?.kind === "ok" && !audit.seen[sp.id].manual;
+const auditWeight = (w) => w.before_g == null ? L("{0} left", fmtW(w.rest_g)) : L("{0} left, {1} in your stock before", fmtW(w.rest_g), fmtW(w.before_g));
+const auditOdd = (w) => (w.odd ? ` <span class="badge bad">${esc(L("please check"))}</span>` : "");
+function auditWeighed(sp) {
+  if (!audit.weigh) return "";
+  const w = audit.weights?.[sp.id];
+  return `<span class="sub auditw">${w ? `${icon("weigh")} ${esc(auditWeight(w))}${auditOdd(w)}` : !weighWorth(sp) ? esc(L("Not opened yet, no need to weigh"))
+    : sp.measured_at ? esc(L("Last weighed on {0}", fmtDay(parseDay(String(sp.measured_at).slice(0, 10))))) : `<span class="badge info">${esc(L("never weighed"))}</span>`}</span>`;
+}
 function auditSpool(sp, here) {
   const st = audit.seen[sp.id];
   const mark = sp.ams_slot ? `<span class="badge info">${L("in AMS {0}", esc(amsWhere(sp)))}</span>`
     : auditOut(sp) && !st ? `<span class="badge info">${esc(L("taken out"))}</span>`
     : st?.kind === "missing" ? `<span class="badge bad">${L("missing")}</span>`
     : st ? `<span class="badge ok">✓ ${st.kind === "misplaced" ? L("found on {0}", esc(st.found_at ?? "")) : L("here")}</span>` : "";
-  const btn = sp.ams_slot ? "" : st ? `<button class="small" data-aundo="${sp.id}">${L("Undo")}</button>`
-    : `<button class="small" data-amiss="${sp.id}">${L("Missing")}</button><button class="small aokbtn" data-aok="${sp.id}" data-at="${esc(here ?? "")}">${L("It’s here")}</button>`;
-  return `<li>${sw(sp)}<span class="grow">${title(sp)} <span class="sub">${esc(sp.bambu_no ?? "")}${sp.tray_uid ? "" : " · " + L("no chip")}</span><br>${mark}</span><span class="abtns">${btn}</span></li>`;
+  const wb = auditToWeigh(sp) ? `<button class="small" data-aweigh="${sp.id}">${L("Weigh")}</button>` : "";
+  const btn = sp.ams_slot ? "" : st ? `<button class="small" data-aundo="${sp.id}">${L("Undo")}</button>${st.kind === "missing" ? "" : wb}`
+    : `${wb}<button class="small" data-amiss="${sp.id}">${L("Missing")}</button><button class="small aokbtn" data-aok="${sp.id}" data-at="${esc(here ?? "")}">${L("It’s here")}</button>`;
+  return `<li>${sw(sp)}<span class="grow">${title(sp)} <span class="sub">${esc(sp.bambu_no ?? "")}${sp.tray_uid ? "" : " · " + L("no chip")}</span><br>${mark}${auditWeighed(sp)}</span><span class="abtns">${btn}</span></li>`;
+}
+function auditWeighedMsg(sp) {
+  const w = audit.weights?.[sp.id];
+  return !w ? "" : `<div class="msg${w.odd ? "" : " okmsg"}">${w.odd ? "" : "✓ "}${title(sp)}${COLON}${esc(auditWeight(w))}.${w.odd ? " " + esc(L("That is far from what PixxelSpool expected. Was it the right spool?")) : ""}
+    <div class="actions"><button class="small" data-aunweigh="${sp.id}">${L("Undo weight")}</button></div></div>`;
 }
 // what the last scan found, with what can be done about it
 function auditLastHtml(last) {
   return !last ? ""
     : last.kind === "unknown" ? `<div class="msg">${L("PixxelSpool doesn't know this tag yet. Scan the spool normally once the check is done: PixxelSpool then links the tag to its spool or stores it as a new one.")}</div>`
+    : last.kind === "weighed" ? auditWeighedMsg(last.spool)
     : last.kind === "ok" ? `<div class="msg okmsg">✓ ${L("{0} is in the right place.", title(last.spool))}</div>`
     // on its slot, but booked as taken out or in the AMS: put back here
     : last.kind === "out" ? `<div class="msg">${last.spool.ams_slot ? L("{0} lies here, but PixxelSpool has it in AMS {1}.", title(last.spool), esc(amsWhere(last.spool)))
@@ -84,7 +104,7 @@ let auditNext = null;    // the timer for that
 function drawAudit() {
   if (!overview) return;       // the page was just opened: refresh() draws it once the spools are known
   const box = $("#auditbox");
-  $("#auditstart").hidden = audit.active;
+  $("#auditstart").hidden = $("#auditweighrow").hidden = audit.active;
   document.body.classList.toggle("auditing", !!audit.active);
   if (!audit.active) { if (!auditReport) box.innerHTML = ""; return; }
   const sps = allSpools();
@@ -100,7 +120,12 @@ function drawAudit() {
   const open = exp.filter((x) => !x.ams_slot && !auditOut(x) && !audit.seen[x.id]);
   const last = audit.last;
   const what = exp.length === 1 ? L("the spool") : L("the spools");
-  const hint = open.length ? L("Place {0} from <b>{1}</b> on the reader or tap “It’s here”. If a spool is not there, tap “Missing”.", what, esc(here ?? "–"))
+  const waits = exp.filter(auditWaits), weigh = open.filter(auditToWeigh);
+  const hint = waits.length ? L("Only the weight is missing: leave the spool on the scale, or go on with “Next”.")
+    : weigh.length > 1 ? L("Tap “Weigh” at a spool from <b>{0}</b> and put it on the scale. “It’s here” goes on without weighing.", esc(here ?? "–"))
+    : weigh.length ? L("Put the spool from <b>{0}</b> on the scale: its weight is saved and it counts as here. “It’s here” goes on without weighing.", esc(here ?? "–"))
+    : open.length ? L("Place {0} from <b>{1}</b> on the reader or tap “It’s here”. If a spool is not there, tap “Missing”.", what, esc(here ?? "–"))
+    : last?.kind === "weighed" && audit.weights?.[last.spool.id]?.odd ? ""       // the note below asks, nothing goes on by itself
     : exp.length ? (lastSlot ? L("All slots checked.") : L("Slot done, next slot …")) : L("Nothing should be here.");
   const lastHtml = auditLastHtml(last);
   const done = Object.keys(audit.seen).length;
@@ -110,6 +135,7 @@ function drawAudit() {
     <div class="auditprog"><b class="auditat">${L("Slot {0} of {1}: {2}", audit.idx + 1, n, esc(here ?? "–"))}</b><span class="sub">${L("{0} checked", done)}${audit.unknown ? " · " + L("{0} unknown", audit.unknown) : ""}</span></div>
     <div class="bar"><i style="width:${n ? Math.round((audit.idx + (open.length ? 0 : 1)) / n * 100) : 0}%"></i></div>
     <p class="sub audithint">${hint}</p>
+    ${audit.weigh ? `<div class="auditlive" id="auditlive" role="status">${cydAuditLive.html || ""}</div>` : ""}
     ${exp.length ? `<ul class="shop audititems">${exp.map((sp) => auditSpool(sp, here)).join("")}</ul>` : ""}
     ${lastHtml}
     <div class="actions auditgo">
@@ -119,9 +145,10 @@ function drawAudit() {
       ${lastSlot ? "" : `<button id="areport" class="quietbtn">${L("Evaluate now")}</button>`}
       <button id="astop" class="quietbtn">${L("Cancel")}</button>
     </div></div>`;
-  bindAudit();
+  bindAudit(); cydAuditLive();
   // slot complete after a scan or a button: on to the next one by itself (not when only looking back)
-  if (auditAuto && !open.length && exp.length && !lastSlot && (!last || last.kind === "ok")) {
+  const fine = !last || last.kind === "ok" || last.kind === "weighed" && !audit.weights?.[last.spool.id]?.odd;
+  if (auditAuto && !open.length && !waits.length && exp.length && !lastSlot && fine) {
     auditAuto = false;
     const at = audit.idx;
     clearTimeout(auditNext);
@@ -148,6 +175,16 @@ function auditResult() {
   const unchecked = [...skipped].filter((sl) => sps.some((x) => x.slot_id === sl && !x.ams_slot && !auditOut(x) && !audit.seen[x.id])).length;
   return { missing, mis, ok, unchecked, upto, outs };
 }
+// what the scale changed, the ones to look at first, and what was never weighed
+function auditWeights() {
+  if (!audit.weigh) return "";
+  const all = allSpools(), done = all.filter((sp) => audit.weights?.[sp.id]).sort((a, b) => audit.weights[b.id].odd - audit.weights[a.id].odd);
+  const never = all.filter((sp) => weighWorth(sp) && !sp.measured_at).length;
+  return `${done.length ? `<h4>${L("Weighed")} (${done.length})</h4><ul class="shop">${done.map((sp) => `<li>${sw(sp)}<span class="grow">${title(sp)}${auditOdd(audit.weights[sp.id])}<br><span class="sub">${esc(auditWeight(audit.weights[sp.id]))}</span></span>
+      <button class="small" data-aunweigh="${sp.id}">${L("Undo weight")}</button></li>`).join("")}</ul>` : ""}
+    ${never ? `<div class="msg">${esc(Lp(never, "{0} opened spool was never weighed.", "{0} opened spools were never weighed."))}
+      <div class="actions"><button class="small" data-anever>${L("Show in the list")}</button></div></div>` : ""}`;
+}
 function drawAuditReport() {
   const { missing, mis, ok, unchecked, upto, outs } = auditResult();
   $("#auditbox").innerHTML = `<div class="auditnow">
@@ -171,7 +208,8 @@ function drawAuditReport() {
       <button class="small" data-aelse="${sp.id}" title="${esc(L("It lies on another slot: tap that slot in the storage."))}">${L("Elsewhere …")}</button>
       <button class="small danger" data-aempty="${sp.id}">${L("Mark as empty")}</button>
       <button class="small danger" data-adel="${sp.id}" title="${esc(L("Lost or given away: the counter of empty spools stays as it is."))}">${L("Delete")}</button></span></li>`).join("")}</ul>` : ""}
-    ${ok && !mis.length && !missing.length && !audit.unknown ? `<p>${L("Everything matches.")}</p>` : ""}
+    ${auditWeights()}
+    ${ok && !mis.length && !missing.length && !audit.unknown && !Object.values(audit.weights || {}).some((w) => w.odd) ? `<p>${L("Everything matches.")}</p>` : ""}
     <div class="actions"><button id="aback">${L("Continue checking")}</button><button class="primary" id="astop">${L("Finish check")}</button></div></div>`;
   bindAudit();
 }
@@ -213,12 +251,15 @@ function bindAudit() {
     const r = auditReport ? auditResult() : null, open = r ? r.missing.length + r.mis.length : 0, n = Object.keys(audit.seen).length;
     if (r ? open && !(await ask(Lp(open, "{0} spool was not found or is in the wrong place. PixxelSpool keeps it as it is.", "{0} spools were not found or are in the wrong place. PixxelSpool keeps them as they are."),
       { title: L("Finish check?"), ok: L("Finish check"), cancel: L("Back") }))
-      : n && !(await ask(Lp(n, "{0} spool is checked already. The result is dropped.", "{0} spools are checked already. The result is dropped."),
+      : n && !(await ask(Lp(n, "{0} spool is checked already. The result is dropped.", "{0} spools are checked already. The result is dropped.") + (Object.keys(audit.weights || {}).length ? " " + L("The weights saved so far stay.") : ""),
         { title: L("Cancel stock check?"), ok: L("Discard"), cancel: L("Continue checking"), danger: true }))) return;
     auditReport = false; audit = await api("api/audit/stop", { method: "POST" }); drawAudit();
   });
   q("[data-aok]", async (b) => { auditAuto = !auditReport; audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: +b.dataset.aok, found_at: b.dataset.at } }); drawAudit(); });
   q("[data-amiss]", async (b) => { auditAuto = true; audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: +b.dataset.amiss, missing: true } }); drawAudit(); });
+  q("[data-aweigh]", async (b) => { audit = await api("api/audit/weigh", { method: "POST", body: { spool_id: +b.dataset.aweigh } }); drawAudit(); toast(L("The spool is on the display of the scale now. Put it on, its weight is saved by itself.")); });
+  q("[data-aunweigh]", async (b) => { audit = await api("api/audit/unweigh", { method: "POST", body: { spool_id: +b.dataset.aunweigh } }); await refresh(); drawAudit(); toast(L("Weight undone.")); });
+  q("[data-anever]", () => { listFilter = { mat: [], flags: ["unweighed"] }; setPref("listFilter", JSON.stringify(listFilter)); listQ = ""; if ($("#listq")) $("#listq").value = ""; cabMode = "list"; showView("storage"); drawStorage(); });
   q("[data-aundo]", async (b) => { audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: +b.dataset.aundo, undo: true } }); drawAudit(); });
   q("[data-arebook]", async (b) => {
     const id = +b.dataset.arebook, to = audit.seen[id]?.found_at, sp = allSpools().find((x) => x.id === id);
@@ -284,6 +325,8 @@ function bindAudit() {
     try { await api(`api/spools/${b.dataset.aempty}/empty`, { method: "POST" }); await refresh(); drawAudit(); } catch (e) { toast(e.message || String(e)); }
   });
 }
+$("#auditweigh").checked = pref("auditWeigh", "0") === "1";
+$("#auditweigh").onchange = (e) => setPref("auditWeigh", e.target.checked ? "1" : "0");
 $("#auditstart").onclick = async () => {
   // in the middle of tidying up, the scans would go to the check instead: first finish that (as for the bulk inventory)
   if (TIDY) { toast(L("First put away the spools of the last tidy-up.")); return tidyOpen(); }
@@ -294,7 +337,7 @@ $("#auditstart").onclick = async () => {
     { title: L("Discard the scanned spools?"), ok: L("Discard"), cancel: L("Keep scanning"), danger: true }))) return;
   auditReport = false;
   // already running (started on another page): the page joins it instead
-  try { audit = await api("api/audit/start", { method: "POST", body: { drop_batch: n > 0 } }); }
+  try { audit = await api("api/audit/start", { method: "POST", body: { drop_batch: n > 0, weigh: $("#auditweigh").checked } }); }
   catch (e) { toast(e.message); audit = await api("api/audit").catch(() => audit); }
   drawAudit();
 };

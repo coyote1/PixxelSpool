@@ -98,3 +98,9 @@ Dazu kommen `pair` und `hello` wie beim WLAN-Leser. `hello` meldet zusätzlich d
 Antwort bringt eine in PixxelSpool gewählte Rolle (`"pick"`) und wie lange die Waage jede Sekunde melden soll (`"fast"`). Damit
 die Rolle sofort erscheint, drückt PixxelSpool dabei *Ask PixxelSpool* auf der Seite der Waage. `tools/dev/fake_cyd_scale.py` spielt eine Waage gegen den
 Mock-Server (`tools/dev/mock.sh`).
+
+## Wiegen im Inventur-Abgleich
+
+*Optionen › Lager › Inventur-Abgleich*, Schalter **Angebrochene Rollen mitwiegen**: Die Rolle des jeweiligen Platzes erscheint von selbst auf dem
+Display, nach dem Auflegen wird ihr Gewicht gespeichert und sie gilt als da. Ungeöffnete Rollen werden nicht gewogen. Die nächste Rolle geht erst
+ans Display, wenn das Gewicht der aufliegenden gespeichert ist. Braucht keine neue Firmware (ab 0.3.0-scale).

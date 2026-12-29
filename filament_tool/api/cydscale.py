@@ -44,7 +44,10 @@ def scale_lookup(request: Request, payload: dict = Body()):
         _log.info("Scale %s: unreadable tag (%s)", r["name"], e)
         return JSONResponse({"error": "Tag not readable", "spool": None}, status_code=400)
     with db.session() as conn:
-        return {"spool": scale.find_by_tag(conn, tag), "uid": tag.get("uid")}
+        sp = scale.find_by_tag(conn, tag)
+    if sp:
+        scale.tag_read(r["id"])
+    return {"spool": sp, "uid": tag.get("uid")}
 
 
 @router.post("/api/wreader/weigh")
@@ -57,6 +60,7 @@ def scale_weigh(request: Request, payload: dict = Body()):
     try:
         res = scale.weigh(r, payload.get("spool_id"), payload.get("gross_g"))
     except scale.Refused as e:
+        scale.refused(r["id"])
         return JSONResponse({"error": str(e), "weigh": e.why}, status_code=409)
     scale.weighed(r["id"])
     _log.info("Scale %s: spool %s weighed, %s g gross, %s g left", r["name"], res["spool"]["id"], res["gross_g"], res["rest_g"])
@@ -103,6 +107,11 @@ def cyd_pick(rid: str, payload: dict = Body()):
 @router.get("/api/wreader/{rid}/pick")
 def cyd_live(rid: str):
     """Its weight right now; while this is asked, the scale reports every second."""
-    if not _cyd(rid):
+    r = _cyd(rid)
+    if not r:
         return JSONResponse({"error": "Reader not found"}, status_code=404)
-    return scale.live(rid)
+    slow = not scale.watched(rid)
+    out = scale.live(rid)
+    if slow and r.get("ip"):        # else it hears only with its next hello that it is watched
+        threading.Thread(target=_nudge, args=(r["ip"],), daemon=True).start()
+    return out

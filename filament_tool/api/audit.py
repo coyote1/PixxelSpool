@@ -5,7 +5,7 @@ import logging
 import sqlite3
 from typing import Optional
 
-from .. import db, jsonfile, logic, scanning
+from .. import brands, db, jsonfile, logic, scale, scales, scanning, wireless_reader
 from ..live import broadcast
 from ..web import Body, Router
 from . import scans
@@ -14,14 +14,18 @@ router = Router()
 
 # reached: the furthest slot gone to (going back does not make the slots after it unchecked); uids: the unknown tags;
 # free: spools lying on free slots, asked once at the end (None = not asked yet, "on" = scanning them, "done");
+# weigh: opened spools are weighed as well (scale.py); weights: spool id -> what that changed, with what undoes it; choose: the
+# spool to weigh now, picked by hand (several on one slot)
 # guess: an unknown tag that may belong to an unscanned spool on another slot, until the page answers
 walk: dict = {"active": False, "order": [], "idx": 0, "reached": 0, "seen": {}, "unknown": 0, "last": None, "skipped": [], "uids": [],
-              "free": None, "guess": None}
-_AUDIT_KEYS = ("active", "order", "idx", "reached", "seen", "unknown", "last", "skipped", "free")
+              "free": None, "guess": None, "weigh": False, "weights": {}, "choose": None}
+_AUDIT_KEYS = ("active", "order", "idx", "reached", "seen", "unknown", "last", "skipped", "free", "weigh")
+HEAVIER_G, OFF_G = 50, 150      # a weight this much above the books, or this far off: maybe another spool lay there
 
 
 def _audit_state() -> dict:
-    return {k: walk[k] for k in _AUDIT_KEYS}
+    return {**{k: walk[k] for k in _AUDIT_KEYS},
+            "weights": {i: {k: w[k] for k in ("before_g", "rest_g", "odd")} for i, w in walk["weights"].items()}}
 
 
 _AUDIT_FILE = db.DATA_DIR / "audit.json"     # the stock check so far, so a restart does not lose it
@@ -43,12 +47,12 @@ def load() -> None:
     data = jsonfile.load(_AUDIT_FILE)
     if data.get("active") and isinstance(data.get("order"), list):
         fresh(True, data["order"])
-        walk.update({k: data[k] for k in ("idx", "reached", "seen", "unknown", "skipped", "uids", "free") if k in data})
+        walk.update({k: data[k] for k in ("idx", "reached", "seen", "unknown", "skipped", "uids", "free", "weigh", "weights") if k in data})
 
 
 def fresh(active: bool = False, order: list = ()) -> None:
     walk.update(active=active, order=list(order), idx=0, reached=0, seen={}, unknown=0, last=None, skipped=[], uids=[],
-                free=None, guess=None)
+                free=None, guess=None, weigh=False, weights={}, choose=None)
 
 
 def _audit_seeds(conn: sqlite3.Connection, tag: dict) -> list:
@@ -153,6 +157,96 @@ def scan(tag: dict) -> None:
     changed()
 
 
+# ---------------------------------------------------------------- weighing on the way
+
+def _to_weigh(sp: dict) -> bool:
+    """Not for spools nobody opened yet (as spoolPct in static/js/list.js)."""
+    return bool(sp["opened_at"] or sp["ams_slot"] or sp["measured_at"] or sp["remain_pct"] is not None and round(sp["remain_pct"]) < 100)
+
+
+def wanted() -> tuple:
+    """For the scale: (this check weighs, the spool it shows next). The one spool of this slot still to be weighed; of several
+    the one picked on the page. Confirmed by hand ("It's here") = without weighing."""
+    if not (walk["active"] and walk["weigh"]):
+        return False, None
+    if walk["free"] == "on" or not walk["order"]:
+        return True, None
+    with db.session() as conn:
+        here = [dict(r) for r in conn.execute("SELECT id, status, opened_at, ams_slot, measured_at, remain_pct FROM spools "
+                                              "WHERE slot_id = ? AND status != 'empty' AND ams_slot IS NULL", (walk["order"][walk["idx"]],))]
+    here = [r for r in here if _to_weigh(r) and str(r["id"]) not in walk["weights"]]
+    if walk["choose"] in [r["id"] for r in here]:
+        return True, walk["choose"]
+    seen = walk["seen"]
+    left = [r["id"] for r in here if r["status"] == "stored" and (
+        str(r["id"]) not in seen or seen[str(r["id"])]["kind"] == "ok" and not seen[str(r["id"])].get("manual"))]
+    return True, left[0] if len(left) == 1 else None
+
+
+def weighed(undo: dict, rest_g: int) -> None:
+    """The scale saved a weight while the check runs: note it for the result. The spool of this slot is here, then."""
+    if not (walk["active"] and walk["weigh"]):
+        return
+    sid = str(undo["spool"])
+    with db.session() as conn:
+        sp = dict(logic.get_spool(conn, undo["spool"]))
+    was = undo["cols"].get("remain_pct")
+    first = walk["weights"].get(sid)        # weighed again: "as before" is still before the check
+    before = first["before_g"] if first else None if was is None else round(brands.net_g(sp) * was / 100)
+    off = 0 if before is None else rest_g - before
+    walk["weights"][sid] = {"before_g": before, "rest_g": rest_g, "odd": off >= HEAVIER_G or -off >= OFF_G,
+                            "undo": {"spool": undo["spool"], "cols": first["undo"]["cols"] if first else undo["cols"],
+                                     "after": first["undo"]["after"] if first else undo["after"], "upto": undo["upto"], "rest_g": rest_g}}
+    here = None if walk["free"] == "on" or not walk["order"] else walk["order"][walk["idx"]]
+    if sp["slot_id"] == here and here and walk["seen"].get(sid, {}).get("kind") in (None, "missing"):
+        walk["seen"][sid] = {"kind": "ok", "found_at": here}
+    if walk["choose"] == undo["spool"]:
+        walk["choose"] = None
+    walk["last"] = {"kind": "weighed", "spool": sp, "found_at": here}
+    changed()
+
+
+scale.wanted, scale.on_weighed = wanted, weighed
+
+
+@router.post("/api/audit/weigh")
+def audit_weigh(payload: dict = Body()):
+    """{"spool_id": 12}: this spool of the slot goes to the display of the scale now, also if one lies there already."""
+    sid = payload.get("spool_id")
+    if not (walk["active"] and walk["weigh"]) or not isinstance(sid, int) or isinstance(sid, bool):
+        raise logic.InventoryError("Invalid request")
+    with db.session() as conn:
+        logic.get_spool(conn, sid)
+    had, walk["choose"] = walk["choose"], sid
+    if wanted()[1] != sid:
+        walk["choose"] = had
+        raise logic.InventoryError("Invalid request")
+    for r in wireless_reader.entries():
+        if r.get("cyd") and scale.ready(r["id"]):
+            scale.pick(r["id"], sid, "audit")
+    changed()
+    return _audit_state()
+
+
+@router.post("/api/audit/unweigh")
+def audit_unweigh(payload: dict = Body()):
+    """{"spool_id": 12}: its weight as before the check."""
+    sid = str(payload.get("spool_id"))
+    w = walk["weights"].get(sid) if walk["active"] else None
+    if not w:
+        raise logic.InventoryError("Invalid request")
+    try:
+        scales.undo_later(w["undo"])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    walk["weights"].pop(sid, None)
+    last = walk["last"] or {}
+    if last.get("kind") == "weighed" and str(last["spool"]["id"]) == sid:
+        walk["last"] = None
+    changed()
+    return _audit_state()
+
+
 @router.get("/api/audit")
 def audit_get():
     return _audit_state()
@@ -175,6 +269,7 @@ def audit_start(payload: dict = Body({})):
     scans.batch_set(active=False, tags=[], items=[])     # the bulk inventory bar must go away on every screen
     db.backup("before-audit")       # what the check books, swaps or empties can be undone as a whole
     fresh(True, [r[0] for r in rows])
+    walk["weigh"] = (payload or {}).get("weigh") is True
     changed()
     return _audit_state()
 
@@ -189,7 +284,7 @@ def audit_goto(payload: dict = Body()):
         walk["skipped"].remove(cur)
     walk["idx"] = max(0, min(int(payload.get("idx", 0)), max(len(walk["order"]) - 1, 0)))
     walk["reached"] = max(walk.get("reached", 0), walk["idx"])
-    walk["last"] = None
+    walk["last"] = walk["choose"] = None
     if walk.get("guess"):        # walked on without answering: an unknown tag, as before
         _audit_unknown(walk["guess"]["tag"].get("tray_uid"))
         walk["guess"] = None

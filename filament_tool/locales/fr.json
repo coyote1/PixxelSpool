@@ -5284,5 +5284,22 @@
  "Link for your phone still missing": "Lien pour le téléphone encore absent",
  "Not written yet": "Pas encore écrit",
  "Hold the sticker still on the reader again until it beeps.": "Repose l’autocollant sur le lecteur sans bouger, jusqu’au bip.",
- "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "La bobine s’affiche maintenant sur l’écran de la balance. Posez-la, son poids est enregistré tout seul."
+ "The spool is on the display of the scale now. Put it on, its weight is saved by itself.": "La bobine s’affiche maintenant sur l’écran de la balance. Posez-la, son poids est enregistré tout seul.",
+ "For the scale with a display: the spool of each slot shows there by itself, its weight is saved right away. At the end you see what has changed and can undo it.": "Pour la balance avec écran : la bobine de chaque emplacement s’y affiche toute seule et son poids est enregistré aussitôt. À la fin, tu vois ce qui a changé et tu peux l’annuler.",
+ "Last weighed on {0}": "Pesée pour la dernière fois le {0}",
+ "Never weighed": "Jamais pesées",
+ "No scale with a display is on. You can go on without weighing.": "Aucune balance avec écran n’est allumée. Tu peux continuer sans peser.",
+ "Not opened yet, no need to weigh": "Pas encore ouverte, inutile de la peser",
+ "Only the weight is missing: leave the spool on the scale, or go on with “Next”.": "Il ne manque que le poids : laisse la bobine sur la balance ou continue avec « Suivant ».",
+ "Put the spool from <b>{0}</b> on the scale: its weight is saved and it counts as here. “It’s here” goes on without weighing.": "Pose la bobine de <b>{0}</b> sur la balance : son poids est enregistré et elle compte comme présente. « Elle est là » continue sans peser.",
+ "Show in the list": "Afficher dans la liste",
+ "Tap “Weigh” at a spool from <b>{0}</b> and put it on the scale. “It’s here” goes on without weighing.": "Touche « Peser » pour une bobine de <b>{0}</b> et pose-la sur la balance. « Elle est là » continue sans peser.",
+ "That is far from what PixxelSpool expected. Was it the right spool?": "C’est loin de ce que PixxelSpool attendait. Était-ce la bonne bobine ?",
+ "The weights saved so far stay.": "Les poids déjà enregistrés restent.",
+ "Undo weight": "Annuler le poids",
+ "Weigh opened spools as well": "Peser aussi les bobines entamées",
+ "never weighed": "jamais pesée",
+ "{0} left, {1} in your stock before": "{0} restants, {1} dans ton stock avant",
+ "{0} opened spool was never weighed.": "{0} bobine entamée n’a jamais été pesée.",
+ "{0} opened spools were never weighed.": "{0} bobines entamées n’ont jamais été pesées."
 }
