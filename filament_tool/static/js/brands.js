@@ -35,7 +35,7 @@ function bindColPick(box, id) {
   const more = box.querySelector("[data-cmore]"); if (more) more.onclick = () => { d.cols.push(d.cols[d.cols.length - 1]); d.at = d.cols.length - 1; draw(); box.querySelector(`[data-chex="${d.at}"]`)?.focus(); };
   const less = box.querySelector("[data-cless]"); if (less) less.onclick = () => { d.cols.splice(d.at, 1); d.at = Math.min(d.at, d.cols.length - 1); draw(); };
   box.querySelectorAll("[data-ckind]").forEach((b) => (b.onclick = () => {
-    const k = b.dataset.ckind, name = box.closest(".addcolor").querySelector("[data-cname]"); if (k === colKind(d.cols)) return;
+    const k = b.dataset.ckind, name = box.closest(".addcolor, .refilewin").querySelector("[data-cname]"); if (k === colKind(d.cols)) return;
     if (k === "rainbow") { if (d.cols.length === 1) d.one = d.cols[0]; d.cols = [...RAINBOW]; if (!name.value.trim()) name.value = L("Rainbow"); }
     else if (k === "one") { d.cols = [d.one || d.cols[0]]; if (name.value === L("Rainbow")) name.value = ""; }
     else { if (d.cols.length === 1) d.one = d.cols[0]; d.cols = d.cols.length > 1 ? d.cols.slice(0, 2) : [d.cols[0], "#FFFFFF"]; if (name.value === L("Rainbow")) name.value = ""; }
@@ -112,6 +112,11 @@ function brandLine(f) {
     catch (e) { toast(tr(e.message)); }
   });
 }
+// the material and the suffix in the name of a line
+function lineParts(ln) {
+  const rest = ln.name.slice(ln.brand.length).trim(), mat = brandData.materials.filter((m) => rest === m || rest.startsWith(m + " ")).sort((a, z) => z.length - a.length)[0];
+  return { material: mat || "Other", extra: mat ? rest.slice(mat.length).trim() : rest };
+}
 function drawBrands() {
   const box = $("#brandbox"), d = brandData; if (!box || !d) return;
   const lines = d.lines.map((ln) => `<div class="brandline" data-line="${ln.id}">
@@ -125,8 +130,7 @@ function drawBrands() {
   $("#bfNew").onclick = () => brandLine({ net_g: 1000, material: "PLA" });
   box.querySelectorAll("[data-bedit]").forEach((b) => (b.onclick = () => {
     const ln = d.lines.find((x) => x.id == b.dataset.bedit);
-    const rest = ln.name.slice(ln.brand.length).trim(), mat = d.materials.filter((m) => rest === m || rest.startsWith(m + " ")).sort((a, z) => z.length - a.length)[0] || "Other";
-    brandLine({ ...ln, material: mat, extra: rest.slice(mat.length).trim() });
+    brandLine({ ...ln, ...lineParts(ln) });
   }));
   box.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = async () => {
     if (!await askConfirm(L("Delete the line with all its colors?"), { ok: L("Delete"), danger: true })) return;

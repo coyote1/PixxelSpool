@@ -5301,5 +5301,21 @@
  "never weighed": "noch nicht gewogen",
  "{0} left, {1} in your stock before": "{0} übrig, vorher gebucht {1}",
  "{0} opened spool was never weighed.": "{0} angebrochene Rolle wurde noch nie gewogen.",
- "{0} opened spools were never weighed.": "{0} angebrochene Rollen wurden noch nie gewogen."
+ "{0} opened spools were never weighed.": "{0} angebrochene Rollen wurden noch nie gewogen.",
+ "All {0} spools": "Alle {0} Rollen",
+ "Change for": "Ändern für",
+ "Choose another filament": "Anderes Filament wählen",
+ "Correct brand, material, color name or color": "Marke, Material, Farbname oder Farbe korrigieren",
+ "Edit filament": "Filament bearbeiten",
+ "Filament corrected": "Filament korrigiert",
+ "For spool #{0}. Its slot, what is left, dates and history stay.": "Für Rolle #{0}. Platz, Restmenge, Daten und Verlauf bleiben.",
+ "Goes to your line “{0}”.": "Kommt in deine Linie „{0}“.",
+ "Only this spool": "Nur diese Rolle",
+ "PixxelSpool adds the line “{0}”.": "PixxelSpool legt die Linie „{0}“ an.",
+ "Please give this spool another color name, so it can be told apart from the others.": "Gib dieser Rolle bitte einen anderen Farbnamen, damit man sie von den anderen unterscheiden kann.",
+ "The chip of this spool says which filament it is.": "Der Chip dieser Rolle legt fest, welches Filament es ist.",
+ "The other colors of “{0}” stay as they are.": "Die anderen Farben von „{0}“ bleiben unverändert.",
+ "{0} of them are empty.": "{0} davon sind leer.",
+ "{0} of them is empty.": "{0} davon ist leer.",
+ "“{0}” is there already. The spool joins it, with its color and item number.": "„{0}“ gibt es schon. Die Rolle wird dort zugeordnet, mit deren Farbe und Artikelnummer."
 }

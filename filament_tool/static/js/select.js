@@ -115,11 +115,11 @@ function markPick() {
 const ACTION_LABEL = { stored: "stored", taken_out: "taken out", put_back: "put back", empty: "empty", moved: "moved",
   swapped: "swapped", to_reserve: "to reserve", to_live: "to storage", to_ams: "into AMS", from_ams: "out of AMS", linked: "linked",
   assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", ran_out: "ran out", deleted: "deleted", tag_released: "Tag removed",
-  refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "In", dryer: "Dryer" };
+  refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "In", dryer: "Dryer", refiled: "Filament corrected" };
 // history: one card per entry with the spool's color, what happened (colored tag) and where, grouped by day
 const ACTION_KIND = { stored: "in", put_back: "in", to_live: "in", import: "in", taken_out: "out", to_ams: "ams", from_ams: "ams",
   empty: "bad", ran_out: "bad", deleted: "bad", reset: "bad", tag_released: "bad", moved: "move", swapped: "move", to_reserve: "move", assigned: "move",
-  weighed: "info", ams_value: "info", dried: "info", linked: "info", refill_on: "info", refill_off: "info", opened: "out", container: "info", dryer: "info" };
+  weighed: "info", ams_value: "info", dried: "info", linked: "info", refill_on: "info", refill_off: "info", opened: "out", container: "info", dryer: "info", refiled: "info" };
 // STA-9/OPT-6: what an entry says, in the user's language (the server writes internal words: hand, None, can, stopped)
 const logLabel = (e) => L(e.action === "container" && e.detail === "open" ? "Out in the open" : ACTION_LABEL[e.action] || e.action);
 function logDetail(e) {

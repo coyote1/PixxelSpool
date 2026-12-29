@@ -5301,5 +5301,21 @@
  "never weighed": "nooit gewogen",
  "{0} left, {1} in your stock before": "{0} over, eerder {1} in je voorraad",
  "{0} opened spool was never weighed.": "{0} geopende spoel is nooit gewogen.",
- "{0} opened spools were never weighed.": "{0} geopende spoelen zijn nooit gewogen."
+ "{0} opened spools were never weighed.": "{0} geopende spoelen zijn nooit gewogen.",
+ "All {0} spools": "Alle {0} spoelen",
+ "Change for": "Wijzigen voor",
+ "Choose another filament": "Ander filament kiezen",
+ "Correct brand, material, color name or color": "Merk, materiaal, kleurnaam of kleur corrigeren",
+ "Edit filament": "Filament bewerken",
+ "Filament corrected": "Filament gecorrigeerd",
+ "For spool #{0}. Its slot, what is left, dates and history stay.": "Voor spoel #{0}. Plek, restant, datums en geschiedenis blijven.",
+ "Goes to your line “{0}”.": "Komt in je lijn ‘{0}’.",
+ "Only this spool": "Alleen deze spoel",
+ "PixxelSpool adds the line “{0}”.": "PixxelSpool voegt de lijn ‘{0}’ toe.",
+ "Please give this spool another color name, so it can be told apart from the others.": "Geef deze spoel een andere kleurnaam, zodat je hem van de andere kunt onderscheiden.",
+ "The chip of this spool says which filament it is.": "De chip van deze spoel bepaalt welk filament het is.",
+ "The other colors of “{0}” stay as they are.": "De andere kleuren van ‘{0}’ blijven ongewijzigd.",
+ "{0} of them are empty.": "{0} daarvan zijn leeg.",
+ "{0} of them is empty.": "{0} daarvan is leeg.",
+ "“{0}” is there already. The spool joins it, with its color and item number.": "‘{0}’ bestaat al. De spoel wordt daar ingedeeld, met die kleur en dat artikelnummer."
 }

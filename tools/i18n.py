@@ -184,7 +184,7 @@ EXTRA = [
     "This spool already has a tag", "This tag already belongs to another spool", "Only added sticker tags can be removed",
     "Sticker tags don't work while storing several spools", "Not enough filament: {0} ({1})",
     "Filament running low: {0} ({1})", "Not enough filament: {0} ({1}). Spare is at {2}.",
-    "Filament running low: {0} ({1}). Spare is at {2}.", "Refill on", "Refill off", "empty spools −1", "empty spools +1",
+    "Filament running low: {0} ({1}). Spare is at {2}.", "Refill on", "Refill off", "Filament corrected", "empty spools −1", "empty spools +1",
     "Next in the queue: {0}. Clear the build plate, then start it.", "Next in the queue on {1}: {0}. Clear the build plate, then start it.",
     "Received from the slicer: {0}. It is in the print queue.",
     "Received from the slicer: {0}. Its {1} plates are in the print queue.",
