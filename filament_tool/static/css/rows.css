@@ -184,3 +184,13 @@ label > .dayin { padding: 0 12px; background: color-mix(in srgb, var(--ink) 6%, 
 .logbar { gap: 8px; } .logbug { margin-top: 14px; } #logtool > .sub { font-size: 13.5px; line-height: 1.45; } #logtool .logbox:empty { display: none; } #logtool .logbar input { min-height: 36px; border-color: transparent; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
 @media (max-width: 560px) { #loglvl { width: 100%; } #loglvl button { flex: 1 1 auto; } .logbar input { flex: 1 1 100%; } .logbar > :is(button, a.btn) { flex: 1 1 0; } }
 .logbar > a.btn { text-align: center; justify-content: center; } .logbar > :is(button, a.btn) { min-height: 36px; box-sizing: border-box; border-color: transparent; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
+/* "Edit filament" at a spool (js/refile.js) */
+:is(#tools, .dlg).refilewin .formcard .rfcol .colpick { flex: 1 1 auto !important; max-width: none !important; padding: 10px 0; }
+.refilewin .rfcol .colhex { margin-left: auto; }
+:is(#tools, .dlg).refilewin .formcard .rfcol input[type=color] { flex: none; width: 40px !important; height: 34px; min-height: 0 !important; padding: 0 !important; border: 1px solid var(--line) !important; border-radius: 8px; }
+:is(#tools, .dlg).refilewin .formcard .rfcol input.hexin { flex: none !important; width: 92px !important; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
+#rfBrand::-webkit-calendar-picker-indicator { display: none !important; }
+.refilewin .rfscope { margin-top: 12px; } .refilewin .rfscope .seg { display: flex; width: 100%; max-width: none; } .refilewin .rfscope .seg button { flex: 1 1 0; white-space: nowrap; }
+.refilewin .rfscope .sub, .refilewin .rfhint { margin: 8px 4px 0; font-size: 13px; } .refilewin .rfhint:empty { display: none; }
+.refilewin .rpcol { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; } .refilewin .rpcol .swatch { flex: none; }
+:is(#tools, .dlg).refilewin .rpcol select { flex: 0 1 auto; width: auto; max-width: none; min-width: 0; }

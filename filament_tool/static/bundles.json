@@ -65,6 +65,7 @@
   "js/options.js",
   "js/access.js",
   "js/brands.js",
+  "js/refile.js",
   "js/stats.js",
   "js/statspower.js",
   "js/archive.js",

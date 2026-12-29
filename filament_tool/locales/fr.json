@@ -5301,5 +5301,21 @@
  "never weighed": "jamais pesée",
  "{0} left, {1} in your stock before": "{0} restants, {1} dans ton stock avant",
  "{0} opened spool was never weighed.": "{0} bobine entamée n’a jamais été pesée.",
- "{0} opened spools were never weighed.": "{0} bobines entamées n’ont jamais été pesées."
+ "{0} opened spools were never weighed.": "{0} bobines entamées n’ont jamais été pesées.",
+ "All {0} spools": "Les {0} bobines",
+ "Change for": "Modifier pour",
+ "Choose another filament": "Choisir un autre filament",
+ "Correct brand, material, color name or color": "Corriger la marque, le matériau, le nom de la couleur ou la couleur",
+ "Edit filament": "Modifier le filament",
+ "Filament corrected": "Filament corrigé",
+ "For spool #{0}. Its slot, what is left, dates and history stay.": "Pour la bobine #{0}. Son emplacement, le reste, les dates et l’historique sont conservés.",
+ "Goes to your line “{0}”.": "Va dans ta gamme « {0} ».",
+ "Only this spool": "Seulement cette bobine",
+ "PixxelSpool adds the line “{0}”.": "PixxelSpool ajoute la gamme « {0} ».",
+ "Please give this spool another color name, so it can be told apart from the others.": "Donne un autre nom de couleur à cette bobine pour pouvoir la distinguer des autres.",
+ "The chip of this spool says which filament it is.": "La puce de cette bobine indique de quel filament il s’agit.",
+ "The other colors of “{0}” stay as they are.": "Les autres couleurs de « {0} » ne changent pas.",
+ "{0} of them are empty.": "{0} d’entre elles sont vides.",
+ "{0} of them is empty.": "{0} d’entre elles est vide.",
+ "“{0}” is there already. The spool joins it, with its color and item number.": "« {0} » existe déjà. La bobine y est rattachée, avec sa couleur et son numéro d’article."
 }

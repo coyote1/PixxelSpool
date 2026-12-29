@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.requests import Request
 
-from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scales, scanning, settings, shelves, stats, stickers, tidying
+from .. import actions, amsmatch, brands, db, live, logic, orderbook, refile, reserves, scales, scanning, settings, shelves, stats, stickers, tidying
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import machines, pages
@@ -207,6 +207,16 @@ def refill_on_spool(spool_id: int, payload: dict = Body()):
 @router.patch("/api/spools/{spool_id}")
 def patch(spool_id: int, payload: dict = Body()):
     return _action(actions.update_spool, spool_id, payload)
+
+
+@router.post("/api/spools/{spool_id}/filament")
+def filament(spool_id: int, payload: dict = Body()):
+    """Correct what filament this spool is (refile.py)."""
+    with db.session(write=True) as conn:
+        sp = refile.edit(conn, spool_id, payload)
+        stats.fill_costs(conn)
+    broadcast({"type": "changed"})
+    return sp
 
 
 @router.post("/api/spools/{spool_id}/container")

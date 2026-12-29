@@ -121,7 +121,7 @@ function factRows(s) {
 function infoRows(s, t) {
   const n = spoolsOf(s.product_id).length, uid = t?.tray_uid || s.tray_uid;   // the serial folds out as the last row
   return [
-    s.brand ? detRow(L("Brand"), `${esc(s.brand)}${s.sku ? ` · ${esc(s.sku)}` : ""}`) : "",
+    s.brand ? detRow(L("Brand"), `${esc(s.brand)}${s.sku ? ` · ${esc(s.sku)}` : ""}`, canRefile(s) ? { mark: "pen", attr: 'data-act="filament"' } : {}) : "",
     t ? detRow(T("variant"), `${esc(t.variant_id)} / ${esc(t.material_id)}`) : "",
     t ? detRow(T("weight"), `${fmtW(t.weight_g)} · ${esc(t.length_m)} m`) : s.tray_uid && (s.weight_g || s.net_g) ? detRow(T("weight"), `${fmtW(s.weight_g || s.net_g)}`) : "",
     t ? detRow(T("nozzle"), `${fmtT(t.hotend_min_c, t.hotend_max_c)}${t.bed_temp_c ? ` · ${T("bed")} ${fmtT(t.bed_temp_c)}` : ""}`) : "",
@@ -250,6 +250,7 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
   else if (empty) main.push(`<button class="primary" data-act="return" title="${esc(L("Marked as empty by mistake: the spool comes back into the storage and gets a free slot."))}">${T("restore")}</button>`);
   else { main.push(move.replace("<button", '<button class="primary"'), live); more.push(markEmpty); moveMain = true; }
   const lock = !empty && s.in_cabinet ? slotById(s.slot_id)?.lock : null;
+  if (canRefile(s)) more.push(`<button data-act="filament" title="${esc(L("Correct brand, material, color name or color"))}">${L("Edit filament")}</button>`);
   if (!empty && s.in_cabinet) more.push(`<button data-act="lock" title="${esc(L("Keeps the slot for this color, even when the spool is empty"))}">${L(lock ? "Change slot lock" : "Lock slot")}</button>`);
   if (!empty && s.in_cabinet && overview.slots.some((x) => x.kind === "overflow")) more.push(`<button data-act="reserve" title="${L("Moves to the reserve, frees the fixed slot")}">${L("Move to reserve")}</button>`);
   if (!empty && s.opened_at && !s.dryer_until && SET().dry_on !== false) more.push(`<button data-act="dryer" title="${esc(L("PixxelSpool keeps the time and marks the spool as dried when it is over"))}">${L("Dry now")}</button>`);
@@ -426,6 +427,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
       await refresh(); showSpool(r.spool, null, () => esc(L("Weighed: {0} g left ({1} %).", r.rest_g, r.pct)));
       return;
     }
+    if (act === "filament") return refileSpool(s);
     if (act === "price") return editPrice(s);
     if (act === "sticker") return openStickers("spool", s.id, s);
     if (act === "unassign") {

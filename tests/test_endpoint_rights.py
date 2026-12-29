@@ -234,6 +234,7 @@ OWNER = """
 /api/spools/{spool_id}/dried POST
 /api/spools/{spool_id}/dryer POST
 /api/spools/{spool_id}/empty POST
+/api/spools/{spool_id}/filament POST
 /api/spools/{spool_id}/linktag POST
 /api/spools/{spool_id}/live POST
 /api/spools/{spool_id}/move POST
